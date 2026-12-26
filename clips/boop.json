@@ -1,0 +1,14 @@
+{
+  "id": "boop", "name": "Boop", "group": "touch", "seconds": 1.8, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "squash": 0.5, "headY": 2, "eyeSize": 1.25, "earL": 0.5, "earR": 0.5 } },
+    { "at": 0.4, "pose": { "squash": -0.4, "headY": -3, "eyeOpen": 0, "eyeSize": 1, "mouth": 0.3 } },
+    { "at": 0.48, "pose": { "squash": 0.8, "headY": 5, "mouth": 1, "earL": 0.9, "earR": 0.9 }, "ease": "linear" },
+    { "at": 0.65, "pose": { "squash": 0.2, "headY": 1, "mouth": 0, "earL": 0, "earR": 0 } },
+    { "at": 0.8, "pose": { "eyeOpen": 1, "eyeSize": 1.15, "blush": 0.8, "squash": 0 } },
+    { "at": 1, "pose": { "eyeSize": 1, "headY": 0, "blush": 0 } }
+  ],
+  "cues": [{ "kind": "bolt", "from": 0.47, "to": 0.75, "anchor": "nose" }],
+  "sound": { "id": "sneeze", "at": 0.46 }
+}

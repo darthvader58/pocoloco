@@ -1,0 +1,177 @@
+import type { Cue } from './clip.ts';
+import { toInk } from './ink.ts';
+import { rgba } from './look.ts';
+import { PixelBuffer, type RGBA } from './pixels.ts';
+import { GRID, type Anchors } from './poco.ts';
+import { centered, DRAW_PROP, drawBone, FLOOR_Y, GOLD, GOLD_DARK, GOLD_LIGHT, WHITE, type CueContext, type DrawCue, type PropId, type Stamp } from './props.ts';
+
+export { PROPS, type CueContext, type PropId } from './props.ts';
+export const EFFECTS = ['hearts', 'bolt', 'stars', 'storm', 'dirt', 'dust', 'moon', 'dream', 'butterfly', 'sparkle', 'pawprint', 'rain', 'sweat', 'zzz', 'thought'] as const;
+export type EffectId = typeof EFFECTS[number];
+
+const HEART = ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'];
+const HEART_SMALL = ['r.r', 'rrr', '.r.'];
+const STAR = ['..g..', 'ggggg', '.ggg.', '.g.g.'];
+const BOLT = ['...gg', '..gg.', '.gggg', '...g.', '..g..', '.g...'];
+const Z = ['wwwww', '...w.', '..w..', '.w...', 'wwwww'];
+const Z_SMALL = ['www', '.w.', 'www'];
+const WINGS = [['ww...ww', 'wwwdwww', '.wwdww.', '.ww.ww.'], ['.w...w.', '.wwdww.', '..wdw..', '..w.w..']];
+
+const EARTH = rgba('#8A5A34');
+const EARTH_DARK = rgba('#5A381C');
+
+/** A steady "random" number from 0 to 1. */
+const dice = (seed: number, i: number) => {
+  const v = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+const loop = (v: number) => v - Math.floor(v);
+/** Grows in, stays, then shrinks away. Used instead of fading, which two colors cannot do. */
+const grow = (k: number, edge = 0.15) => Math.max(0, Math.min(1, k / edge, (1 - k) / edge));
+
+function puff(out: Stamp, line: RGBA, fill: RGBA, x: number, y: number, s: number): void {
+  out(line, b => {
+    b.ellipse(x - 9 * s, y + 1, 6 * s, 4 * s, fill);
+    b.ellipse(x, y - 2 * s, 8 * s, 6 * s, fill);
+    b.ellipse(x + 9 * s, y + 1, 6.5 * s, 4.4 * s, fill);
+    b.ellipse(x, y + 2 * s, 13 * s, 3.4 * s, fill);
+  });
+}
+
+const DRAW_EFFECT: Record<EffectId, DrawCue> = {
+  hearts: (out, at, k, c) => {
+    for (let i = 0; i < 3; i++) {
+      const p = loop(k * 2 + i / 3);
+      const x = at.x + (i - 1) * 14 + Math.sin(p * 6 + i + c.seed) * 2, y = at.y - 1 - p * 20;
+      out(rgba('#8E2B45'), b => centered(b, p < 0.2 || p > 0.8 ? HEART_SMALL : HEART, { r: rgba('#FF7A93'), w: WHITE }, x, y));
+    }
+  },
+  bolt: (out, at, k, c) => {
+    if (k > 0.95) return;
+    out(GOLD_DARK, b => centered(b, BOLT, { g: GOLD }, at.x + c.facing * (8 + k * 14), at.y + 2 + k * 2, c.facing < 0));
+    for (const s of [-1, 1]) out(rgba('#6F7F99'), b => b.ellipse(at.x + c.facing * (6 + k * 9), at.y + 3 + s * (3 + k * 5), 2.2 * (1 - k) + 0.4, 1.8 * (1 - k) + 0.4, WHITE));
+  },
+  stars: (out, at, k) => {
+    for (let i = 0; i < 4; i++) {
+      const a = (k * 2 + i / 4) * Math.PI * 2;
+      out(GOLD_DARK, b => centered(b, STAR, { g: GOLD }, at.x + Math.cos(a) * 18, at.y - 2 + Math.sin(a) * 5));
+    }
+  },
+  storm: (out, at, k) => {
+    const y = at.y - 14 + Math.sin(k * Math.PI * 2) * 1;
+    if (Math.floor(k * 12) % 4 === 1) out(GOLD_DARK, b => centered(b, BOLT, { g: GOLD }, at.x - 8, y + 9));
+    if (Math.floor(k * 12) % 4 === 3) out(GOLD_DARK, b => centered(b, BOLT, { g: GOLD }, at.x + 9, y + 9));
+    puff(out, rgba('#2E3344'), rgba('#6A7084'), at.x, y, 1);
+  },
+  dirt: (out, at, k, c) => {
+    out(EARTH_DARK, b => b.ellipse(at.x - c.facing * 34, FLOOR_Y, 3 + k * 6, 1 + k * 4, EARTH));
+    for (let i = 0; i < 8; i++) {
+      const p = loop(k * 6 + i / 8), far = 0.6 + dice(c.seed, i) * 0.4;
+      out(EARTH_DARK, b => b.ellipse(at.x - c.facing * (2 + p * 32 * far), at.y - Math.sin(p * Math.PI) * 30 * far, 1.5 + dice(c.seed, i + 9), 1.5, EARTH));
+    }
+  },
+  dust: (out, at, k, c) => {
+    for (let i = 0; i < 3; i++) {
+      const p = loop(k * 3 + i / 3), r = 4.2 * (1 - p) + 0.5;
+      out(rgba('#80776A'), b => b.ellipse(at.x - c.facing * (12 + p * 20), FLOOR_Y - 2 - p * 5 - i, r, r * 0.8, rgba('#F1EADF')));
+    }
+  },
+  moon: (out, _at, k, c) => {
+    const s = grow(k, 0.12), x = c.facing > 0 ? 79 : 16, y = 17 + (1 - Math.min(1, k / 0.25)) * 18;
+    out(rgba('#8C7428'), b => {
+      b.ellipse(x, y, 10.5 * s, 10.5 * s, rgba('#FFF1B8'));
+      b.inside = true;
+      const crater = rgba('#B09B4C');
+      b.ellipse(x - 4 * s, y - 3 * s, 2.2 * s, 2 * s, crater);
+      b.ellipse(x + 3 * s, y + 3 * s, 2.8 * s, 2.4 * s, crater);
+      b.ellipse(x + 4 * s, y - 5 * s, 1.3 * s, 1.2 * s, crater);
+    });
+  },
+  dream: (out, at, k, c) => {
+    const s = grow(k), line = rgba('#5B5566'), x = at.x + c.facing * 4, bob = Math.sin(k * Math.PI * 4);
+    if (s <= 0) return;
+    out(line, b => b.ellipse(x - c.facing * 2, at.y - 17, 1.6 * s, 1.5 * s, WHITE));
+    out(line, b => b.ellipse(x, at.y - 23, 2.6 * s, 2.3 * s, WHITE));
+    out(line, b => b.ellipse(x, at.y - 36 + bob, 14 * s, 9 * s, WHITE));
+    if (s > 0.9) drawBone(out, x, at.y - 36 + bob);
+  },
+  butterfly: (out, at, k, c) => {
+    const landed = k > 0.6 && k < 0.85, near = Math.min(1, k / 0.6), away = Math.max(0, (k - 0.85) / 0.15);
+    const x = at.x + c.facing * ((1 - near) * 22 + away * 14) + (landed ? 0 : Math.sin(k * 26) * 5 * (1 - near * 0.8));
+    const y = at.y - 4 - (1 - near) * 22 - away * 26 + (landed ? 0 : Math.cos(k * 34) * 4 * (1 - near * 0.8));
+    const flap = Math.floor(c.seconds * (landed ? 2 : 9)) % 2;
+    out(rgba('#2F4F86'), b => centered(b, WINGS[flap]!, { w: rgba('#9CC4F7'), d: rgba('#2A2233') }, x, y));
+  },
+  sparkle: (out, at, k, c) => {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6 + dice(c.seed, i) * 0.12) * Math.PI * 2, s = Math.abs(Math.sin((k * 3 + i / 6) * Math.PI));
+      const x = at.x + Math.cos(a) * 26, y = at.y + Math.sin(a) * 18;
+      if (s > 0.25) out(GOLD_DARK, b => {
+        b.capsule(x - 3 * s, y, x + 3 * s, y, 0.5, GOLD);
+        b.capsule(x, y - 3 * s, x, y + 3 * s, 0.5, GOLD);
+        b.set(x, y, GOLD_LIGHT);
+      });
+    }
+  },
+  pawprint: (out, at, k) => {
+    const s = grow(k, 0.18);
+    const pad = (dx: number, dy: number, rx: number, ry: number) => out(GOLD_DARK, b => {
+      b.ellipse(at.x + dx * s, at.y + dy * s, rx * s, ry * s, GOLD);
+      b.ellipse(at.x + dx * s, at.y + dy * s, rx * s * 0.5, ry * s * 0.5, GOLD_LIGHT);
+    });
+    pad(0, 3, 7.5, 6); pad(-9, -4, 2.8, 3.4); pad(-3.4, -8, 2.8, 3.6); pad(3.4, -8, 2.8, 3.6); pad(9, -4, 2.8, 3.4);
+  },
+  rain: (out, at, k, c) => {
+    const s = grow(k, 0.1), y = at.y - 15, drop = rgba('#3F78C4');
+    out(drop, b => {
+      for (let i = 0; i < 9; i++) {
+        const p = loop(k * 9 + i / 9 + dice(c.seed, i) * 0.3), x = at.x - 14 + i * 3.5;
+        for (let d = 0; d < 2; d++) b.set(x, y + 6 + p * 26 + d, drop);
+      }
+    });
+    puff(out, rgba('#4E678C'), rgba('#B7C8E0'), at.x, y, 0.4 + s * 0.6);
+  },
+  sweat: (out, at, k) => {
+    for (const side of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const p = loop(k * 3 + i / 2);
+      out(rgba('#3A6EA8'), b => b.ellipse(at.x + side * (18 + p * 9), at.y - 10 - Math.sin(p * Math.PI) * 7 + p * 6, 1.6, 2.2, rgba('#A5D3F8')));
+    }
+  },
+  zzz: (out, at, k, c) => {
+    for (let i = 0; i < 3; i++) {
+      const p = loop(k * 2 + i / 3);
+      out(rgba('#4A5A86'), b => centered(b, p < 0.35 ? Z_SMALL : Z, { w: WHITE }, at.x + c.facing * (6 + p * 14) + Math.sin(p * 7) * 2, at.y - 12 - p * 30));
+    }
+  },
+  thought: (out, at, k, c) => {
+    const s = grow(k, 0.08), line = rgba('#5B5566'), x = at.x + c.facing * 24, y = at.y - 24;
+    if (s <= 0.1) return;
+    out(line, b => b.ellipse(at.x + c.facing * 15, y + 13, 1.6 * s, 1.5 * s, WHITE));
+    out(line, b => b.ellipse(at.x + c.facing * 18, y + 9, 2.4 * s, 2.2 * s, WHITE));
+    out(line, b => {
+      b.ellipse(x, y, 12 * s, 7.5 * s, WHITE);
+      b.inside = true;
+      for (let i = 0; i < Math.floor(k * 12) % 4; i++) b.ellipse(x - 5 + i * 5, y, 1.3, 1.3, line);
+    });
+  },
+};
+
+const DRAW: Record<EffectId | PropId, DrawCue> = { ...DRAW_EFFECT, ...DRAW_PROP };
+const layer = new PixelBuffer(GRID, GRID);
+const page = new PixelBuffer(GRID, GRID);
+
+/** Draws one effect or held object at `progress` (0 to 1) through its time on screen. */
+export function drawCue(buf: PixelBuffer, cue: Cue, progress: number, anchors: Anchors, c: CueContext): void {
+  page.clear();
+  const stamp: Stamp = (line, paint) => {
+    layer.clear();
+    layer.inside = false;
+    paint(layer);
+    layer.inside = false;
+    layer.outline(line);
+    page.draw(layer);
+  };
+  DRAW[cue.kind](stamp, anchors[cue.anchor], progress, c);
+  if (c.ink !== 'off') toInk(page, c.ink === 'inverted');
+  buf.draw(page);
+}

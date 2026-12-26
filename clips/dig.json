@@ -1,0 +1,17 @@
+{
+  "id": "dig", "name": "Dig", "group": "alone", "seconds": 4, "loop": false,
+  "keys": [
+    { "at": 0, "pose": { "view": "side", "sit": 0 } },
+    { "at": 0.1, "pose": { "lean": 0.85, "headY": 3, "headX": 1, "earL": -0.4, "earR": -0.4, "wag": 2, "lookY": 1 } },
+    { "at": 0.85, "pose": { "lean": 0.85 } },
+    { "at": 1, "pose": { "lean": 0, "headY": 0, "headX": 0, "earL": 0, "earR": 0, "wag": 1, "lookY": 0 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.84, "times": 13, "keys": [
+      { "at": 0, "pose": { "pawL": 0.6, "pawR": -0.8, "bodyY": 0, "headY": 3 } },
+      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": 0.6, "bodyY": -1, "headY": 4 } },
+      { "at": 1, "pose": { "pawL": 0.6, "pawR": -0.8, "bodyY": 0, "headY": 3 } }
+    ] }
+  ],
+  "cues": [{ "kind": "dirt", "from": 0.12, "to": 0.92, "anchor": "paws" }]
+}

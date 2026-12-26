@@ -1,0 +1,15 @@
+{
+  "id": "howl", "name": "Howl", "group": "alone", "seconds": 5, "loop": false,
+  "keys": [
+    { "at": 0, "pose": { "view": "side" } },
+    { "at": 0.14, "pose": { "headTilt": -0.2, "headY": 2, "eyeOpen": 0 } },
+    { "at": 0.24, "pose": { "headTilt": -1.1, "headY": -5, "headX": -3, "mouth": 0.7, "earL": -0.6, "earR": -0.6, "wag": 0.2, "squash": -0.3 } },
+    { "at": 0.5, "pose": { "headTilt": -1.2, "mouth": 0.9 } },
+    { "at": 0.56, "pose": { "headTilt": -0.8, "headY": -2, "mouth": 0.2 } },
+    { "at": 0.62, "pose": { "headTilt": -1.2, "headY": -5, "mouth": 0.9 } },
+    { "at": 0.86, "pose": { "headTilt": -1.1, "mouth": 0.7 } },
+    { "at": 1, "pose": { "headTilt": 0, "headY": 0, "headX": 0, "mouth": 0, "eyeOpen": 1, "earL": 0, "earR": 0, "wag": 1, "squash": 0 } }
+  ],
+  "cues": [{ "kind": "moon", "from": 0.02, "to": 0.98, "anchor": "head" }],
+  "sound": { "id": "howl", "at": 0.24 }
+}

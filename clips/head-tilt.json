@@ -1,0 +1,12 @@
+{
+  "id": "head-tilt", "name": "Head tilt", "group": "touch", "seconds": 2.6, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.12, "pose": { "headTilt": 0.9, "earL": 0.5, "earR": -0.4, "eyeSize": 1.12, "wag": 0.4 } },
+    { "at": 0.45, "pose": { "headTilt": 0.9 } },
+    { "at": 0.57, "pose": { "headTilt": -0.9, "earL": -0.4, "earR": 0.5 } },
+    { "at": 0.88, "pose": { "headTilt": -0.9 } },
+    { "at": 1, "pose": { "headTilt": 0, "earL": 0, "earR": 0, "eyeSize": 1, "wag": 1 } }
+  ],
+  "cues": []
+}
