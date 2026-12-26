@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Clip } from '../src/core/clip.ts';
+import { samplePose, type Clip } from '../src/core/clip.ts';
 import { DEFAULT_LOOK } from '../src/core/look.ts';
 import { PixelBuffer } from '../src/core/pixels.ts';
 import { GRID } from '../src/core/poco.ts';
@@ -7,11 +7,11 @@ import { PROPS } from '../src/core/props.ts';
 import { drawClip } from '../src/core/scene.ts';
 import { loadClips } from '../src/main/clips.ts';
 
-const EXPECTED_50 = `eye-follow head-tilt puppy-eyes pounce head-pats leg-thump belly-rub boop scruff-carry dizzy ear-glide paw-typing
+const EXPECTED = `eye-follow head-tilt puppy-eyes pounce head-pats leg-thump belly-rub boop scruff-carry dizzy ear-glide paw-typing
 overheat tug-of-war fetch welcome-home zoomies dig treasure howl tail-chase butt-scoot play-bow roll-over ear-scratch shake-off
 big-yawn nap-circles dream-run sploot sniff-trail bone-chew slipper-thief wide-stick butterfly-snap bark-at-nothing hiccups
 high-five peekaboo halo-slip cloud-ride golden-blessing raincloud breathe downward-dog guard-dog sign-holder thinking-tilt
-done-dance paw-on-glass`.split(/\s+/);
+done-dance paw-on-glass key-stomp`.split(/\s+/);
 
 const failures: string[] = [];
 const clips = [...loadClips('clips', m => failures.push(m)).values()];
@@ -33,9 +33,9 @@ const pixelsChanged = (a: Uint8ClampedArray, b: Uint8ClampedArray): number => {
   return n;
 };
 
-test('all 50 are present and valid', () => {
+test('every animation is present and valid', () => {
   expect(failures).toEqual([]);
-  expect(clips.map(c => c.id).sort()).toEqual([...EXPECTED_50].sort());
+  expect(clips.map(c => c.id).sort()).toEqual([...EXPECTED].sort());
 });
 test.each(clips)('$id draws at every moment and never leaves the grid', c => {
   for (let i = 0; i <= 40; i++) expect(edgeTouched(frameOf(pocoOnly(c), (c.seconds * i) / 40)), `at ${i}/40`).toBe(false);
@@ -47,4 +47,61 @@ test.each(clips)('$id actually moves', c => {
 });
 test.each(clips.filter(c => c.loop))('$id loops without a jump', c => {
   expect(pixelsChanged(frameOf(c, 0), frameOf(c, c.seconds - 0.001))).toBeLessThan(300);
+});
+
+const poseOnly = (c: Clip): Clip => ({ ...c, cues: [] });
+const byId = (id: string): Clip => clips.find(c => c.id === id)!;
+
+test.each(['dig', 'treasure'])('%s: flying dirt never covers Poco', id => {
+  const c = byId(id), clods = { ...c, cues: c.cues.filter(q => q.kind === 'dirt' || q.kind === 'hole') };
+  expect(clods.cues.length).toBeGreaterThan(1);
+  for (let i = 0; i <= 40; i++) {
+    const at = (c.seconds * i) / 40, poco = frameOf(poseOnly(c), at), all = frameOf(clods, at);
+    let covered = 0;
+    for (let p = 0; p < poco.length; p += 4) if (poco[p + 3] === 255 && (poco[p] !== all[p] || poco[p + 1] !== all[p + 1])) covered++;
+    expect(covered, `at ${i}/40`).toBe(0);
+  }
+});
+test('digging opens a hole in front of Poco and heaps the earth up behind', () => {
+  const c = byId('dig'), seen = (at: number, from: number, to: number) => {
+    const d = frameOf(c, c.seconds * at), poco = frameOf(poseOnly(c), c.seconds * at);
+    let n = 0;
+    for (let y = 70; y < 92; y++) for (let x = from; x < to; x++) if (d[(y * GRID + x) * 4 + 3] && !poco[(y * GRID + x) * 4 + 3]) n++;
+    return n;
+  };
+  expect(seen(0, 0, GRID)).toBe(0);
+  expect(seen(0.45, 56, 90)).toBeGreaterThan(40);
+  expect(seen(0.8, 0, 30)).toBeGreaterThan(seen(0.3, 0, 30));
+});
+test('the treasure comes out of a hole that is really there', () => {
+  const c = byId('treasure'), find = c.cues.find(q => q.kind === 'treasure')!, hole = c.cues.find(q => q.kind === 'hole')!, dirt = c.cues.find(q => q.kind === 'dirt')!;
+  expect(dirt.to).toBeLessThanOrEqual(find.from + 0.05);
+  expect(hole.from).toBeLessThan(find.from);
+  expect(hole.to).toBeGreaterThan(find.from + 0.3);
+});
+
+test('stomping on keys pushes one down while the other is up, in turn', () => {
+  const c = byId('key-stomp'), pressed = new Set<string>();
+  for (let i = 0; i < 60; i++) {
+    const { stepL, stepR } = samplePose(c, (c.seconds * i) / 60);
+    if (stepL < 0.6 && stepR >= 0.8) pressed.add('left');
+    if (stepR < 0.6 && stepL >= 0.8) pressed.add('right');
+    expect(stepL < 0.6 && stepR < 0.6, `both down at ${i}/60`).toBe(false);
+  }
+  expect([...pressed].sort()).toEqual(['left', 'right']);
+});
+test('both paws stand on the keys, never in the air below them or inside them', () => {
+  const c = byId('key-stomp');
+  for (let i = 0; i < 60; i++) {
+    const at = (c.seconds * i) / 60, both = frameOf(c, at), poco = frameOf(poseOnly(c), at);
+    for (const [from, to] of [[44, 57], [64, 80]] as const) {
+      let sole = 0, key = GRID;
+      for (let y = 60; y < GRID; y++) for (let x = from; x < to; x++) {
+        const p = (y * GRID + x) * 4 + 3;
+        if (poco[p]) sole = Math.max(sole, y);
+        else if (both[p]) key = Math.min(key, y);
+      }
+      expect(key, `key at ${i}/60`).toBeLessThanOrEqual(sole);
+    }
+  }
 });

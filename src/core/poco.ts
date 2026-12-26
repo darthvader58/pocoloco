@@ -6,6 +6,8 @@ import type { Pose } from './pose.ts';
 export const GRID = 96;
 export const FLOOR = 84;
 const MID = 48;
+/** How many pixels a paw rises for a `stepL` or `stepR` of 1. */
+export const STEP = 10;
 
 export interface Circle extends Point { r: number }
 export interface Anchors {
@@ -330,12 +332,21 @@ function side(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anch
     else if (sit > 0.5) { if (!far) part(out, c.line, b => { b.ellipse(hip.x + 2, hip.y + 2, 7, 6.5, c.body); b.ellipse(hip.x + 8 + v * 3, floor - 2 - Math.max(0, v) * 14, 5.5, 2.8, c.socks ?? c.body); }); }
     else leg(out, c, hip.x + dx, hip.y + 4, hip.x + dx - 1 + v * 9, floor - 2.5 - Math.max(0, v) * 5, 3.2, far);
   };
-  const fore = (v: number, dx: number, far: boolean) => {
+  const fore = (v: number, step: number, dx: number, far: boolean) => {
     const reach = lie * 12 + Math.max(0, p.lean) * 9;
-    leg(out, c, chest.x + dx, chest.y + 4, chest.x + dx + 1 + reach + v * 9, floor - 2.5 - Math.max(0, v) * 9, 3, far);
+    if (far && p.apart > 0.5) { // reaches out, then straight down onto what it stands on
+      const x = chest.x + dx + 1, y = floor - 2.5 - step * STEP;
+      part(out, c.line, b => {
+        b.capsule(chest.x + 5, chest.y + 5, x, y - 5, 3.2, c.shade);
+        b.capsule(x, y - 5, x, y, 3.2, c.shade);
+        b.ellipse(x + 0.6, y + 0.6, 4.2, 2.8, c.socks ?? c.shade);
+      });
+      return;
+    }
+    leg(out, c, chest.x + Math.min(dx, 5), chest.y + 4, chest.x + dx + 1 + reach + v * 9, floor - 2.5 - Math.max(0, v) * 9 - step * STEP, 3, far);
   };
   hind(p.hindR, 4, true);
-  fore(p.pawR, 4, true);
+  fore(p.pawR, p.stepR, 4 + p.apart * 17, true);
   if (sit <= 0.5) hind(p.hindL, -1, false);
   part(out, c.line, b => {
     b.capsule(hip.x, hip.y, chest.x, chest.y, 9 * tall, c.body);
@@ -347,7 +358,7 @@ function side(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anch
   // A leg lifted high, to scratch or to thump, comes out in front of the head.
   const lifted = sit > 0.5 && p.hindL > 0.5;
   if (sit > 0.5 && !lifted) hind(p.hindL, -1, false);
-  fore(p.pawL, -1, false);
+  fore(p.pawL, p.stepL, -1, false);
   part(out, c.line, b => {
     b.capsule(chest.x - 1, chest.y - 5.5, chest.x + 8.5, chest.y - 0.5, 1.6, c.collar);
     b.ellipse(chest.x + 8.5, chest.y + 3, 2.2, 2.2, GOLD);

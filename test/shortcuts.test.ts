@@ -74,3 +74,5 @@ test('without permission nothing is loaded', async () => {
   expect(hook.running).toBe(false);
 });
 test('a missing library is not a crash', async () => { expect((await listen({ broken: true })).input.status).toBe('unavailable'); });
+
+test('K stomps on the big keys', () => { expect(SHORTCUTS.find(s => s.letter === 'K')?.trick).toBe('key-stomp'); });

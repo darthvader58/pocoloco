@@ -1,0 +1,100 @@
+{
+  "id": "key-stomp",
+  "name": "Key stomp",
+  "group": "touch",
+  "seconds": 1.1,
+  "loop": true,
+  "keys": [
+    {
+      "at": 0,
+      "pose": {
+        "view": "side",
+        "sit": 0,
+        "lean": -0.7,
+        "apart": 1,
+        "headX": 3,
+        "headY": 6,
+        "headTilt": -0.1,
+        "lookX": -0.3,
+        "lookY": 0.45,
+        "wag": 1.6,
+        "mouth": 0.4,
+        "tongue": 0.4,
+        "earL": -0.2,
+        "earR": -0.2,
+        "stepL": 0.4,
+        "stepR": 0.95
+      }
+    },
+    {
+      "at": 0.12,
+      "pose": {
+        "headY": 4,
+        "earL": 0.15,
+        "earR": 0.15
+      }
+    },
+    {
+      "at": 0.3,
+      "pose": {}
+    },
+    {
+      "at": 0.42,
+      "pose": {
+        "stepL": 0.95,
+        "stepR": 1.45,
+        "headY": 2,
+        "lookX": 0.3,
+        "headTilt": 0.15
+      }
+    },
+    {
+      "at": 0.5,
+      "pose": {
+        "stepR": 0.4,
+        "headY": 6,
+        "earL": -0.2,
+        "earR": -0.2
+      }
+    },
+    {
+      "at": 0.62,
+      "pose": {
+        "headY": 4,
+        "earL": 0.15,
+        "earR": 0.15
+      }
+    },
+    {
+      "at": 0.8,
+      "pose": {}
+    },
+    {
+      "at": 0.92,
+      "pose": {
+        "stepR": 0.95,
+        "stepL": 1.45,
+        "headY": 2,
+        "lookX": -0.3,
+        "headTilt": -0.1
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "stepL": 0.4,
+        "headY": 6,
+        "earL": -0.2,
+        "earR": -0.2
+      }
+    }
+  ],
+  "cues": [
+    {
+      "kind": "bigkeys",
+      "from": 0,
+      "to": 1,
+      "anchor": "floor"
+    }
+  ]
+}

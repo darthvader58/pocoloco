@@ -1,17 +1,191 @@
 {
-  "id": "dig", "name": "Dig", "group": "alone", "seconds": 4, "loop": false,
+  "id": "dig",
+  "name": "Dig",
+  "group": "alone",
+  "seconds": 4.6,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": { "view": "side", "sit": 0 } },
-    { "at": 0.1, "pose": { "lean": 0.85, "headY": 3, "headX": 1, "earL": -0.4, "earR": -0.4, "wag": 2, "lookY": 1 } },
-    { "at": 0.85, "pose": { "lean": 0.85 } },
-    { "at": 1, "pose": { "lean": 0, "headY": 0, "headX": 0, "earL": 0, "earR": 0, "wag": 1, "lookY": 0 } }
+    {
+      "at": 0,
+      "pose": {
+        "view": "side",
+        "sit": 0
+      }
+    },
+    {
+      "at": 0.1,
+      "pose": {
+        "lean": 0.85,
+        "headX": 2,
+        "headTilt": 0.8,
+        "earL": -0.4,
+        "earR": -0.4,
+        "wag": 2,
+        "lookX": 0.3,
+        "lookY": 0.45,
+        "eyeOpen": 0.85,
+        "headY": 8,
+        "pawL": 0.7,
+        "pawR": -0.7
+      }
+    },
+    {
+      "at": 0.46,
+      "pose": {
+        "lean": 0.85,
+        "headY": 8
+      }
+    },
+    {
+      "at": 0.51,
+      "pose": {
+        "lean": 0,
+        "headX": 0,
+        "headY": -3,
+        "headTilt": -0.25,
+        "earL": 0.4,
+        "earR": 0.4,
+        "lookX": 0,
+        "lookY": 0,
+        "eyeOpen": 1,
+        "pawL": 0,
+        "pawR": 0
+      }
+    },
+    {
+      "at": 0.57,
+      "pose": {
+        "headTilt": 0.2
+      }
+    },
+    {
+      "at": 0.62,
+      "pose": {
+        "lean": 0.85,
+        "headX": 2,
+        "headTilt": 0.8,
+        "earL": -0.4,
+        "earR": -0.4,
+        "wag": 2,
+        "lookX": 0.3,
+        "lookY": 0.45,
+        "eyeOpen": 0.85,
+        "headY": 8,
+        "pawL": 0.7,
+        "pawR": -0.7
+      }
+    },
+    {
+      "at": 0.89,
+      "pose": {
+        "lean": 0.85,
+        "headY": 8
+      }
+    },
+    {
+      "at": 0.95,
+      "pose": {
+        "lean": 0,
+        "headX": 0,
+        "headY": 0,
+        "headTilt": 0,
+        "earL": 0,
+        "earR": 0,
+        "lookX": 0,
+        "lookY": 0,
+        "eyeOpen": 1,
+        "pawL": 0,
+        "pawR": 0,
+        "wag": 1
+      }
+    },
+    {
+      "at": 1,
+      "pose": {}
+    }
   ],
   "cycles": [
-    { "from": 0.12, "to": 0.84, "times": 13, "keys": [
-      { "at": 0, "pose": { "pawL": 0.6, "pawR": -0.8, "bodyY": 0, "headY": 3 } },
-      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": 0.6, "bodyY": -1, "headY": 4 } },
-      { "at": 1, "pose": { "pawL": 0.6, "pawR": -0.8, "bodyY": 0, "headY": 3 } }
-    ] }
+    {
+      "from": 0.1,
+      "to": 0.46,
+      "times": 8,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "pawL": -0.7,
+            "pawR": 0.7,
+            "headY": 10
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.62,
+      "to": 0.89,
+      "times": 6,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "pawL": -0.7,
+            "pawR": 0.7,
+            "headY": 10
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        }
+      ]
+    }
   ],
-  "cues": [{ "kind": "dirt", "from": 0.12, "to": 0.92, "anchor": "paws" }]
+  "cues": [
+    {
+      "kind": "hole",
+      "from": 0.08,
+      "to": 1,
+      "anchor": "floor"
+    },
+    {
+      "kind": "dirt",
+      "from": 0.12,
+      "to": 0.47,
+      "anchor": "paws"
+    },
+    {
+      "kind": "dirt",
+      "from": 0.64,
+      "to": 0.9,
+      "anchor": "paws"
+    }
+  ]
 }

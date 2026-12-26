@@ -28,6 +28,11 @@ export interface Pose {
   tongue: number;
   pawL: number;
   pawR: number;
+  /** How high a front paw stands, for standing on things. Side view only. */
+  stepL: number;
+  stepR: number;
+  /** Side view: spreads the front paws. */
+  apart: number;
   hindL: number;
   hindR: number;
   /** How hard the tail wags. 1 is content, 2 is thrilled, 0 is still. */
@@ -45,7 +50,7 @@ export const REST: Pose = {
   bodyY: 0, lean: 0, squash: 0, sit: 1, lie: 0,
   headX: 0, headY: 0, headTilt: 0, earL: 0, earR: 0,
   eyeOpen: 1, eyeSize: 1, lookX: 0, lookY: 0,
-  mouth: 0, tongue: 0, pawL: 0, pawR: 0, hindL: 0, hindR: 0,
+  mouth: 0, tongue: 0, pawL: 0, pawR: 0, stepL: 0, stepR: 0, apart: 0, hindL: 0, hindR: 0,
   wag: 1, haloX: 0, haloY: 0, haloTilt: 0,
   cloud: 0, heat: 0, blush: 0,
 };

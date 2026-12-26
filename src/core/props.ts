@@ -1,7 +1,7 @@
 import { rgba } from './look.ts';
 import type { PixelBuffer, Point, RGBA } from './pixels.ts';
 
-export const PROPS = ['bone', 'sock', 'key', 'crown', 'slipper', 'stick', 'rope', 'ball', 'keyboard', 'clock', 'sign', 'treasure'] as const;
+export const PROPS = ['bone', 'sock', 'key', 'crown', 'slipper', 'stick', 'rope', 'ball', 'keyboard', 'clock', 'sign', 'treasure', 'bigkeys'] as const;
 export type PropId = typeof PROPS[number];
 
 export interface CueContext {
@@ -10,6 +10,8 @@ export interface CueContext {
   facing: 1 | -1;
   ink: 'off' | 'on' | 'inverted';
   seconds: number;
+  /** How high Poco's front paws stand, near one first. Things that get stepped on go down with them. */
+  steps?: readonly [number, number];
 }
 /** `k` runs from 0 to 1 while the cue is on screen. */
 export type DrawCue = (out: Stamp, at: Point, k: number, c: CueContext) => void;
@@ -82,6 +84,17 @@ export const DRAW_PROP: Record<PropId, DrawCue> = {
       b.set(x, y, gap || pressed ? line : rgba('#EEF1F6'));
     }
   }),
+  bigkeys: (out, at, _k, c) => {
+    [2, 24].forEach((dx, i) => {
+      // As high as the paw on it, but a key neither follows a paw into the air nor sinks into the floor.
+      const x = at.x + c.facing * dx, top = FLOOR_Y - 10 * Math.min(0.95, Math.max(0.35, c.steps?.[i] ?? 1));
+      out(rgba('#3F4450'), b => {
+        for (let y = top; y <= FLOOR_Y + 3; y++) b.capsule(x - 6, y, x + 6, y, 3, rgba('#7C828D'));
+        b.capsule(x - 6, top, x + 6, top, 3, rgba('#E4E7EC'));
+        b.capsule(x - 5, top, x + 5, top, 1.8, rgba('#C3C8D0'));
+      });
+    });
+  },
   clock: (out, at, k, c) => out(rgba('#6E221A'), b => {
     const x = at.x + c.facing * 29, y = FLOOR_Y - 8;
     b.ellipse(x - 5, y - 7, 2.4, 2, RED);

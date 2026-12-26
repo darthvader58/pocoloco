@@ -1,14 +1,180 @@
 {
-  "id": "treasure", "name": "Buried treasure", "group": "alone", "seconds": 3.4, "loop": false,
+  "id": "treasure",
+  "name": "Buried treasure",
+  "group": "alone",
+  "seconds": 5,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": { "view": "side", "sit": 0, "lean": 0.85, "headY": 4, "wag": 2 } },
-    { "at": 0.12, "pose": { "lean": 0.9, "headY": 5 } },
-    { "at": 0.22, "pose": { "lean": -0.4, "headY": -3, "bodyY": -3, "wag": 2.4 } },
-    { "at": 0.32, "pose": { "view": "front", "sit": 1, "lean": 0, "headY": -3, "bodyY": 0, "eyeOpen": -1 } },
-    { "at": 0.5, "pose": { "headTilt": 0.35, "headY": -1 } },
-    { "at": 0.7, "pose": { "headTilt": -0.35 } },
-    { "at": 0.88, "pose": { "headTilt": 0 } },
-    { "at": 1, "pose": { "eyeOpen": 1, "headY": 0, "wag": 1 } }
+    {
+      "at": 0,
+      "pose": {
+        "view": "side",
+        "sit": 0,
+        "lean": 0.85,
+        "headX": 2,
+        "headTilt": 0.8,
+        "earL": -0.4,
+        "earR": -0.4,
+        "wag": 2,
+        "lookX": 0.3,
+        "lookY": 0.45,
+        "eyeOpen": 0.85,
+        "headY": 8
+      }
+    },
+    {
+      "at": 0.26,
+      "pose": {
+        "headY": 9,
+        "pawL": 0,
+        "pawR": 0
+      }
+    },
+    {
+      "at": 0.31,
+      "pose": {
+        "headY": 11,
+        "squash": 0.4,
+        "eyeOpen": 0
+      }
+    },
+    {
+      "at": 0.35,
+      "pose": {
+        "headY": 8,
+        "squash": -0.1
+      }
+    },
+    {
+      "at": 0.39,
+      "pose": {
+        "headY": 11,
+        "squash": 0.4
+      }
+    },
+    {
+      "at": 0.45,
+      "pose": {
+        "lean": -0.7,
+        "headX": 0,
+        "headY": -5,
+        "headTilt": -0.4,
+        "bodyY": -6,
+        "squash": -0.2,
+        "eyeOpen": -1,
+        "earL": 0.6,
+        "earR": 0.6,
+        "lookX": 0,
+        "lookY": 0,
+        "wag": 2.4
+      }
+    },
+    {
+      "at": 0.51,
+      "pose": {
+        "lean": 0,
+        "headY": 0,
+        "headTilt": 0,
+        "bodyY": 0,
+        "squash": 0,
+        "earL": 0,
+        "earR": 0
+      }
+    },
+    {
+      "at": 0.6,
+      "pose": {
+        "headY": -3,
+        "headTilt": -0.2
+      }
+    },
+    {
+      "at": 0.66,
+      "pose": {
+        "view": "front",
+        "sit": 1,
+        "headY": -2,
+        "headTilt": 0.35
+      }
+    },
+    {
+      "at": 0.78,
+      "pose": {
+        "headTilt": -0.35
+      }
+    },
+    {
+      "at": 0.9,
+      "pose": {
+        "headTilt": 0
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "eyeOpen": 1,
+        "headY": 0,
+        "wag": 1
+      }
+    }
   ],
-  "cues": [{ "kind": "treasure", "from": 0.18, "to": 0.96, "anchor": "mouth" }, { "kind": "sparkle", "from": 0.3, "to": 0.92, "anchor": "head" }]
+  "cycles": [
+    {
+      "from": 0,
+      "to": 0.26,
+      "times": 5,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "pawL": -0.7,
+            "pawR": 0.7,
+            "headY": 10
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "pawL": 0.7,
+            "pawR": -0.7,
+            "headY": 8
+          }
+        }
+      ]
+    }
+  ],
+  "cues": [
+    {
+      "kind": "hole",
+      "from": 0,
+      "to": 0.98,
+      "anchor": "floor"
+    },
+    {
+      "kind": "dirt",
+      "from": 0.03,
+      "to": 0.3,
+      "anchor": "paws"
+    },
+    {
+      "kind": "treasure",
+      "from": 0.4,
+      "to": 0.97,
+      "anchor": "mouth"
+    },
+    {
+      "kind": "sparkle",
+      "from": 0.45,
+      "to": 0.93,
+      "anchor": "head"
+    }
+  ]
 }

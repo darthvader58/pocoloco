@@ -6,7 +6,7 @@ import { GRID, type Anchors } from './poco.ts';
 import { BALL, centered, DRAW_PROP, drawBone, FLOOR_Y, GOLD, GOLD_DARK, GOLD_LIGHT, WHITE, type CueContext, type DrawCue, type PropId, type Stamp } from './props.ts';
 
 export { BALL, PROPS, type CueContext, type PropId } from './props.ts';
-export const EFFECTS = ['hearts', 'bolt', 'stars', 'storm', 'dirt', 'dust', 'moon', 'dream', 'butterfly', 'sparkle', 'pawprint', 'rain', 'sweat', 'zzz', 'thought'] as const;
+export const EFFECTS = ['hearts', 'bolt', 'stars', 'storm', 'dirt', 'hole', 'dust', 'moon', 'dream', 'butterfly', 'sparkle', 'pawprint', 'rain', 'sweat', 'zzz', 'thought'] as const;
 export type EffectId = typeof EFFECTS[number];
 
 const HEART = ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'];
@@ -19,6 +19,7 @@ const WINGS = [['ww...ww', 'wwwdwww', '.wwdww.', '.ww.ww.'], ['.w...w.', '.wwdww
 
 const EARTH = rgba('#8A5A34');
 const EARTH_DARK = rgba('#5A381C');
+const EARTH_LIGHT = rgba('#B07A4C');
 
 /** A steady "random" number from 0 to 1. */
 const dice = (seed: number, i: number) => {
@@ -63,11 +64,26 @@ const DRAW_EFFECT: Record<EffectId, DrawCue> = {
     if (Math.floor(k * 12) % 4 === 3) out(GOLD_DARK, b => centered(b, BOLT, { g: GOLD }, at.x + 9, y + 9));
     puff(out, rgba('#2E3344'), rgba('#6A7084'), at.x, y, 1);
   },
+  hole: (out, at, k, c) => {
+    const s = grow(k, 0.07), heap = Math.min(1, k / 0.4) * s;
+    if (s <= 0) return;
+    const x = at.x + c.facing * 19;
+    out(EARTH_DARK, b => {
+      b.ellipse(x, FLOOR_Y, 16 * s, 4.6 * s, EARTH);
+      b.ellipse(x, FLOOR_Y + 0.5, 12.5 * s, 3 * s, rgba('#2E1A0E'));
+    });
+    out(EARTH_DARK, b => {
+      // A mound: rows that get wider towards the ground.
+      const x0 = at.x - c.facing * 34, high = 2 + 9 * heap;
+      for (let i = 0; i <= high; i++) b.capsule(x0 - (i / high) ** 0.7 * (3 + 9 * heap), FLOOR_Y + 3 - high + i, x0 + (i / high) ** 0.7 * (3 + 9 * heap), FLOOR_Y + 3 - high + i, 0.6, EARTH);
+      b.inside = true;
+      for (const [dx, dy] of [[-1, 0.3], [-4, 0.6], [3, 0.55], [6, 0.8], [-7, 0.85]] as const) b.ellipse(x0 + dx * heap, FLOOR_Y + 3 - high * (1 - dy), 1.6 * heap, 0.8 * heap, EARTH_LIGHT);
+    });
+  },
   dirt: (out, at, k, c) => {
-    out(EARTH_DARK, b => b.ellipse(at.x - c.facing * 34, FLOOR_Y, 3 + k * 6, 1 + k * 4, EARTH));
-    for (let i = 0; i < 8; i++) {
-      const p = loop(k * 6 + i / 8), far = 0.6 + dice(c.seed, i) * 0.4;
-      out(EARTH_DARK, b => b.ellipse(at.x - c.facing * (2 + p * 32 * far), at.y - Math.sin(p * Math.PI) * 30 * far, 1.5 + dice(c.seed, i + 9), 1.5, EARTH));
+    for (let i = 0; i < 10; i++) {
+      const p = loop(k * 7 + i / 10), far = 0.7 + dice(c.seed, i) * 0.4;
+      out(EARTH_DARK, b => b.ellipse(at.x - c.facing * (14 + p * 28 * far), FLOOR_Y - 5 - Math.sin(p * Math.PI) * 38 * far, 1.6 + dice(c.seed, i + 9), 1.7, EARTH));
     }
   },
   dust: (out, at, k, c) => {

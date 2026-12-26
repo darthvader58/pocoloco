@@ -8,6 +8,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { letter: 'Z', name: 'Zoomies', trick: 'zoomies' },
   { letter: 'H', name: 'Howl', trick: 'howl' },
   { letter: 'D', name: 'Dig', trick: 'dig' },
+  { letter: 'K', name: 'Key stomp', trick: 'key-stomp' },
   { letter: 'P', name: 'Puppy eyes', trick: 'puppy-eyes' },
   { letter: 'F', name: 'High five', trick: 'high-five' },
   { letter: 'O', name: 'Roll over', trick: 'roll-over' },

@@ -120,3 +120,16 @@ test('drawing a clip reports anchors and paints Poco', () => {
   const a = drawClip(b, clip({}), 1, DEFAULT_LOOK, 1);
   expect(b.alphaAt(a.nose.x, a.nose.y)).toBe(255);
 });
+
+test('a big key goes down under the paw that stands on it', () => {
+  const top = (steps: [number, number], from: number, to: number) => {
+    const b = new PixelBuffer(GRID, GRID);
+    drawCue(b, { kind: 'bigkeys', from: 0, to: 1, anchor: 'floor' }, 0.5, anchors, { seed: 1, facing: 1, ink: 'off', seconds: 1, steps });
+    for (let y = 0; y < GRID; y++) for (let x = from; x < to; x++) if (b.alphaAt(x, y)) return y;
+    return GRID;
+  };
+  const near = (s: [number, number]) => top(s, 36, 54), far = (s: [number, number]) => top(s, 62, 80);
+  expect(near([0.4, 1])).toBeGreaterThan(near([1, 1]) + 3);
+  expect(far([0.4, 1])).toBe(far([1, 1]));
+  expect(near([1.5, 1])).toBe(near([1, 1])); // a key does not follow a paw into the air
+});

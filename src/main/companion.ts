@@ -20,6 +20,8 @@ import { Toy } from './toy.ts';
 
 const MAC = process.platform === 'darwin';
 const HEARTS_MS = 1600;
+/** One of these is picked each time you start to type. */
+const TYPING = ['paw-typing', 'key-stomp'];
 /** How long a reminder waits for you before Poco gives up and goes home, in seconds. */
 const PATIENCE = 60;
 const GROUP_NAMES: Record<Group, string> = { touch: 'With you', alone: 'On their own', god: 'Small miracles', helper: 'Helping out' };
@@ -29,14 +31,14 @@ const SIZES = [['Small', 1], ['Medium', 2], ['Large', 3]] as const;
 const REACTIONS: Partial<Record<Sense, { id: string; level: Level }>> = {
   near: { id: 'head-tilt', level: 2 }, hunt: { id: 'pounce', level: 2 }, pat: { id: 'head-pats', level: 4 },
   thump: { id: 'leg-thump', level: 4 }, belly: { id: 'belly-rub', level: 4 }, boop: { id: 'boop', level: 4 },
-  grab: { id: 'scruff-carry', level: 4 }, throw: { id: 'ear-glide', level: 4 }, type: { id: 'paw-typing', level: 2 },
+  grab: { id: 'scruff-carry', level: 4 }, throw: { id: 'ear-glide', level: 4 },
   overheat: { id: 'overheat', level: 2 }, scroll: { id: 'tug-of-war', level: 2 }, back: { id: 'welcome-home', level: 2 },
   ignored: { id: 'puppy-eyes', level: 2 },
   'on-halo': { id: 'halo-slip', level: 2 }, 'on-head': { id: 'puppy-eyes', level: 2 }, 'on-belly': { id: 'roll-over', level: 2 },
   'on-paws': { id: 'high-five', level: 2 }, 'on-tail': { id: 'tail-chase', level: 2 },
 };
 const ENDS: Partial<Record<Sense, string[]>> = {
-  'pat-end': ['head-pats', 'leg-thump', 'belly-rub'], 'type-end': ['paw-typing', 'overheat'], 'scroll-end': ['tug-of-war'],
+  'pat-end': ['head-pats', 'leg-thump', 'belly-rub'], 'type-end': [...TYPING, 'overheat'], 'scroll-end': ['tug-of-war'],
   type: ['overheat'], drop: ['scruff-carry'], throw: ['scruff-carry'],
 };
 const REMINDER_CLIPS: Record<Kind, string> = { relax: 'sign-holder', stretch: 'downward-dog', water: 'raincloud', message: 'sign-holder' };
@@ -177,6 +179,11 @@ export class Companion {
       if (s === 'drop' && this.dizzyNext) { this.dizzyNext = false; this.brain.play('dizzy', 4, now); }
       if (s === 'come') { this.come(); continue; }
       if ((s === 'click' || s === 'boop') && this.answer()) { this.senses.stopListening(); continue; }
+      if (s === 'type') {
+        const first = oneOf(TYPING);
+        if (!this.brain.play(first, 2, now)) TYPING.find(id => id !== first && this.brain.play(id, 2, now));
+        continue;
+      }
       const reaction = REACTIONS[s];
       if (reaction) this.brain.play(reaction.id, reaction.level, now);
     }
