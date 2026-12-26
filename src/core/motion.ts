@@ -11,12 +11,16 @@ const GRAVITY = 900;
 const FALL = 160;
 const FASTEST = 2600;
 const BOUNCE = 0.6;
+const RUN_SPEED = 620;
+/** How far beside the cursor Poco stops, so as not to cover what you are looking at. */
+const BESIDE = 12;
 
 interface Stop extends Point { at: number }
 type Mode =
   | { kind: 'home' | 'returning' }
   | { kind: 'held'; grip: Point }
   | { kind: 'glide'; v: Point }
+  | { kind: 'visit'; phase: 'go' | 'stay' | 'back'; from: Point; to: Point; t: number; seconds: number; stay: number }
   | { kind: 'path'; stops: Stop[]; seconds: number; t: number; stay: boolean };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
@@ -65,9 +69,10 @@ export class Motion {
 
   get gliding(): boolean { return this.mode.kind === 'glide'; }
   get held(): boolean { return this.mode.kind === 'held'; }
-  get away(): boolean { return this.mode.kind === 'path' || this.mode.kind === 'returning'; }
+  get away(): boolean { return this.mode.kind === 'path' || this.mode.kind === 'returning' || this.mode.kind === 'visit'; }
+  get visiting(): 'go' | 'stay' | 'back' | null { return this.mode.kind === 'visit' ? this.mode.phase : null; }
   get onCloud(): boolean {
-    return this.mode.kind === 'home' && this.bounds(areaAt(this.areas, this.middle(this.at))).y1 - this.at.y > 8;
+    return (this.mode.kind === 'home' || this.mode.kind === 'visit') && this.bounds(areaAt(this.areas, this.middle(this.at))).y1 - this.at.y > 8;
   }
   get roomy(): boolean { return areaAt(this.areas, this.middle(this.home)).width >= this.size * 3; }
 
@@ -136,6 +141,35 @@ export class Motion {
     this.mode = { kind: 'path', stops: [stop(0, this.at.x, this.at.y), ...plans[id], stop(1, x, y)], seconds, t: 0, stay: false };
   }
 
+  /** Runs to a point on the screen, stays there for some seconds, and goes home again. */
+  visit(target: Point, stay: number): void {
+    if (this.mode.kind === 'held' || this.mode.kind === 'glide') return;
+    this.travel('go', this.beside(target), stay);
+  }
+
+  /** Changes how much longer Poco stays where it is visiting. */
+  linger(seconds: number): void {
+    if (this.mode.kind === 'visit' && this.mode.phase === 'stay') { this.mode.t = 0; this.mode.stay = seconds; }
+  }
+
+  endVisit(): void {
+    if (this.mode.kind === 'visit' && this.mode.phase !== 'back') this.travel('back', this.home, 0);
+  }
+
+  private travel(phase: 'go' | 'back', to: Point, stay: number): void {
+    const seconds = clamp(Math.hypot(to.x - this.at.x, to.y - this.at.y) / RUN_SPEED, 0.45, 2.4);
+    this.mode = { kind: 'visit', phase, from: { ...this.at }, to: { ...to }, t: 0, seconds, stay };
+  }
+
+  /** Where to stand next to a point: on the side Poco comes from, unless there is no room. */
+  private beside(target: Point): Point {
+    const b = this.bounds(areaAt(this.areas, target));
+    const left = target.x - BESIDE - BODY.right * this.size, right = target.x + BESIDE - BODY.left * this.size;
+    const fromLeft = this.at.x + this.size / 2 < target.x;
+    const x = fromLeft ? (left >= b.x0 ? left : right) : (right <= b.x1 ? right : left);
+    return { x: clamp(x, b.x0, b.x1), y: clamp(target.y - this.size * 0.62, b.y0, b.y1) };
+  }
+
   private hidden(b: { x0: number; x1: number }, right: boolean): number {
     const half = ((BODY.right - BODY.left) * this.size) / 2;
     return right ? b.x1 + half : b.x0 - half;
@@ -162,15 +196,29 @@ export class Motion {
     const m = this.mode;
     if (m.kind === 'glide') this.glide(m.v, dt);
     else if (m.kind === 'path') this.follow(m, dt);
+    else if (m.kind === 'visit') this.call(m, dt);
     else if (m.kind === 'returning') {
       const k = 1 - 0.0008 ** dt;
       this.at = { x: this.at.x + (this.home.x - this.at.x) * k, y: this.at.y + (this.home.y - this.at.y) * k };
       if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
     }
-    if (this.mode.kind === 'path' || this.mode.kind === 'returning') {
+    if (this.mode.kind === 'path' || this.mode.kind === 'returning' || (this.mode.kind === 'visit' && this.mode.phase !== 'stay')) {
       if (Math.abs(this.at.x - before) > 0.4) this.heading = this.at.x > before ? 1 : -1;
     } else this.heading = 0;
     return this.at;
+  }
+
+  private call(m: Extract<Mode, { kind: 'visit' }>, dt: number): void {
+    m.t += dt;
+    if (m.phase === 'stay') {
+      if (m.t >= m.stay) this.travel('back', this.home, 0);
+      return;
+    }
+    const k = Math.min(1, m.t / m.seconds), smooth = k * k * (3 - 2 * k);
+    this.at = { x: m.from.x + (m.to.x - m.from.x) * smooth, y: m.from.y + (m.to.y - m.from.y) * smooth };
+    if (k < 1) return;
+    if (m.phase === 'back') this.settle(this.home);
+    else { m.phase = 'stay'; m.t = 0; }
   }
 
   private follow(m: Extract<Mode, { kind: 'path' }>, dt: number): void {

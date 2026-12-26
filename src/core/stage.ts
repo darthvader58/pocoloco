@@ -11,6 +11,8 @@ export interface StageInput {
   pointer: Point | null;
   eyeFollow: boolean;
   onCloud: boolean;
+  /** You are hovering over Poco, or Poco is waiting for you to point somewhere. */
+  keen?: boolean;
   /** How full Poco's belly is while breathing with you: 0 empty, 1 full. */
   breath: number | null;
 }
@@ -31,6 +33,7 @@ const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 export class Stage {
   private look: Point = { x: 0, y: 0 };
   private cloud = 0;
+  private keen = 0;
   private shown: Pose = REST;
   private from: Pose = REST;
   private key = '';
@@ -49,6 +52,7 @@ export class Stage {
       this.changedAt = i.now;
     }
 
+    this.keen += ((i.keen ? 1 : 0) - this.keen) * (1 - 0.7 ** steps);
     let pose: Pose;
     if (clip) {
       pose = samplePose(clip, seconds);
@@ -82,7 +86,8 @@ export class Stage {
     const blinking = inBeat >= blinkAt && inBeat < blinkAt + 130;
     return {
       ...REST, squash: Math.sin((i.now / 1000) * 2.1) * 0.13, eyeOpen: blinking ? 0 : 1,
-      lookX: x, lookY: y, headX: x * 1.6, headY: y * 1.2,
+      lookX: x, lookY: y, headX: x * 1.6, headY: y * 1.2 - this.keen,
+      earL: this.keen * 0.35, earR: this.keen * 0.35, eyeSize: 1 + this.keen * 0.12, wag: 1 + this.keen,
     };
   }
 }

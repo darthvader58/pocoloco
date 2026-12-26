@@ -4,7 +4,13 @@ import type { Often, Settings } from './settings.ts';
 /** 1 Poco's own ideas, 2 cursor and typing, 3 Claude Code, 4 touch, 5 reminders. Higher interrupts lower. */
 export type Level = 1 | 2 | 3 | 4 | 5;
 export interface Playing { clip: Clip | null; startedAt: number; level: Level | 0; seed: number }
-export interface Surroundings { hour: number; idleSeconds: number; canRoam: boolean }
+export interface Surroundings {
+  hour: number;
+  idleSeconds: number;
+  canRoam: boolean;
+  /** You are hovering over Poco, so this is not the moment for Poco's own ideas. */
+  attended?: boolean;
+}
 
 /** What a sleeping Poco looks like. Not a trick, so it is not in the animation picker. */
 export const SLEEP: Clip = {
@@ -15,6 +21,18 @@ export const SLEEP: Clip = {
     { at: 1, pose: { squash: 0, headY: 0 } },
   ],
   cues: [{ kind: 'zzz', from: 0, to: 1, anchor: 'head' }],
+};
+
+/** How Poco gets from one place to another. Not in the animation picker either. */
+export const RUN: Clip = {
+  id: 'run', name: 'Run', group: 'alone', seconds: 0.7, loop: true,
+  keys: [{ at: 0, pose: { view: 'side', sit: 0, wag: 2, mouth: 0.5, tongue: 0.5, eyeSize: 1.1 } }],
+  cycles: [{ from: 0, to: 1, times: 2, keys: [
+    { at: 0, pose: { pawL: 1, pawR: 0.7, hindL: -1, hindR: -0.7, bodyY: -4, earL: 0.6, earR: 0.6 } },
+    { at: 0.5, pose: { pawL: -0.8, pawR: -0.5, hindL: 0.8, hindR: 0.5, bodyY: 0, earL: 0.2, earR: 0.2 } },
+    { at: 1, pose: { pawL: 1, pawR: 0.7, hindL: -1, hindR: -0.7, bodyY: -4, earL: 0.6, earR: 0.6 } },
+  ] }],
+  cues: [],
 };
 
 const NOT_IDEAS = new Set(['treasure', 'dream-run', 'nap-circles']);
@@ -69,7 +87,12 @@ export class Brain {
   /** Returns false if the animation is off, unknown, or something more important is playing. */
   play(id: string, level: Level, now: number): boolean {
     const clip = this.allowed(id);
-    if (!clip || this.now.level > level) return false;
+    return clip !== null && this.perform(clip, level, now);
+  }
+
+  /** Like `play`, for movements that are not tricks. */
+  perform(clip: Clip, level: Level, now: number): boolean {
+    if (this.now.level > level) return false;
     if (this.now.clip === clip && now < this.endsAt) { this.now.level = level; return true; }
     if (level === 4) this.asleep = this.napping = false;
     this.start(clip, level, now);
@@ -95,6 +118,7 @@ export class Brain {
   tick(now: number, c: Surroundings): Playing {
     this.nextIdea ??= now + (this.settings().calm ? this.between(120, 240) : this.between(20, 60));
     if (now >= this.endsAt) this.finish(now);
+    if (c.attended && this.nextIdea < now + 4000) this.nextIdea = now + this.between(4, 12);
     if ((this.asleep || this.napping) && c.idleSeconds < AWAKE) {
       this.asleep = this.napping = false;
       if (this.now.level <= 1) this.rest(now);

@@ -82,3 +82,10 @@ test('Poco redraws less often when nothing is going on', () => {
   expect(pace('asleep', 60_000)).toBe(250);
   expect(pace('asleep', 0)).toBe(50);
 });
+
+test('Poco perks up when you hover or call', () => {
+  const calm = settle(new Stage(), {}), keen = settle(new Stage(), { keen: true });
+  expect(keen.earL).toBeGreaterThan(calm.earL + 0.2);
+  expect(keen.wag).toBeGreaterThan(calm.wag + 0.5);
+  expect(keen.eyeSize).toBeGreaterThan(calm.eyeSize);
+});

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Brain, SLEEP } from '../src/core/brain.ts';
+import { Brain, RUN, SLEEP } from '../src/core/brain.ts';
 import type { Clip } from '../src/core/clip.ts';
 import { parseSettings, type Settings } from '../src/core/settings.ts';
 
@@ -165,4 +165,19 @@ test('Poco can say what is playing', () => {
   expect(b.current).toBe('');
   b.play('boop', 4, 0);
   expect(b.current).toBe('boop');
+});
+
+test('Poco has no random ideas while you hover, but does soon after', () => {
+  const b = make(), busy = { ...here, attended: true };
+  for (let t = 0; t < HOUR; t += 200) expect(b.tick(t, busy).clip).toBeNull();
+  let clip = null;
+  for (let t = HOUR; t < HOUR + 20_000 && !clip; t += 200) clip = b.tick(t, here).clip;
+  expect(clip).not.toBeNull();
+});
+test('running is not a trick, but Poco can do it', () => {
+  const b = make();
+  expect(b.perform(RUN, 4, 0)).toBe(true);
+  expect(b.tick(60_000, here).clip).toBe(RUN);
+  b.stop('run');
+  expect(b.tick(60_001, here).clip).toBeNull();
 });

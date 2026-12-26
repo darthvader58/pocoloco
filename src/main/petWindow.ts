@@ -6,14 +6,10 @@ import type { Point } from '../core/pixels.ts';
 export type Scale = 1 | 2 | 3;
 export interface Frame {
   pixels: Uint8ClampedArray;
-  text: string | null;
-  clock: string | null;
   sound: { id: SoundId; volume: number } | null;
 }
 type PointerKind = 'press' | 'release' | 'menu';
 
-/** Room above Poco for the speech bubble. */
-export const BUBBLE = { height: 110, width: 260 };
 
 export const SAFE_PAGE = { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } as const;
 
@@ -23,7 +19,6 @@ export class PetWindow {
   readonly ready: Promise<void>;
   shown = 0;
   private readonly grid: number;
-  private readonly bubble: { width: number; height: number };
   private scale: Scale;
   private clickable = false;
   private last = '';
@@ -31,9 +26,8 @@ export class PetWindow {
   private handlers = new Map<PointerKind, () => void>();
 
   /** `grid` is the size of the picture in its own pixels. */
-  constructor(o: { grid: number; scale: Scale; overFullscreen: boolean; bubble?: { width: number; height: number } }) {
+  constructor(o: { grid: number; scale: Scale; overFullscreen: boolean }) {
     this.grid = o.grid;
-    this.bubble = o.bubble ?? { width: 0, height: 0 };
     this.scale = o.scale;
     const mac = process.platform === 'darwin';
     this.window = new BrowserWindow({
@@ -55,15 +49,20 @@ export class PetWindow {
   }
 
   private onPointer = (e: IpcMainEvent, kind: PointerKind): void => {
-    if (e.sender === this.window.webContents) this.handlers.get(kind)?.();
+    if (this.isMine(e)) this.handlers.get(kind)?.();
   };
 
   private onShown = (e: IpcMainEvent): void => {
-    if (e.sender === this.window.webContents) this.shown++;
+    if (this.isMine(e)) this.shown++;
   };
 
+  /** A message can still arrive just after its window closed. */
+  private isMine(e: IpcMainEvent): boolean {
+    return !this.window.isDestroyed() && e.sender === this.window.webContents;
+  }
+
   private size(): { width: number; height: number } {
-    return { width: Math.max(this.bubble.width, this.grid * this.scale), height: this.grid * this.scale + this.bubble.height };
+    return { width: this.grid * this.scale, height: this.grid * this.scale };
   }
 
   on(kind: PointerKind, handler: () => void): void {
@@ -73,7 +72,7 @@ export class PetWindow {
   show(frame: Frame): void {
     const p = frame.pixels;
     // Comparing the picture is cheaper than sending and painting one that has not changed.
-    const same = Buffer.from(p.buffer, p.byteOffset, p.byteLength).toString('latin1') + `${frame.text}|${frame.clock}`;
+    const same = Buffer.from(p.buffer, p.byteOffset, p.byteLength).toString('latin1');
     if (same === this.last && !frame.sound) return;
     this.last = same;
     if (!this.window.isDestroyed()) this.window.webContents.send('pet:frame', frame);
@@ -82,7 +81,7 @@ export class PetWindow {
   /** Puts the top left corner of the picture at a point on the screen. */
   moveTo(p: Point): void {
     const { width, height } = this.size();
-    const x = Math.round(p.x - (width - this.grid * this.scale) / 2), y = Math.round(p.y - this.bubble.height);
+    const x = Math.round(p.x), y = Math.round(p.y);
     if (x === this.at.x && y === this.at.y) return;
     this.at = { x, y };
     // Always passing the size stops Windows from slowly growing the window on scaled screens.

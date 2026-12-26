@@ -181,3 +181,84 @@ describe('a small Poco is still easy to touch', () => {
   test('a tap within 7 px of the nose is a boop', () => { expect(poke(5, 4)).toEqual(['boop']); });
   test('a tap 10 px from the nose is only a click', () => { expect(poke(0, -10)).toEqual(['click']); });
 });
+
+describe('hovering does something different on each part', () => {
+  const g = (x: number, y: number): Point => onScreen({ x, y });
+  const rest = (at: Point, from = 0, ms = 900) => move(from, from + ms, () => at);
+  test.each([['halo', 50, 26], ['head', 48, 45], ['belly', 48, 73], ['paws', 48, 82], ['tail', 67, 68]] as const)('%s', (part, x, y) => {
+    rest(g(x, y));
+    expect(seen).toEqual([`on-${part}`]);
+  });
+  test('only after resting there for 0.6 s, and once per visit', () => {
+    rest(g(48, 45), 0, 550);
+    expect(seen).toEqual([]);
+    rest(g(48, 45), 567, 9000);
+    expect(seen).toEqual(['on-head']);
+    rest(FAR, 9600, 100);
+    rest(g(48, 45), 9800);
+    expect(count('on-head')).toBe(2);
+  });
+  test('moving on to another part gives another reaction', () => {
+    rest(g(48, 45));
+    rest(g(48, 82), 1000);
+    expect(seen).toEqual(['on-head', 'on-paws']);
+  });
+  test('passing over Poco does nothing, but Poco notices', () => {
+    move(0, 400, ms => g(20 + ms / 8, 45));
+    expect(seen).toEqual([]);
+    expect(s.over).toBe(true);
+    move(417, 500, () => FAR);
+    expect(s.over).toBe(false);
+  });
+  test('not while Poco is busy', () => {
+    for (let t = 0; t < 2000; t += 16) seen.push(...s.cursor(g(48, 45), t, { ...pet, still: false }));
+    expect(seen).toEqual([]);
+  });
+});
+
+describe('click Poco, then somewhere else', () => {
+  const call = () => { s.cursor(HEAD, 0, pet); s.press(HEAD, 0); return s.release(100); };
+  test('Poco listens for 6 seconds after a click', () => {
+    expect(s.listening(50)).toBe(false);
+    call();
+    expect(s.listening(6000)).toBe(true);
+    expect(s.listening(6200)).toBe(false);
+  });
+  test('without permission to see clicks, stopping somewhere counts', () => {
+    call();
+    move(150, 400, ms => ({ x: HEAD.x - ms * 2, y: HEAD.y }));
+    expect(count('come')).toBe(0);
+    move(417, 1000, () => FAR);
+    expect(count('come')).toBe(1);
+    move(1017, 5000, () => ({ x: 300, y: 300 }));
+    expect(count('come')).toBe(1);
+  });
+  test('stopping right beside Poco does not count', () => {
+    call();
+    move(150, 3000, () => ({ x: HEAD.x - 18 * SCALE - 30, y: HEAD.y }));
+    expect(count('come')).toBe(0);
+  });
+  test('with permission, only a real click counts', () => {
+    s.seesClicks = true;
+    call();
+    move(150, 1500, () => FAR);
+    expect(seen).toEqual([]);
+    expect(s.clicked(FAR, 1600)).toEqual(['come']);
+    expect(s.clicked(FAR, 1700)).toEqual([]);
+  });
+  test('a click elsewhere without clicking Poco first is none of our business', () => {
+    s.seesClicks = true;
+    s.cursor(FAR, 0, pet);
+    expect(s.clicked(FAR, 100)).toEqual([]);
+  });
+  test('dragging Poco does not call Poco', () => {
+    hold();
+    s.release(200);
+    expect(s.listening(300)).toBe(false);
+  });
+  test('Poco can be told to stop listening', () => {
+    call();
+    s.stopListening();
+    expect(s.listening(200)).toBe(false);
+  });
+});

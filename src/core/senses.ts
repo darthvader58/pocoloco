@@ -3,14 +3,37 @@ import type { Anchors } from './poco.ts';
 
 export type Sense =
   | 'near' | 'hunt' | 'pat' | 'thump' | 'belly' | 'pat-end' | 'boop' | 'click' | 'grab' | 'shake' | 'drop' | 'throw'
+  | 'on-halo' | 'on-head' | 'on-belly' | 'on-paws' | 'on-tail' | 'come'
   | 'type' | 'overheat' | 'type-end' | 'scroll' | 'scroll-end' | 'back' | 'ignored';
 
 /** Where Poco is drawn: the screen position of the picture, its scale, and the parts in it. */
-export interface PetPlace { origin: Point; scale: number; anchors: Anchors }
+export interface PetPlace {
+  origin: Point;
+  scale: number;
+  anchors: Anchors;
+  /** False while Poco is busy, when hovering does nothing new. */
+  still?: boolean;
+}
+
+export type Part = 'halo' | 'head' | 'belly' | 'paws' | 'tail';
+
+/** Which part of a sitting Poco is under a point in the picture. */
+export function partAt(p: Point, a: Anchors): Part | null {
+  const inside = (x: number, y: number, rx: number, ry: number) => ((p.x - x) / rx) ** 2 + ((p.y - y) / ry) ** 2 <= 1;
+  if (inside(a.crown.x + 2.5, a.crown.y - 7.5, 13, 6)) return 'halo';
+  if (inside(a.head.x, a.head.y, 27, 19)) return 'head';
+  if (inside(a.paws.x, a.paws.y, 19, 3.8)) return 'paws';
+  if (inside(a.belly.x + 19, a.belly.y - 4, 8, 11)) return 'tail';
+  if (inside(a.belly.x, a.belly.y, 15, 13)) return 'belly';
+  return null;
+}
 
 const NEAR = { px: 120, ms: 1500, again: 20_000 };
 const HUNT = { px: 600, speed: 1800, ms: 250, again: 8000 };
 const PAT = { turns: 3, within: 1500, quiet: 800, thump: 3000, belly: 6000 };
+const HOVER_MS = 600;
+/** After a click on Poco, how long Poco waits to be shown where to go, and what counts as somewhere else. */
+const CALL = { ms: 6000, px: 60, rest: 350 };
 const TAP = { ms: 250, px: 4 };
 /** The least room to touch Poco, in screen pixels, so that a small Poco is not hard to pet. */
 const REACH = { head: 36, body: 70, nose: 7 };
@@ -59,8 +82,32 @@ export class Senses {
   private wheelAt: number | null = null;
   private away = false;
   private touchedAt: number;
+  private calledUntil = -Infinity;
+  private part: Part | null = null;
+  private shownPart: Part | null = null;
+  /** True when real clicks anywhere on the screen are reported to `clicked`. */
+  seesClicks = false;
 
   constructor(now: number) { this.touchedAt = now; }
+
+  /** Whether the cursor is on Poco. */
+  get over(): boolean { return this.part !== null; }
+
+  /** Whether Poco was just clicked and is waiting for you to click somewhere else. */
+  listening(now: number): boolean { return now < this.calledUntil; }
+  stopListening(): void { this.calledUntil = -Infinity; }
+
+  private gap(p: Point, pet: PetPlace): number {
+    const { head } = pet.anchors;
+    return distance(p, { x: pet.origin.x + head.x * pet.scale, y: pet.origin.y + head.y * pet.scale }) - head.r * pet.scale;
+  }
+
+  /** The mouse was pressed somewhere on the screen. */
+  clicked(p: Point, now: number): Sense[] {
+    if (!this.listening(now) || !this.pet || this.gap(p, this.pet) < CALL.px) return [];
+    this.stopListening();
+    return ['come'];
+  }
 
   /** Call on every tick, even when the cursor is still. */
   cursor(p: Point, now: number, pet: PetPlace): Sense[] {
@@ -116,10 +163,21 @@ export class Senses {
   }
 
   private whileMoving(p: Point, now: number, pet: PetPlace, out: Sense[]): void {
-    const { head } = pet.anchors;
-    const center = { x: pet.origin.x + head.x * pet.scale, y: pet.origin.y + head.y * pet.scale };
-    const gap = distance(p, center) - head.r * pet.scale;
+    const gap = this.gap(p, pet);
     if (!(distance(p, this.restAt) <= 3)) { this.restAt = p; this.restSince = now; this.nearDone = false; }
+    const rested = now - this.restSince;
+    this.part = partAt({ x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale }, pet.anchors);
+    if (this.part !== this.shownPart) this.shownPart = null;
+    if (this.part && !this.shownPart && !this.pat && pet.still !== false && rested >= HOVER_MS) {
+      this.shownPart = this.part;
+      out.push(`on-${this.part}`);
+    }
+    if (this.listening(now)) {
+      // Without permission to see clicks, stopping somewhere else has to do.
+      if (!this.seesClicks && gap >= CALL.px && rested >= CALL.rest) { this.stopListening(); out.push('come'); }
+      return;
+    }
+    if (this.part) return;
     if (!this.nearDone && gap <= NEAR.px && now - this.restSince >= NEAR.ms && now >= this.quietUntil.near) {
       this.nearDone = true;
       this.quietUntil.near = now + NEAR.again;
@@ -152,6 +210,7 @@ export class Senses {
       const v = this.velocity(now);
       return [Math.hypot(v.x, v.y) >= THROW_SPEED ? 'throw' : 'drop'];
     }
+    this.calledUntil = now + CALL.ms;
     return [held.nose && now - held.since <= TAP.ms ? 'boop' : 'click'];
   }
 

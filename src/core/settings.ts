@@ -24,7 +24,11 @@ export interface Settings {
   focus: { work: number; rest: number; rounds: number };
   messages: Message[];
   note: string;
+  /** Listens alongside other apps, for typing, scrolling, clicks and shared shortcuts. */
   typing: boolean;
+  shortcuts: boolean;
+  /** Whether Poco comes by now and then to say something. */
+  talk: boolean;
   claudeCode: boolean;
 }
 
@@ -46,6 +50,8 @@ export const DEFAULTS: Settings = {
   messages: [],
   note: '',
   typing: false,
+  shortcuts: true,
+  talk: true,
   claudeCode: false,
 };
 
@@ -142,6 +148,8 @@ function repair(raw: unknown, or: Settings): Settings {
     messages: repairMessages(s['messages'], or.messages),
     note: text(s['note'], 140, or.note),
     typing: flag(s['typing'], or.typing),
+    shortcuts: flag(s['shortcuts'], or.shortcuts),
+    talk: flag(s['talk'], or.talk),
     claudeCode: flag(s['claudeCode'], or.claudeCode),
   };
 }
