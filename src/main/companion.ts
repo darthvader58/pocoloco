@@ -1,6 +1,6 @@
 import { Menu, powerMonitor, screen, systemPreferences, type MenuItemConstructorOptions } from 'electron';
 import { Brain, type Level } from '../core/brain.ts';
-import type { Clip } from '../core/clip.ts';
+import { GROUPS, type Clip, type Group } from '../core/clip.ts';
 import { BALL, drawBall } from '../core/effects.ts';
 import { Ball, Motion } from '../core/motion.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
@@ -15,6 +15,7 @@ import type { Store } from './store.ts';
 
 const FETCH_SECONDS = 5;
 const HEARTS_MS = 1600;
+const GROUP_NAMES: Record<Group, string> = { touch: 'With you', alone: 'On their own', god: 'Small miracles', helper: 'Helping out' };
 const SIZES = [['Small', 1], ['Medium', 2], ['Large', 3]] as const;
 
 /** What to play for each thing Poco notices. Loops run until the sense in `until` arrives. */
@@ -285,6 +286,14 @@ export class Companion {
     return [
       { label: this.ball ? 'Put the ball away' : 'Throw a ball', click: () => this.throwBall() },
       { label: this.peeking ? 'Come back out' : 'Peek from the edge', click: () => this.setPeek(!this.peeking) },
+      {
+        label: 'Do a trick',
+        submenu: GROUPS.map(group => ({
+          label: GROUP_NAMES[group],
+          submenu: [...this.clips.values()].filter(c => c.group === group)
+            .map(c => ({ label: c.name, click: () => { this.setPeek(false); this.brain.preview(c.id, Date.now()); } })),
+        })),
+      },
       {
         label: 'Size',
         submenu: SIZES.map(([label, scale]) => ({ label, type: 'radio', checked: this.store.get().scale === scale, click: () => this.setSize(scale) })),

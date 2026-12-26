@@ -112,6 +112,8 @@ const middleOf = (poco: Companion): Point => {
 
 /** Draws every animation and runs the real loop with each of them. */
 async function playAll(poco: Companion, clips: ReturnType<typeof loadClips>): Promise<void> {
+  const tricks = poco.menu().items.find(i => i.label === 'Do a trick')?.submenu?.items.flatMap(g => g.submenu?.items ?? []) ?? [];
+  expectThat(tricks.length === clips.size, `the menu should offer all ${clips.size} tricks, not ${tricks.length}`);
   const picture = new PixelBuffer(GRID, GRID);
   for (const clip of clips.values()) {
     for (let i = 0; i < 5; i++) {
