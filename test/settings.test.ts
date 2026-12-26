@@ -8,7 +8,7 @@ test.each([null, 7, 'x', [], {}, undefined])('%j becomes defaults', raw => {
 
 test('the defaults match the design', () => {
   expect(DEFAULTS).toMatchObject({
-    version: 1, scale: 3, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
+    version: 1, scale: 1, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
     relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
     stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
   });
@@ -17,7 +17,7 @@ test('the defaults match the design', () => {
 
 test('good settings come back unchanged', () => {
   const s = {
-    ...DEFAULTS, name: 'Mina', scale: 4, home: { x: -200, y: 40 },
+    ...DEFAULTS, name: 'Mina', scale: 3, home: { x: -200, y: 40 },
     look: { ...DEFAULT_LOOK, ink: 'inverted', marking: 'socks', tail: { speed: 2, width: 0.5, shape: 'curl', style: 'helicopter', followMood: false } },
     animations: { howl: { on: false, often: 'rare' } },
     messages: [{ id: 'a', text: 'Call नानी 💛', at: '18:30', daily: true }],
@@ -28,7 +28,7 @@ test('good settings come back unchanged', () => {
 test('one bad field does not lose the others', () => {
   const s = parseSettings({ name: 'Mina', scale: 99, volume: 'loud', look: { body: 'red; }', ears: '#112233', tail: { speed: 1e9, width: 0 } } });
   expect(s.name).toBe('Mina');
-  expect(s.scale).toBe(3);
+  expect(s.scale).toBe(1);
   expect(s.volume).toBe(0);
   expect(s.look.body).toBe(DEFAULT_LOOK.body);
   expect(s.look.ears).toBe('#112233');
@@ -77,7 +77,7 @@ test('a patch changes only what it mentions', () => {
 });
 
 test('a bad value in a patch keeps the current one, not the default', () => {
-  const now = parseSettings({ name: 'Mina', scale: 4 });
+  const now = parseSettings({ name: 'Mina', scale: 2 });
   expect(cleanPatch({ scale: 'huge', unknown: 1 }, now)).toEqual(now);
 });
 
@@ -95,4 +95,10 @@ test('a patch cannot reach object internals', () => {
   expect(next).toEqual(now);
   expect(({} as Record<string, unknown>)['evil']).toBeUndefined();
   expect((next.animations as Record<string, unknown>)['on']).toBeUndefined();
+});
+
+test('Poco is small unless asked otherwise, and only comes in crisp sizes', () => {
+  expect(DEFAULTS.scale).toBe(1);
+  for (const scale of [1, 2, 3]) expect(parseSettings({ scale }).scale).toBe(scale);
+  for (const scale of [0, 1.5, 4, -1]) expect(parseSettings({ scale }).scale).toBe(1);
 });

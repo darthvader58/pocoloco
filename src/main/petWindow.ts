@@ -2,9 +2,8 @@ import { BrowserWindow, ipcMain, type IpcMainEvent } from 'electron';
 import { join } from 'node:path';
 import type { SoundId } from '../core/clip.ts';
 import type { Point } from '../core/pixels.ts';
-import { GRID } from '../core/poco.ts';
 
-export type Scale = 2 | 3 | 4;
+export type Scale = 1 | 2 | 3;
 export interface Frame {
   pixels: Uint8ClampedArray;
   text: string | null;
@@ -14,23 +13,27 @@ export interface Frame {
 type PointerKind = 'press' | 'release' | 'menu';
 
 /** Room above Poco for the speech bubble. */
-const BUBBLE = 110;
-const MIN_WIDTH = 260;
+export const BUBBLE = { height: 110, width: 260 };
 
 export const SAFE_PAGE = { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } as const;
 
-/** The see-through window Poco lives in. It shows finished frames and reports clicks, nothing more. */
+/** A see-through window for Poco or the ball. It shows finished frames and reports clicks, nothing more. */
 export class PetWindow {
   readonly window: BrowserWindow;
   readonly ready: Promise<void>;
   shown = 0;
+  private readonly grid: number;
+  private readonly bubble: { width: number; height: number };
   private scale: Scale;
   private clickable = false;
   private last = '';
   private at: Point = { x: 0, y: 0 };
   private handlers = new Map<PointerKind, () => void>();
 
-  constructor(o: { scale: Scale; overFullscreen: boolean }) {
+  /** `grid` is the size of the picture in its own pixels. */
+  constructor(o: { grid: number; scale: Scale; overFullscreen: boolean; bubble?: { width: number; height: number } }) {
+    this.grid = o.grid;
+    this.bubble = o.bubble ?? { width: 0, height: 0 };
     this.scale = o.scale;
     const mac = process.platform === 'darwin';
     this.window = new BrowserWindow({
@@ -46,7 +49,7 @@ export class PetWindow {
     ipcMain.on('pet:pointer', this.onPointer);
     ipcMain.on('pet:shown', this.onShown);
     this.ready = this.window.loadFile(join(import.meta.dirname, 'pet.html')).then(() => {
-      this.window.webContents.send('pet:scale', this.scale);
+      this.window.webContents.send('pet:size', this.grid, this.scale);
       this.window.showInactive();
     });
   }
@@ -60,7 +63,7 @@ export class PetWindow {
   };
 
   private size(): { width: number; height: number } {
-    return { width: Math.max(MIN_WIDTH, GRID * this.scale), height: GRID * this.scale + BUBBLE };
+    return { width: Math.max(this.bubble.width, this.grid * this.scale), height: this.grid * this.scale + this.bubble.height };
   }
 
   on(kind: PointerKind, handler: () => void): void {
@@ -76,10 +79,10 @@ export class PetWindow {
     if (!this.window.isDestroyed()) this.window.webContents.send('pet:frame', frame);
   }
 
-  /** Puts the top left corner of Poco's 96×96 picture at a point on the screen. */
+  /** Puts the top left corner of the picture at a point on the screen. */
   moveTo(p: Point): void {
     const { width, height } = this.size();
-    const x = Math.round(p.x - (width - GRID * this.scale) / 2), y = Math.round(p.y - BUBBLE);
+    const x = Math.round(p.x - (width - this.grid * this.scale) / 2), y = Math.round(p.y - this.bubble.height);
     if (x === this.at.x && y === this.at.y) return;
     this.at = { x, y };
     // Always passing the size stops Windows from slowly growing the window on scaled screens.
@@ -97,7 +100,13 @@ export class PetWindow {
     this.scale = scale;
     this.last = '';
     this.at = { x: NaN, y: NaN };
-    this.window.webContents.send('pet:scale', scale);
+    this.window.webContents.send('pet:size', this.grid, scale);
+  }
+
+  close(): void {
+    ipcMain.off('pet:pointer', this.onPointer);
+    ipcMain.off('pet:shown', this.onShown);
+    if (!this.window.isDestroyed()) this.window.destroy();
   }
 
   setOverFullscreen(on: boolean): void {

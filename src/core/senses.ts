@@ -12,6 +12,8 @@ const NEAR = { px: 120, ms: 1500, again: 20_000 };
 const HUNT = { px: 600, speed: 1800, ms: 250, again: 8000 };
 const PAT = { turns: 3, within: 1500, quiet: 800, thump: 3000, belly: 6000 };
 const TAP = { ms: 250, px: 4 };
+/** The least room to touch Poco, in screen pixels, so that a small Poco is not hard to pet. */
+const REACH = { head: 36, body: 70, nose: 7 };
 const SHAKE = { turns: 4, within: 1000, px: 40, again: 1500 };
 const THROW_SPEED = 900;
 const TYPING = { quiet: 1200, window: 4000, hot: 36, cool: 24 };
@@ -95,7 +97,10 @@ export class Senses {
   private whilePetting(p: Point, now: number, pet: PetPlace, out: Sense[]): void {
     const g = { x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale };
     // Once petting starts Poco may roll over, so the whole of Poco counts.
-    const over = this.pat ? distance(g, { x: 48, y: 60 }) < 44 : distance(g, pet.anchors.head) <= pet.anchors.head.r + 2;
+    const { head } = pet.anchors;
+    const over = this.pat
+      ? distance(g, { x: 48, y: 60 }) < Math.max(44, REACH.body / pet.scale)
+      : distance(g, head) <= Math.max(head.r + 2, REACH.head / pet.scale);
     if (over) this.strokes.add(p.x, now);
     const active = over && this.strokes.within(this.pat ? PAT.quiet : PAT.within, now) >= (this.pat ? 1 : PAT.turns);
     if (!this.pat) {
@@ -132,7 +137,7 @@ export class Senses {
     let nose = false;
     if (this.pet) {
       const { origin, scale, anchors } = this.pet;
-      nose = distance({ x: (p.x - origin.x) / scale, y: (p.y - origin.y) / scale }, anchors.nose) <= anchors.nose.r;
+      nose = distance({ x: (p.x - origin.x) / scale, y: (p.y - origin.y) / scale }, anchors.nose) <= Math.max(anchors.nose.r, REACH.nose / scale);
     }
     this.held = { at: p, since: now, nose, grabbed: false };
     return [];

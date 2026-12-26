@@ -5,10 +5,12 @@ declare global { interface Window { pet: PetBridge } }
 const canvas = document.querySelector<HTMLCanvasElement>('#poco')!;
 const context = canvas.getContext('2d')!;
 
-window.pet.onScale(scale => {
+window.pet.onSize((grid, scale) => {
+  canvas.width = canvas.height = grid;
   canvas.style.width = canvas.style.height = `${canvas.width * scale}px`;
 });
 window.pet.onFrame(frame => {
+  if (frame.pixels.length !== canvas.width * canvas.height * 4) return;
   context.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), canvas.width, canvas.height), 0, 0);
   window.pet.shown();
 });

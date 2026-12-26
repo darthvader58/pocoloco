@@ -1,0 +1,254 @@
+import type { RoamId } from './clip.ts';
+import type { Point } from './pixels.ts';
+import { FLOOR, GRID } from './poco.ts';
+
+export interface Area { x: number; y: number; width: number; height: number }
+
+/** The part of the picture Poco's body fills, as fractions of its size. */
+export const BODY = { left: 18 / GRID, right: 78 / GRID, top: 20 / GRID, bottom: (FLOOR + 1) / GRID } as const;
+
+const GRAVITY = 900;
+const FALL = 160;
+const FASTEST = 2600;
+const BOUNCE = 0.6;
+
+interface Stop extends Point { at: number }
+type Mode =
+  | { kind: 'home' | 'returning' }
+  | { kind: 'held'; grip: Point }
+  | { kind: 'glide'; v: Point }
+  | { kind: 'path'; stops: Stop[]; seconds: number; t: number; stay: boolean };
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+/** The screen under a point, or the closest one. */
+function areaAt(areas: Area[], p: Point): Area {
+  const gap = (a: Area) => Math.hypot(Math.max(a.x - p.x, 0, p.x - a.x - a.width), Math.max(a.y - p.y, 0, p.y - a.y - a.height));
+  return areas.reduce((best, a) => (gap(a) < gap(best) ? a : best));
+}
+const contains = (a: Area, p: Point) => p.x >= a.x && p.x <= a.x + a.width && p.y >= a.y && p.y <= a.y + a.height;
+
+/** Where Poco is on screen. Positions are the top left corner of Poco's square picture, in screen pixels. */
+export class Motion {
+  private areas: Area[];
+  private size: number;
+  private at: Point;
+  private mode: Mode = { kind: 'home' };
+  home: Point;
+  /** 1 while moving right, -1 while moving left, 0 otherwise. */
+  heading: 1 | -1 | 0 = 0;
+
+  constructor(o: { areas: Area[]; home: Point | null; size: number }) {
+    this.areas = o.areas;
+    this.size = o.size;
+    const corner = this.bounds(o.areas[0]!);
+    this.home = this.fit(o.home ?? { x: corner.x1 - 24, y: corner.y1 });
+    this.at = { ...this.home };
+  }
+
+  private middle(p: Point): Point {
+    return { x: p.x + this.size / 2, y: p.y + this.size * 0.6 };
+  }
+
+  private bounds(a: Area): { x0: number; x1: number; y0: number; y1: number } {
+    return {
+      x0: a.x - BODY.left * this.size, x1: a.x + a.width - BODY.right * this.size,
+      y0: a.y - BODY.top * this.size, y1: a.y + a.height - BODY.bottom * this.size,
+    };
+  }
+
+  /** The nearest position that keeps all of Poco on one screen. */
+  private fit(p: Point): Point {
+    const b = this.bounds(areaAt(this.areas, this.middle(p)));
+    return { x: clamp(p.x, b.x0, b.x1), y: clamp(p.y, b.y0, b.y1) };
+  }
+
+  get gliding(): boolean { return this.mode.kind === 'glide'; }
+  get held(): boolean { return this.mode.kind === 'held'; }
+  get away(): boolean { return this.mode.kind === 'path' || this.mode.kind === 'returning'; }
+  get onCloud(): boolean {
+    return this.mode.kind === 'home' && this.bounds(areaAt(this.areas, this.middle(this.at))).y1 - this.at.y > 8;
+  }
+  get roomy(): boolean { return areaAt(this.areas, this.middle(this.home)).width >= this.size * 3; }
+
+  grab(cursor: Point): void {
+    this.heading = 0;
+    this.mode = { kind: 'held', grip: { x: this.at.x - cursor.x, y: this.at.y - cursor.y } };
+  }
+
+  drag(cursor: Point): void {
+    if (this.mode.kind !== 'held') return;
+    this.at = { x: cursor.x + this.mode.grip.x, y: cursor.y + this.mode.grip.y };
+  }
+
+  /** Lets go gently. This is Poco's new home. */
+  drop(): void {
+    this.settle(this.fit(this.at));
+  }
+
+  /** Lets go with speed. Poco glides down and lives where it lands. */
+  toss(v: Point): void {
+    this.at = this.fit(this.at);
+    this.heading = 0;
+    this.mode = { kind: 'glide', v: { x: clamp(v.x, -FASTEST, FASTEST), y: clamp(v.y, -FASTEST / 2, FASTEST / 2) } };
+  }
+
+  private settle(p: Point): void {
+    this.at = { ...p };
+    this.home = { ...p };
+    this.heading = 0;
+    this.mode = { kind: 'home' };
+  }
+
+  setAreas(areas: Area[]): void {
+    if (areas.length === 0) return;
+    this.areas = areas;
+    this.home = this.fit(this.home);
+    if (this.mode.kind === 'held') return;
+    this.settle(this.home);
+  }
+
+  resize(size: number): void {
+    const feet = { x: this.home.x + this.size / 2, y: this.home.y + BODY.bottom * this.size };
+    this.size = size;
+    this.settle(this.fit({ x: feet.x - size / 2, y: feet.y - BODY.bottom * size }));
+  }
+
+  /** Sends Poco on a trip that ends back at home. `target` is a screen point to pounce at or fetch from. */
+  roam(id: RoamId, seconds: number, target?: Point): void {
+    if (this.mode.kind === 'held' || this.mode.kind === 'glide') return;
+    const b = this.bounds(areaAt(this.areas, this.middle(this.home)));
+    const { x, y } = this.home, floor = b.y1, right = b.x1 - x > x - b.x0;
+    const far = right ? b.x1 : b.x0, way = right ? 1 : -1, near = right ? b.x0 : b.x1;
+    const px = (v: number) => clamp(v, b.x0, b.x1), py = (v: number) => clamp(v, b.y0, b.y1);
+    const to = target ? { x: px(target.x - this.size / 2), y: py(target.y - this.size * 0.6) } : { x: far, y: floor };
+    const stop = (at: number, sx: number, sy: number): Stop => ({ at, x: sx, y: sy });
+    const plans: Record<RoamId, Stop[]> = {
+      dash: [stop(0.1, x, floor), stop(0.34, far, floor), stop(0.38, far, floor), stop(0.66, near, floor), stop(0.7, near, floor), stop(0.9, x, floor)],
+      sniff: [stop(0.12, x, floor), stop(0.45, px(x + way * 260), floor), stop(0.55, px(x + way * 260), floor), stop(0.88, x, floor)],
+      trot: [stop(0.12, x, floor), stop(0.46, px(x + way * 480), floor), stop(0.54, px(x + way * 480), floor), stop(0.88, x, floor)],
+      drift: [stop(0.25, px(x + way * 160), py(y - 120)), stop(0.5, px(x + way * 380), py(y - 80)), stop(0.75, px(x + way * 160), py(y - 140))],
+      stick: [stop(0.12, x, floor), stop(0.36, far, floor), stop(0.42, px(far - way * 50), floor), stop(0.48, far, floor), stop(0.54, px(far - way * 50), floor), stop(0.6, far, floor), stop(0.68, far, floor), stop(0.9, x, floor)],
+      peek: [stop(0.28, this.hidden(b, right), y), stop(0.72, this.hidden(b, right), y)],
+      pounce: [stop(0.35, x, y), stop(0.5, px(x + clamp(to.x - x, -110, 110)), py(y - 60)), stop(0.62, px(x + clamp(to.x - x, -150, 150)), y), stop(0.75, px(x + clamp(to.x - x, -150, 150)), y)],
+      fetch: [stop(0.08, x, floor), stop(0.42, to.x, floor), stop(0.52, to.x, floor), stop(0.88, x, floor)],
+    };
+    this.mode = { kind: 'path', stops: [stop(0, this.at.x, this.at.y), ...plans[id], stop(1, x, y)], seconds, t: 0, stay: false };
+  }
+
+  private hidden(b: { x0: number; x1: number }, right: boolean): number {
+    const half = ((BODY.right - BODY.left) * this.size) / 2;
+    return right ? b.x1 + half : b.x0 - half;
+  }
+
+  /** Tucks Poco halfway behind the nearest side of the screen, or brings Poco back. */
+  peek(on: boolean): void {
+    if (!on) { this.cancelRoam(); return; }
+    const b = this.bounds(areaAt(this.areas, this.middle(this.home)));
+    const right = b.x1 - this.home.x <= this.home.x - b.x0;
+    this.mode = {
+      kind: 'path', seconds: 1.2, t: 0, stay: true,
+      stops: [{ at: 0, ...this.at }, { at: 1, x: this.hidden(b, right), y: this.home.y }],
+    };
+  }
+
+  cancelRoam(): void {
+    if (this.mode.kind === 'path') this.mode = { kind: 'returning' };
+  }
+
+  /** Moves time forward and returns where to draw Poco. */
+  step(dt: number): Point {
+    const before = this.at.x;
+    const m = this.mode;
+    if (m.kind === 'glide') this.glide(m.v, dt);
+    else if (m.kind === 'path') this.follow(m, dt);
+    else if (m.kind === 'returning') {
+      const k = 1 - 0.0008 ** dt;
+      this.at = { x: this.at.x + (this.home.x - this.at.x) * k, y: this.at.y + (this.home.y - this.at.y) * k };
+      if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
+    }
+    if (this.mode.kind === 'path' || this.mode.kind === 'returning') {
+      if (Math.abs(this.at.x - before) > 0.4) this.heading = this.at.x > before ? 1 : -1;
+    } else this.heading = 0;
+    return this.at;
+  }
+
+  private follow(m: Extract<Mode, { kind: 'path' }>, dt: number): void {
+    m.t += dt / m.seconds;
+    if (m.t >= 1) {
+      const end = m.stops.at(-1)!;
+      if (m.stay) this.at = { x: end.x, y: end.y };
+      else this.settle(this.home);
+      return;
+    }
+    const i = m.stops.findLastIndex(s => s.at <= m.t), a = m.stops[i]!, b = m.stops[i + 1]!;
+    const k = (m.t - a.at) / (b.at - a.at), smooth = k * k * (3 - 2 * k);
+    this.at = { x: a.x + (b.x - a.x) * smooth, y: a.y + (b.y - a.y) * smooth };
+  }
+
+  private glide(v: Point, dt: number): void {
+    v.y = Math.min(FALL, v.y + GRAVITY * dt);
+    v.x *= 0.45 ** dt;
+    const next = { x: this.at.x + v.x * dt, y: this.at.y + v.y * dt };
+    const here = areaAt(this.areas, this.middle(this.at)), b = this.bounds(here);
+    const over = this.areas.find(a => a !== here && contains(a, this.middle(next)));
+    // Between two screens Poco may straddle the edge. Anywhere else the edge is a wall.
+    const beside = (side: 1 | -1) => this.areas.some(a => a !== here && contains(a, { x: side > 0 ? here.x + here.width + 1 : here.x - 1, y: this.middle(next).y }));
+    if (!over) {
+      if (next.x < b.x0 && !beside(-1)) { next.x = b.x0; v.x = Math.abs(v.x) * BOUNCE; }
+      if (next.x > b.x1 && !beside(1)) { next.x = b.x1; v.x = -Math.abs(v.x) * BOUNCE; }
+    }
+    if (next.y < b.y0) { next.y = b.y0; v.y = Math.max(0, v.y); }
+    this.at = next;
+    if (next.y >= this.bounds(areaAt(this.areas, this.middle(next))).y1) this.settle(this.fit(next));
+  }
+}
+
+/** A ball to play with. Positions are its center. */
+export class Ball {
+  private readonly areas: Area[];
+  private readonly r: number;
+  private v: Point = { x: 0, y: 0 };
+  at: Point;
+  still = false;
+  held = false;
+
+  constructor(areas: Area[], at: Point, r: number) {
+    this.areas = areas;
+    this.r = r;
+    this.at = { ...at };
+  }
+
+  hold(cursor: Point): void {
+    this.held = true;
+    this.still = false;
+    this.at = { ...cursor };
+  }
+
+  toss(v: Point): void {
+    this.held = false;
+    this.still = false;
+    this.v = { x: clamp(v.x, -3000, 3000), y: clamp(v.y, -3000, 3000) };
+  }
+
+  step(dt: number): Point {
+    if (this.held || this.still) return this.at;
+    const a = areaAt(this.areas, this.at), floor = a.y + a.height - this.r;
+    this.v.y += 1800 * dt;
+    this.v.x *= 0.6 ** dt;
+    this.at = { x: this.at.x + this.v.x * dt, y: this.at.y + this.v.y * dt };
+    const open = this.areas.some(o => o !== a && contains(o, this.at));
+    if (!open) {
+      if (this.at.x < a.x + this.r) { this.at.x = a.x + this.r; this.v.x = Math.abs(this.v.x) * 0.7; }
+      if (this.at.x > a.x + a.width - this.r) { this.at.x = a.x + a.width - this.r; this.v.x = -Math.abs(this.v.x) * 0.7; }
+      if (this.at.y < a.y + this.r) { this.at.y = a.y + this.r; this.v.y = Math.abs(this.v.y) * 0.4; }
+    }
+    if (this.at.y >= floor) {
+      this.at.y = floor;
+      this.v.y = this.v.y > 120 ? -this.v.y * 0.62 : 0;
+      this.v.x *= 0.05 ** dt;
+      if (this.v.y === 0 && Math.abs(this.v.x) < 12) this.still = true;
+    }
+    return this.at;
+  }
+}

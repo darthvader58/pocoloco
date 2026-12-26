@@ -7,7 +7,8 @@ export interface Settings {
   version: 1;
   look: Look;
   name: string;
-  scale: 2 | 3 | 4;
+  /** How many screen pixels each of Poco's pixels fills. Whole numbers stay crisp. */
+  scale: 1 | 2 | 3;
   volume: number;
   calm: boolean;
   startAtLogin: boolean;
@@ -31,7 +32,7 @@ export const DEFAULTS: Settings = {
   version: 1,
   look: DEFAULT_LOOK,
   name: '',
-  scale: 3,
+  scale: 1,
   volume: 0,
   calm: false,
   startAtLogin: false,
@@ -118,7 +119,7 @@ function repair(raw: unknown, or: Settings): Settings {
     version: 1,
     look: repairLook(s['look'], or.look),
     name: text(s['name'], 40, or.name),
-    scale: pick(s['scale'], [2, 3, 4] as const, or.scale),
+    scale: pick(s['scale'], [1, 2, 3] as const, or.scale),
     volume: num(s['volume'], 0, 1, or.volume),
     calm: flag(s['calm'], or.calm),
     startAtLogin: flag(s['startAtLogin'], or.startAtLogin),

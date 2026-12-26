@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { PixelBuffer, type Point } from '../src/core/pixels.ts';
 import { DEFAULT_LOOK } from '../src/core/look.ts';
 import { drawPoco, GRID } from '../src/core/poco.ts';
@@ -161,4 +161,23 @@ test('ignored: 20 minutes without a touch, while someone is there', () => {
   s.release(30 * MIN + 50);
   expect(s.idle(0, 45 * MIN)).toEqual([]);
   expect(s.idle(300, 60 * MIN)).toEqual([]);
+});
+
+describe('a small Poco is still easy to touch', () => {
+  const small = { origin, scale: 1, anchors };
+  const at = (p: Point, dx = 0, dy = 0): Point => ({ x: origin.x + p.x + dx, y: origin.y + p.y + dy });
+  const rub = (width: number, off = 0): Sense[] => {
+    const out: Sense[] = [];
+    for (let t = 0; t < 2500; t += 1000 / 60) out.push(...s.cursor(at(anchors.head, off + Math.sin((t / 1000) * Math.PI * 4) * width), t, small));
+    return out;
+  };
+  const poke = (dx: number, dy: number): Sense[] => {
+    s.cursor(at(anchors.nose, dx, dy), 0, small);
+    s.press(at(anchors.nose, dx, dy), 0);
+    return s.release(100);
+  };
+  test('ordinary hand movements count as petting', () => { expect(rub(32)).toEqual(['pat']); });
+  test('petting still needs to be on Poco', () => { expect(rub(20, 90)).not.toContain('pat'); });
+  test('a tap within 7 px of the nose is a boop', () => { expect(poke(5, 4)).toEqual(['boop']); });
+  test('a tap 10 px from the nose is only a click', () => { expect(poke(0, -10)).toEqual(['click']); });
 });
