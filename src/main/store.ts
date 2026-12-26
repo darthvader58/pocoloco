@@ -1,0 +1,73 @@
+import { mkdirSync, readFileSync, renameSync } from 'node:fs';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { cleanPatch, parseSettings, type Settings } from '../core/settings.ts';
+
+const WAIT = 300;
+
+/** Keeps the settings in one file and saves changes shortly after they happen. */
+export class Store {
+  private readonly dir: string;
+  private readonly file: string;
+  private readonly report: (problem: string) => void;
+  private settings: Settings;
+  private unsaved = false;
+  private timer: NodeJS.Timeout | undefined;
+  private saving: Promise<void> = Promise.resolve();
+
+  constructor(dir: string, report: (problem: string) => void = () => {}) {
+    this.dir = dir;
+    this.file = join(dir, 'settings.json');
+    this.report = report;
+    this.settings = this.load();
+  }
+
+  private load(): Settings {
+    let saved: string;
+    try {
+      saved = readFileSync(this.file, 'utf8');
+    } catch {
+      return parseSettings({}); // the first run
+    }
+    try {
+      return parseSettings(JSON.parse(saved));
+    } catch {
+      try {
+        mkdirSync(this.dir, { recursive: true });
+        renameSync(this.file, join(this.dir, 'settings.broken.json'));
+      } catch (e) {
+        this.report(`could not set aside the broken settings file: ${String(e)}`);
+      }
+      return parseSettings({});
+    }
+  }
+
+  get(): Settings {
+    return this.settings;
+  }
+
+  patch(change: unknown): Settings {
+    this.settings = cleanPatch(change, this.settings);
+    this.unsaved = true;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.flush(), WAIT);
+    return this.settings;
+  }
+
+  /** Saves now. Writing a second file and swapping it in means a crash cannot leave half a file. */
+  flush(): Promise<void> {
+    clearTimeout(this.timer);
+    this.saving = this.saving.then(async () => {
+      if (!this.unsaved) return;
+      this.unsaved = false;
+      try {
+        await mkdir(this.dir, { recursive: true });
+        await writeFile(`${this.file}.tmp`, JSON.stringify(this.settings, null, 2));
+        await rename(`${this.file}.tmp`, this.file);
+      } catch (e) {
+        this.report(`could not save settings: ${String(e)}`);
+      }
+    });
+    return this.saving;
+  }
+}

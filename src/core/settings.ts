@@ -1,0 +1,156 @@
+import { DEFAULT_LOOK, type Look, type TailSettings } from './look.ts';
+import type { Point } from './pixels.ts';
+
+export type Often = 'rare' | 'normal' | 'often';
+export interface Message { id: string; text: string; at: string; daily: boolean }
+export interface Settings {
+  version: 1;
+  look: Look;
+  name: string;
+  scale: 2 | 3 | 4;
+  volume: number;
+  calm: boolean;
+  startAtLogin: boolean;
+  overFullscreen: boolean;
+  /** Where Poco lives, or null for the bottom right corner of the main screen. */
+  home: Point | null;
+  /** Animations missing from this list are on, at the normal rate. */
+  animations: Record<string, { on: boolean; often: Often }>;
+  relax: { minutes: number; everyMinutes: number; breatheIn: number; breatheOut: number };
+  /** Minutes between reminders. 0 means off. */
+  stretchEvery: number;
+  waterEvery: number;
+  focus: { work: number; rest: number; rounds: number };
+  messages: Message[];
+  note: string;
+  typing: boolean;
+  claudeCode: boolean;
+}
+
+export const DEFAULTS: Settings = {
+  version: 1,
+  look: DEFAULT_LOOK,
+  name: '',
+  scale: 3,
+  volume: 0,
+  calm: false,
+  startAtLogin: false,
+  overFullscreen: true,
+  home: null,
+  animations: {},
+  relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
+  stretchEvery: 50,
+  waterEvery: 45,
+  focus: { work: 25, rest: 5, rounds: 4 },
+  messages: [],
+  note: '',
+  typing: false,
+  claudeCode: false,
+};
+
+type Loose = Record<string, unknown>;
+const loose = (v: unknown): Loose => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Loose : {});
+const num = (v: unknown, lo: number, hi: number, or: number): number => (typeof v === 'number' && v >= lo && v <= hi ? v : or);
+const whole = (v: unknown, lo: number, hi: number, or: number): number => Math.round(num(v, lo, hi, or));
+const flag = (v: unknown, or: boolean): boolean => (typeof v === 'boolean' ? v : or);
+const pick = <T>(v: unknown, from: readonly T[], or: T): T => (from.includes(v as T) ? v as T : or);
+const color = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : or);
+const text = (v: unknown, max: number, or: string): string => (typeof v === 'string' ? [...v].slice(0, max).join('') : or);
+
+function repairTail(raw: unknown, or: TailSettings): TailSettings {
+  const t = loose(raw);
+  return {
+    speed: num(t['speed'], 0, 2, or.speed),
+    width: num(t['width'], 0, 2, or.width),
+    shape: pick(t['shape'], ['stub', 'curl', 'long'] as const, or.shape),
+    style: pick(t['style'], ['gentle', 'happy', 'helicopter'] as const, or.style),
+    followMood: flag(t['followMood'], or.followMood),
+  };
+}
+
+function repairLook(raw: unknown, or: Look): Look {
+  const l = loose(raw);
+  return {
+    body: color(l['body'], or.body),
+    ears: color(l['ears'], or.ears),
+    belly: color(l['belly'], or.belly),
+    collar: color(l['collar'], or.collar),
+    marking: pick(l['marking'], ['none', 'patch', 'spots', 'socks'] as const, or.marking),
+    halo: flag(l['halo'], or.halo),
+    ink: pick(l['ink'], ['off', 'on', 'inverted'] as const, or.ink),
+    tail: repairTail(l['tail'], or.tail),
+  };
+}
+
+function repairAnimations(raw: unknown, or: Settings['animations']): Settings['animations'] {
+  const out = { ...or };
+  for (const [id, v] of Object.entries(loose(raw)).slice(0, 500)) {
+    if (!/^[a-z][a-z-]{1,30}$/.test(id)) continue;
+    const a = loose(v), was = out[id] ?? { on: true, often: 'normal' };
+    out[id] = { on: flag(a['on'], was.on), often: pick(a['often'], ['rare', 'normal', 'often'] as const, was.often) };
+  }
+  return out;
+}
+
+function repairMessages(raw: unknown, or: Message[]): Message[] {
+  if (!Array.isArray(raw)) return or.map(m => ({ ...m }));
+  const out: Message[] = [];
+  for (const item of raw) {
+    const m = loose(item), words = text(m['text'], 140, ''), at = m['at'], id = m['id'];
+    if (out.length === 50) break;
+    if (!words.trim() || typeof at !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) continue;
+    if (typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id)) continue;
+    out.push({ id, text: words, at, daily: flag(m['daily'], false) });
+  }
+  return out;
+}
+
+function repairHome(raw: unknown, or: Point | null): Point | null {
+  if (raw === null) return null;
+  const { x, y } = loose(raw);
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : or && { ...or };
+}
+
+/** Rebuilds settings one field at a time, using `or` wherever a value is missing or makes no sense. */
+function repair(raw: unknown, or: Settings): Settings {
+  const s = loose(raw), relax = loose(s['relax']), focus = loose(s['focus']);
+  return {
+    version: 1,
+    look: repairLook(s['look'], or.look),
+    name: text(s['name'], 40, or.name),
+    scale: pick(s['scale'], [2, 3, 4] as const, or.scale),
+    volume: num(s['volume'], 0, 1, or.volume),
+    calm: flag(s['calm'], or.calm),
+    startAtLogin: flag(s['startAtLogin'], or.startAtLogin),
+    overFullscreen: flag(s['overFullscreen'], or.overFullscreen),
+    home: repairHome(s['home'], or.home),
+    animations: repairAnimations(s['animations'], or.animations),
+    relax: {
+      minutes: num(relax['minutes'], 1, 30, or.relax.minutes),
+      everyMinutes: num(relax['everyMinutes'], 0, 480, or.relax.everyMinutes),
+      breatheIn: num(relax['breatheIn'], 2, 10, or.relax.breatheIn),
+      breatheOut: num(relax['breatheOut'], 2, 12, or.relax.breatheOut),
+    },
+    stretchEvery: num(s['stretchEvery'], 0, 480, or.stretchEvery),
+    waterEvery: num(s['waterEvery'], 0, 480, or.waterEvery),
+    focus: {
+      work: num(focus['work'], 1, 180, or.focus.work),
+      rest: num(focus['rest'], 1, 60, or.focus.rest),
+      rounds: whole(focus['rounds'], 1, 12, or.focus.rounds),
+    },
+    messages: repairMessages(s['messages'], or.messages),
+    note: text(s['note'], 140, or.note),
+    typing: flag(s['typing'], or.typing),
+    claudeCode: flag(s['claudeCode'], or.claudeCode),
+  };
+}
+
+/** Reads saved settings. Never throws: anything missing or broken becomes its default. */
+export function parseSettings(raw: unknown): Settings {
+  return repair(raw, DEFAULTS);
+}
+
+/** Applies a change from the settings window. Anything that makes no sense keeps its current value. */
+export function cleanPatch(raw: unknown, current: Settings): Settings {
+  return repair(raw, current);
+}

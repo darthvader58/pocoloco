@@ -1,0 +1,98 @@
+import { expect, test } from 'vitest';
+import { DEFAULT_LOOK } from '../src/core/look.ts';
+import { cleanPatch, DEFAULTS, parseSettings } from '../src/core/settings.ts';
+
+test.each([null, 7, 'x', [], {}, undefined])('%j becomes defaults', raw => {
+  expect(parseSettings(raw)).toEqual(DEFAULTS);
+});
+
+test('the defaults match the design', () => {
+  expect(DEFAULTS).toMatchObject({
+    version: 1, scale: 3, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
+    relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
+    stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
+  });
+  expect(DEFAULTS.look).toEqual(DEFAULT_LOOK);
+});
+
+test('good settings come back unchanged', () => {
+  const s = {
+    ...DEFAULTS, name: 'Mina', scale: 4, home: { x: -200, y: 40 },
+    look: { ...DEFAULT_LOOK, ink: 'inverted', marking: 'socks', tail: { speed: 2, width: 0.5, shape: 'curl', style: 'helicopter', followMood: false } },
+    animations: { howl: { on: false, often: 'rare' } },
+    messages: [{ id: 'a', text: 'Call नानी 💛', at: '18:30', daily: true }],
+  };
+  expect(parseSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);
+});
+
+test('one bad field does not lose the others', () => {
+  const s = parseSettings({ name: 'Mina', scale: 99, volume: 'loud', look: { body: 'red; }', ears: '#112233', tail: { speed: 1e9, width: 0 } } });
+  expect(s.name).toBe('Mina');
+  expect(s.scale).toBe(3);
+  expect(s.volume).toBe(0);
+  expect(s.look.body).toBe(DEFAULT_LOOK.body);
+  expect(s.look.ears).toBe('#112233');
+  expect(s.look.tail).toMatchObject({ speed: 1, width: 0 });
+});
+
+test.each([[NaN], [Infinity], ['5'], [null], [-1], [481]])('waterEvery %j falls back to 45', v => {
+  expect(parseSettings({ waterEvery: v }).waterEvery).toBe(45);
+});
+
+test('zero is a real choice and means off', () => {
+  expect(parseSettings({ waterEvery: 0, stretchEvery: 0, relax: { everyMinutes: 0 } })).toMatchObject({ waterEvery: 0, stretchEvery: 0, relax: { everyMinutes: 0 } });
+});
+
+test('text is cut to length without splitting an emoji', () => {
+  const note = parseSettings({ note: '💛'.repeat(300) }).note;
+  expect([...note]).toHaveLength(140);
+  expect(note.endsWith('💛')).toBe(true);
+});
+
+test('bad messages are dropped and good ones stay', () => {
+  const s = parseSettings({ messages: [
+    { id: 'a', text: 'ok', at: '07:05', daily: false }, { id: 'b', text: 'no such time', at: '25:00', daily: false },
+    { id: 'c', text: '   ', at: '08:00', daily: false }, 'junk', null,
+  ] });
+  expect(s.messages.map(m => m.id)).toEqual(['a']);
+});
+
+test('at most 50 messages are kept', () => {
+  const messages = Array.from({ length: 80 }, (_, i) => ({ id: `m${i}`, text: 'x', at: '08:00', daily: true }));
+  expect(parseSettings({ messages }).messages).toHaveLength(50);
+});
+
+test('changing the result never changes the defaults', () => {
+  const s = parseSettings({});
+  s.look.tail.speed = 0;
+  s.messages.push({ id: 'x', text: 'x', at: '08:00', daily: true });
+  expect(parseSettings({})).toEqual(DEFAULTS);
+  expect(DEFAULTS.look.tail.speed).toBe(1);
+});
+
+test('a patch changes only what it mentions', () => {
+  const now = parseSettings({ name: 'Mina', look: { ears: '#112233' } });
+  const next = cleanPatch({ look: { tail: { speed: 0.5 } } }, now);
+  expect(next).toEqual({ ...now, look: { ...now.look, tail: { ...now.look.tail, speed: 0.5 } } });
+});
+
+test('a bad value in a patch keeps the current one, not the default', () => {
+  const now = parseSettings({ name: 'Mina', scale: 4 });
+  expect(cleanPatch({ scale: 'huge', unknown: 1 }, now)).toEqual(now);
+});
+
+test('a patch can turn animations off, back on, and clear lists', () => {
+  const off = cleanPatch({ animations: { howl: { on: false, often: 'normal' } } }, parseSettings({ messages: [{ id: 'a', text: 'x', at: '08:00', daily: true }] }));
+  expect(off.animations).toEqual({ howl: { on: false, often: 'normal' } });
+  const more = cleanPatch({ animations: { dig: { on: true, often: 'often' } }, messages: [] }, off);
+  expect(more.animations).toEqual({ howl: { on: false, often: 'normal' }, dig: { on: true, often: 'often' } });
+  expect(more.messages).toEqual([]);
+});
+
+test('a patch cannot reach object internals', () => {
+  const now = parseSettings({});
+  const next = cleanPatch(JSON.parse('{"__proto__":{"evil":1},"animations":{"__proto__":{"on":false,"often":"rare"}},"look":{"__proto__":{"evil":1}}}'), now);
+  expect(next).toEqual(now);
+  expect(({} as Record<string, unknown>)['evil']).toBeUndefined();
+  expect((next.animations as Record<string, unknown>)['on']).toBeUndefined();
+});
