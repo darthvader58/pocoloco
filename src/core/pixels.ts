@@ -8,6 +8,11 @@ export class PixelBuffer {
   readonly data: Uint8ClampedArray;
   /** While true, drawing only lands on pixels that are already painted. */
   inside = false;
+  // The painted area, so that clearing, outlining and copying can skip the empty rest.
+  private left = Infinity;
+  private top = Infinity;
+  private right = -1;
+  private bottom = -1;
 
   constructor(w: number, h: number) {
     this.w = w;
@@ -16,7 +21,9 @@ export class PixelBuffer {
   }
 
   clear(): void {
-    this.data.fill(0);
+    for (let y = this.top; y <= this.bottom; y++) this.data.fill(0, (y * this.w + this.left) * 4, (y * this.w + this.right + 1) * 4);
+    this.left = this.top = Infinity;
+    this.right = this.bottom = -1;
   }
 
   set(x: number, y: number, c: RGBA): void {
@@ -27,6 +34,10 @@ export class PixelBuffer {
     const d = this.data;
     const under = d[i + 3]!;
     if (this.inside && under === 0) return;
+    if (x < this.left) this.left = x;
+    if (x > this.right) this.right = x;
+    if (y < this.top) this.top = y;
+    if (y > this.bottom) this.bottom = y;
     const a = c[3] / 255;
     if (a >= 1 || under === 0) {
       d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
@@ -78,17 +89,24 @@ export class PixelBuffer {
   /** Adds a one-pixel line around everything painted so far. */
   outline(c: RGBA): void {
     const { w, h, data } = this;
+    if (this.right < 0) return;
+    const x0 = Math.max(0, this.left - 1), x1 = Math.min(w - 1, this.right + 1);
+    const y0 = Math.max(0, this.top - 1), y1 = Math.min(h - 1, this.bottom + 1);
     const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3]! > 0;
     const edge: number[] = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) edge.push((y * w + x) * 4);
     }
     for (const i of edge) data.set(c, i);
+    this.left = x0;
+    this.right = x1;
+    this.top = y0;
+    this.bottom = y1;
   }
 
   /** Lays another buffer of the same size on top, optionally mirrored. */
   draw(top: PixelBuffer, mirror = false): void {
-    for (let y = 0; y < top.h; y++) for (let x = 0; x < top.w; x++) {
+    for (let y = top.top; y <= top.bottom; y++) for (let x = top.left; x <= top.right; x++) {
       const i = (y * top.w + x) * 4;
       const a = top.data[i + 3]!;
       if (a > 0) this.set(mirror ? top.w - 1 - x : x, y, [top.data[i]!, top.data[i + 1]!, top.data[i + 2]!, a]);

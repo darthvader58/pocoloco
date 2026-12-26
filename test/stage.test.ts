@@ -1,0 +1,75 @@
+import { expect, test } from 'vitest';
+import type { Playing } from '../src/core/brain.ts';
+import type { Clip } from '../src/core/clip.ts';
+import { Stage } from '../src/core/stage.ts';
+
+const nod: Clip = { id: 'nod', name: 'Nod', group: 'alone', seconds: 2, loop: false, keys: [{ at: 0, pose: { headY: 10, eyeOpen: 0 } }], cues: [{ kind: 'hearts', from: 0, to: 0.5, anchor: 'crown' }] };
+const breathe: Clip = { ...nod, id: 'breathe', loop: true, keys: [{ at: 0, pose: {} }], cues: [] };
+const rest: Playing = { clip: null, startedAt: 0, level: 0, seed: 1 };
+const playing = (clip: Clip, startedAt: number): Playing => ({ clip, startedAt, level: 1, seed: 1 });
+const base = { playing: rest, pointer: null, eyeFollow: true, onCloud: false, breath: null };
+const settle = (stage: Stage, more: object, from = 0, ms = 3000) => {
+  let f = stage.frame({ ...base, ...more, now: from });
+  for (let t = from; t <= from + ms; t += 33) f = stage.frame({ ...base, ...more, now: t });
+  return f.pose;
+};
+
+test('a resting Poco breathes', () => {
+  const stage = new Stage(), seen = new Set<number>();
+  for (let t = 0; t < 3000; t += 100) seen.add(stage.frame({ ...base, now: t }).pose.squash);
+  expect(seen.size).toBeGreaterThan(10);
+});
+
+test('a resting Poco blinks now and then', () => {
+  const stage = new Stage();
+  let blinks = 0, closed = false;
+  for (let t = 0; t < 60_000; t += 33) {
+    const shut = stage.frame({ ...base, now: t }).pose.eyeOpen < 0.3;
+    if (shut && !closed) blinks++;
+    closed = shut;
+  }
+  expect(blinks).toBeGreaterThanOrEqual(8);
+  expect(blinks).toBeLessThanOrEqual(25);
+});
+
+test('eyes and head follow the cursor, up to a limit', () => {
+  const right = settle(new Stage(), { pointer: { x: 500, y: 0 } });
+  expect(right.lookX).toBeGreaterThan(0.6);
+  expect(right.lookX).toBeLessThanOrEqual(1);
+  expect(right.headX).toBeGreaterThan(0.5);
+  const left = settle(new Stage(), { pointer: { x: -500, y: 200 } });
+  expect(left.lookX).toBeLessThan(-0.6);
+  expect(left.lookY).toBeGreaterThan(0.2);
+});
+
+test('turning eye-follow off keeps the eyes still', () => {
+  expect(settle(new Stage(), { pointer: { x: 500, y: 0 }, eyeFollow: false })).toMatchObject({ lookX: 0, headX: 0 });
+});
+
+test('a new animation blends in instead of jumping', () => {
+  const stage = new Stage();
+  settle(stage, {}, 0, 1000);
+  const at = (now: number) => stage.frame({ ...base, playing: playing(nod, 1033), now }).pose.headY;
+  expect(at(1040)).toBeLessThan(2);
+  expect(at(1100)).toBeGreaterThan(2);
+  expect(at(1300)).toBe(10);
+});
+
+test('effects follow the animation clock', () => {
+  const stage = new Stage();
+  expect(stage.frame({ ...base, playing: playing(nod, 0), now: 500 }).cues).toHaveLength(1);
+  expect(stage.frame({ ...base, playing: playing(nod, 0), now: 1500 }).cues).toHaveLength(0);
+});
+
+test('breathing with you follows your pace', () => {
+  const empty = settle(new Stage(), { playing: playing(breathe, 0), breath: 0 });
+  const full = settle(new Stage(), { playing: playing(breathe, 0), breath: 1 });
+  expect(full.squash).toBeLessThan(empty.squash - 0.5);
+  expect(full.headY).toBeLessThan(empty.headY - 1.5);
+});
+
+test('the cloud puffs up when needed and goes away again', () => {
+  const stage = new Stage();
+  expect(settle(stage, { onCloud: true }, 0).cloud).toBe(1);
+  expect(settle(stage, { onCloud: false }, 3100).cloud).toBe(0);
+});

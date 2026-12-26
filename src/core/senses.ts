@@ -1,0 +1,184 @@
+import type { Point } from './pixels.ts';
+import type { Anchors } from './poco.ts';
+
+export type Sense =
+  | 'near' | 'hunt' | 'pat' | 'thump' | 'belly' | 'pat-end' | 'boop' | 'click' | 'grab' | 'shake' | 'drop' | 'throw'
+  | 'type' | 'overheat' | 'type-end' | 'scroll' | 'scroll-end' | 'back' | 'ignored';
+
+/** Where Poco is drawn: the screen position of the picture, its scale, and the parts in it. */
+export interface PetPlace { origin: Point; scale: number; anchors: Anchors }
+
+const NEAR = { px: 120, ms: 1500, again: 20_000 };
+const HUNT = { px: 600, speed: 1800, ms: 250, again: 8000 };
+const PAT = { turns: 3, within: 1500, quiet: 800, thump: 3000, belly: 6000 };
+const TAP = { ms: 250, px: 4 };
+const SHAKE = { turns: 4, within: 1000, px: 40, again: 1500 };
+const THROW_SPEED = 900;
+const TYPING = { quiet: 1200, window: 4000, hot: 36, cool: 24 };
+const AWAY = 600;
+const IGNORED = 20 * 60_000;
+
+/** Counts how often a movement changes direction from side to side. */
+class Swing {
+  private readonly least: number;
+  private way = 0;
+  private edge: number | null = null;
+  turns: number[] = [];
+  constructor(least: number) { this.least = least; }
+  add(x: number, now: number): void {
+    if (this.edge === null) { this.edge = x; return; }
+    if (this.way === 0) { if (Math.abs(x - this.edge) >= this.least) { this.way = Math.sign(x - this.edge); this.edge = x; } return; }
+    if ((x - this.edge) * this.way > 0) this.edge = x;
+    else if (Math.abs(x - this.edge) >= this.least) { this.way = -this.way; this.edge = x; this.turns.push(now); }
+  }
+  within(ms: number, now: number): number {
+    this.turns = this.turns.filter(t => t > now - Math.max(ms, 2000));
+    return this.turns.filter(t => t >= now - ms).length;
+  }
+  reset(): void { this.way = 0; this.edge = null; this.turns = []; }
+}
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Turns raw cursor, key and wheel activity into things Poco can react to. Times are in milliseconds. */
+export class Senses {
+  private trail: { t: number; p: Point }[] = [];
+  private pet: PetPlace | null = null;
+  private restAt: Point = { x: NaN, y: NaN };
+  private restSince = 0;
+  private nearDone = false;
+  private quietUntil = { near: 0, hunt: 0, shake: 0 };
+  private readonly strokes = new Swing(4);
+  private readonly swings = new Swing(SHAKE.px);
+  private pat: { since: number; stage: number } | null = null;
+  private held: { at: Point; since: number; nose: boolean; grabbed: boolean } | null = null;
+  private keys: number[] = [];
+  private typing: 'no' | 'yes' | 'hot' = 'no';
+  private wheelAt: number | null = null;
+  private away = false;
+  private touchedAt: number;
+
+  constructor(now: number) { this.touchedAt = now; }
+
+  /** Call on every tick, even when the cursor is still. */
+  cursor(p: Point, now: number, pet: PetPlace): Sense[] {
+    const out: Sense[] = [];
+    this.pet = pet;
+    this.trail.push({ t: now, p });
+    while (this.trail.length > 1 && this.trail[0]!.t < now - 500) this.trail.shift();
+    if (this.held) this.whileHeld(p, now, out);
+    else {
+      this.whilePetting(p, now, pet, out);
+      this.whileMoving(p, now, pet, out);
+    }
+    if (this.typing !== 'no' && now - this.keys.at(-1)! >= TYPING.quiet) { this.typing = 'no'; this.keys = []; out.push('type-end'); }
+    if (this.wheelAt !== null && now - this.wheelAt >= TYPING.quiet) { this.wheelAt = null; out.push('scroll-end'); }
+    return out;
+  }
+
+  private whileHeld(p: Point, now: number, out: Sense[]): void {
+    const held = this.held!;
+    if (!held.grabbed && distance(p, held.at) >= TAP.px) {
+      held.grabbed = true;
+      this.swings.reset();
+      if (this.pat) { this.pat = null; out.push('pat-end'); }
+      out.push('grab');
+    }
+    if (!held.grabbed) return;
+    this.swings.add(p.x, now);
+    if (now >= this.quietUntil.shake && this.swings.within(SHAKE.within, now) >= SHAKE.turns) {
+      this.quietUntil.shake = now + SHAKE.again;
+      out.push('shake');
+    }
+  }
+
+  private whilePetting(p: Point, now: number, pet: PetPlace, out: Sense[]): void {
+    const g = { x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale };
+    // Once petting starts Poco may roll over, so the whole of Poco counts.
+    const over = this.pat ? distance(g, { x: 48, y: 60 }) < 44 : distance(g, pet.anchors.head) <= pet.anchors.head.r + 2;
+    if (over) this.strokes.add(p.x, now);
+    const active = over && this.strokes.within(this.pat ? PAT.quiet : PAT.within, now) >= (this.pat ? 1 : PAT.turns);
+    if (!this.pat) {
+      if (active) { this.pat = { since: now, stage: 0 }; this.touchedAt = now; out.push('pat'); }
+      else if (!over) this.strokes.reset();
+      return;
+    }
+    if (!active) { this.pat = null; this.strokes.reset(); out.push('pat-end'); return; }
+    this.touchedAt = now;
+    const lasted = now - this.pat.since;
+    if (this.pat.stage === 0 && lasted >= PAT.thump) { this.pat.stage = 1; out.push('thump'); }
+    if (this.pat.stage === 1 && lasted >= PAT.belly) { this.pat.stage = 2; out.push('belly'); }
+  }
+
+  private whileMoving(p: Point, now: number, pet: PetPlace, out: Sense[]): void {
+    const { head } = pet.anchors;
+    const center = { x: pet.origin.x + head.x * pet.scale, y: pet.origin.y + head.y * pet.scale };
+    const gap = distance(p, center) - head.r * pet.scale;
+    if (!(distance(p, this.restAt) <= 3)) { this.restAt = p; this.restSince = now; this.nearDone = false; }
+    if (!this.nearDone && gap <= NEAR.px && now - this.restSince >= NEAR.ms && now >= this.quietUntil.near) {
+      this.nearDone = true;
+      this.quietUntil.near = now + NEAR.again;
+      out.push('near');
+    }
+    const recent = this.trail.filter(s => s.t >= now - HUNT.ms - 20), first = recent[0]!;
+    if (gap > HUNT.px || now < this.quietUntil.hunt || now - first.t < HUNT.ms) return;
+    let path = 0;
+    for (let i = 1; i < recent.length; i++) path += distance(recent[i]!.p, recent[i - 1]!.p);
+    if (path / ((now - first.t) / 1000) >= HUNT.speed) { this.quietUntil.hunt = now + HUNT.again; out.push('hunt'); }
+  }
+
+  press(p: Point, now: number): Sense[] {
+    this.touchedAt = now;
+    let nose = false;
+    if (this.pet) {
+      const { origin, scale, anchors } = this.pet;
+      nose = distance({ x: (p.x - origin.x) / scale, y: (p.y - origin.y) / scale }, anchors.nose) <= anchors.nose.r;
+    }
+    this.held = { at: p, since: now, nose, grabbed: false };
+    return [];
+  }
+
+  release(now: number): Sense[] {
+    const held = this.held;
+    this.held = null;
+    if (!held) return [];
+    this.touchedAt = now;
+    if (held.grabbed) {
+      const v = this.velocity(now);
+      return [Math.hypot(v.x, v.y) >= THROW_SPEED ? 'throw' : 'drop'];
+    }
+    return [held.nose && now - held.since <= TAP.ms ? 'boop' : 'click'];
+  }
+
+  /** How fast the cursor has been moving, in pixels per second. */
+  velocity(now: number): Point {
+    const recent = this.trail.filter(s => s.t >= now - 100), a = recent[0], b = recent.at(-1);
+    if (!a || !b || b.t === a.t) return { x: 0, y: 0 };
+    const seconds = (b.t - a.t) / 1000;
+    return { x: (b.p.x - a.p.x) / seconds, y: (b.p.y - a.p.y) / seconds };
+  }
+
+  /** A key went down. Which key it was is never known here. */
+  key(now: number): Sense[] {
+    this.keys.push(now);
+    this.keys = this.keys.filter(t => t > now - TYPING.window);
+    if (this.typing === 'no') { this.typing = 'yes'; return ['type']; }
+    if (this.typing === 'yes' && this.keys.length >= TYPING.hot) { this.typing = 'hot'; return ['overheat']; }
+    if (this.typing === 'hot' && this.keys.length < TYPING.cool) { this.typing = 'yes'; return ['type']; }
+    return [];
+  }
+
+  wheel(now: number): Sense[] {
+    const started = this.wheelAt === null;
+    this.wheelAt = now;
+    return started ? ['scroll'] : [];
+  }
+
+  /** `seconds` is how long the whole computer has been idle. Call about once a second. */
+  idle(seconds: number, now: number): Sense[] {
+    if (seconds >= AWAY) this.away = true;
+    if (this.away && seconds < 5) { this.away = false; this.touchedAt = now; return ['back']; }
+    if (seconds < 60 && now - this.touchedAt >= IGNORED) { this.touchedAt = now; return ['ignored']; }
+    return [];
+  }
+}

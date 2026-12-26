@@ -50,3 +50,18 @@ test('clear empties the buffer', () => {
   b.clear();
   expect(b.data.every(v => v === 0)).toBe(true);
 });
+
+test('clear, outline and draw work at the very edges', () => {
+  const b = new PixelBuffer(4, 4), out = new PixelBuffer(4, 4);
+  b.set(0, 0, RED);
+  b.set(3, 3, RED);
+  b.outline(INK);
+  expect([b.alphaAt(1, 0), b.alphaAt(0, 1), b.alphaAt(2, 3), b.alphaAt(3, 2)]).toEqual([255, 255, 255, 255]);
+  out.draw(b);
+  expect(out.data).toEqual(b.data);
+  b.clear();
+  expect(b.data.every(v => v === 0)).toBe(true);
+  out.clear();
+  out.draw(b);
+  expect(out.data.every(v => v === 0)).toBe(true);
+});
