@@ -1,0 +1,97 @@
+export type RGBA = readonly [number, number, number, number];
+export interface Point { x: number; y: number }
+
+/** A small RGBA image with the few drawing tools pixel art needs. */
+export class PixelBuffer {
+  readonly w: number;
+  readonly h: number;
+  readonly data: Uint8ClampedArray;
+  /** While true, drawing only lands on pixels that are already painted. */
+  inside = false;
+
+  constructor(w: number, h: number) {
+    this.w = w;
+    this.h = h;
+    this.data = new Uint8ClampedArray(w * h * 4);
+  }
+
+  clear(): void {
+    this.data.fill(0);
+  }
+
+  set(x: number, y: number, c: RGBA): void {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4;
+    const d = this.data;
+    const under = d[i + 3]!;
+    if (this.inside && under === 0) return;
+    const a = c[3] / 255;
+    if (a >= 1 || under === 0) {
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+      return;
+    }
+    d[i] = d[i]! + (c[0] - d[i]!) * a;
+    d[i + 1] = d[i + 1]! + (c[1] - d[i + 1]!) * a;
+    d[i + 2] = d[i + 2]! + (c[2] - d[i + 2]!) * a;
+    d[i + 3] = under + (255 - under) * a;
+  }
+
+  alphaAt(x: number, y: number): number {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 0;
+    return this.data[(y * this.w + x) * 4 + 3]!;
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, c: RGBA): void {
+    if (rx <= 0 || ry <= 0) return;
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.set(x, y, c);
+      }
+    }
+  }
+
+  /** A thick line with round ends. */
+  capsule(x0: number, y0: number, x1: number, y1: number, r: number, c: RGBA): void {
+    const dx = x1 - x0, dy = y1 - y0, length2 = dx * dx + dy * dy;
+    for (let y = Math.floor(Math.min(y0, y1) - r); y <= Math.ceil(Math.max(y0, y1) + r); y++) {
+      for (let x = Math.floor(Math.min(x0, x1) - r); x <= Math.ceil(Math.max(x0, x1) + r); x++) {
+        const k = length2 === 0 ? 0 : Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / length2));
+        if ((x - x0 - dx * k) ** 2 + (y - y0 - dy * k) ** 2 <= r * r) this.set(x, y, c);
+      }
+    }
+  }
+
+  /** Draws rows of letters as pixels. Letters missing from the key are left empty. */
+  sprite(rows: string[], key: Record<string, RGBA>, x: number, y: number, flip = false): void {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        const c = key[row[i]!];
+        if (c) this.set(x + (flip ? row.length - 1 - i : i), y + j, c);
+      }
+    });
+  }
+
+  /** Adds a one-pixel line around everything painted so far. */
+  outline(c: RGBA): void {
+    const { w, h, data } = this;
+    const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3]! > 0;
+    const edge: number[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) edge.push((y * w + x) * 4);
+    }
+    for (const i of edge) data.set(c, i);
+  }
+
+  /** Lays another buffer of the same size on top, optionally mirrored. */
+  draw(top: PixelBuffer, mirror = false): void {
+    for (let y = 0; y < top.h; y++) for (let x = 0; x < top.w; x++) {
+      const i = (y * top.w + x) * 4;
+      const a = top.data[i + 3]!;
+      if (a > 0) this.set(mirror ? top.w - 1 - x : x, y, [top.data[i]!, top.data[i + 1]!, top.data[i + 2]!, a]);
+    }
+  }
+}
