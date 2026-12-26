@@ -1,0 +1,14 @@
+{
+  "id": "raincloud", "name": "Personal raincloud", "group": "god", "seconds": 6, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.12, "pose": { "lookY": -1, "headY": 1 } },
+    { "at": 0.24, "pose": { "earL": -0.9, "earR": -0.9, "eyeOpen": 0.6, "headY": 4, "squash": 0.25, "wag": 0, "lookY": 0.4 } },
+    { "at": 0.5, "pose": { "headTilt": 0.2 } },
+    { "at": 0.66, "pose": { "headTilt": -0.15, "eyeOpen": 0 } },
+    { "at": 0.72, "pose": { "eyeOpen": 0.6 } },
+    { "at": 0.88, "pose": { "headTilt": 0, "lookY": -1, "eyeOpen": 0.9 } },
+    { "at": 1, "pose": { "earL": 0, "earR": 0, "eyeOpen": 1, "headY": 0, "squash": 0, "wag": 1, "lookY": 0 } }
+  ],
+  "cues": [{ "kind": "rain", "from": 0.03, "to": 0.95, "anchor": "crown" }]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "halo-slip", "name": "Halo slip", "group": "god", "seconds": 4.2, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.1, "pose": { "haloTilt": -0.4, "haloX": -2 } },
+    { "at": 0.2, "pose": { "haloY": 22, "haloX": -2.5, "haloTilt": -0.3, "squash": 0.3 } },
+    { "at": 0.26, "pose": { "squash": 0, "lookY": -1, "wag": 0 } },
+    { "at": 0.36, "pose": { "headTilt": 0.45 } },
+    { "at": 0.46, "pose": { "headTilt": -0.45 } },
+    { "at": 0.54, "pose": { "headTilt": 0, "pawR": 0.6 } },
+    { "at": 0.6, "pose": { "pawR": 1, "haloY": 16 } },
+    { "at": 0.68, "pose": { "haloY": -4, "haloX": 0, "haloTilt": 0, "pawR": 1, "lookY": -0.6 } },
+    { "at": 0.76, "pose": { "haloY": 0, "pawR": 0, "eyeOpen": -1, "mouth": 0.6, "wag": 2 } },
+    { "at": 0.92, "pose": { "eyeOpen": -1 } },
+    { "at": 1, "pose": { "eyeOpen": 1, "mouth": 0, "lookY": 0, "wag": 1 } }
+  ],
+  "cues": [{ "kind": "sparkle", "from": 0.7, "to": 0.98, "anchor": "crown" }]
+}

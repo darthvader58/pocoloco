@@ -1,0 +1,22 @@
+{
+  "id": "bark-at-nothing", "name": "Bark at nothing", "group": "alone", "seconds": 4, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.07, "pose": { "view": "side", "sit": 0, "earL": 0.5, "earR": 0.5, "eyeSize": 1.15, "wag": 0.2 } },
+    { "at": 0.62, "pose": { "mouth": 0, "headY": 0, "bodyY": 0, "lean": 0 } },
+    { "at": 0.7, "pose": { "headTilt": 0.4 } },
+    { "at": 0.78, "pose": { "view": "front", "sit": 1, "headTilt": 0, "earL": 0, "earR": 0, "eyeSize": 1, "lookX": 0.9, "lookY": -0.7 } },
+    { "at": 0.9, "pose": { "lookX": -0.9 } },
+    { "at": 1, "pose": { "lookX": 0, "lookY": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.6, "times": 4, "keys": [
+      { "at": 0, "pose": { "mouth": 0, "headY": 1, "bodyY": 0, "lean": 0.15 } },
+      { "at": 0.25, "pose": { "mouth": 1, "headY": -4, "bodyY": -4, "lean": -0.3 } },
+      { "at": 0.5, "pose": { "mouth": 0.2, "headY": 1, "bodyY": 0, "lean": 0.15 } },
+      { "at": 1, "pose": { "mouth": 0, "headY": 1, "bodyY": 0, "lean": 0.15 } }
+    ] }
+  ],
+  "cues": [],
+  "sound": { "id": "bark", "at": 0.14 }
+}

@@ -79,5 +79,6 @@ test('Poco redraws less often when nothing is going on', () => {
   expect(pace('resting', 0)).toBe(50);
   expect(pace('resting', 1499)).toBe(50);
   expect(pace('resting', 1500)).toBe(100);
-  expect(pace('asleep', 60_000)).toBe(125);
+  expect(pace('asleep', 60_000)).toBe(250);
+  expect(pace('asleep', 0)).toBe(50);
 });

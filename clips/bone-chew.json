@@ -1,0 +1,24 @@
+{
+  "id": "bone-chew", "name": "Bone chew", "group": "alone", "seconds": 6, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.07, "pose": { "view": "side", "sit": 0, "mouth": 0.2 } },
+    { "at": 0.14, "pose": { "lie": 1, "headY": 4, "eyeOpen": -1, "wag": 1.8 } },
+    { "at": 0.86, "pose": { "headY": 4, "lie": 1, "mouth": 0.2, "headTilt": 0 } },
+    { "at": 0.94, "pose": { "lie": 0, "headY": 0, "eyeOpen": 1 } },
+    { "at": 1, "pose": { "view": "front", "sit": 1, "mouth": 0, "wag": 1.4 } }
+  ],
+  "cycles": [
+    { "from": 0.16, "to": 0.5, "times": 8, "keys": [
+      { "at": 0, "pose": { "headTilt": -0.15, "headY": 3, "mouth": 0.2 } },
+      { "at": 0.5, "pose": { "headTilt": 0.2, "headY": 6, "mouth": 0.5 } },
+      { "at": 1, "pose": { "headTilt": -0.15, "headY": 3, "mouth": 0.2 } }
+    ] },
+    { "from": 0.56, "to": 0.86, "times": 7, "keys": [
+      { "at": 0, "pose": { "headTilt": -0.15, "headY": 3, "mouth": 0.2 } },
+      { "at": 0.5, "pose": { "headTilt": 0.2, "headY": 6, "mouth": 0.5 } },
+      { "at": 1, "pose": { "headTilt": -0.15, "headY": 3, "mouth": 0.2 } }
+    ] }
+  ],
+  "cues": [{ "kind": "bone", "from": 0.1, "to": 0.92, "anchor": "paws" }]
+}

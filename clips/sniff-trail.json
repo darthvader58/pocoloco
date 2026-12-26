@@ -1,0 +1,29 @@
+{
+  "id": "sniff-trail", "name": "Sniff trail", "group": "alone", "seconds": 6, "loop": false,
+  "roam": "sniff",
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "view": "side", "sit": 0, "lean": 0.55, "headY": 6, "lookY": 1, "wag": 1.6, "earL": -0.4, "earR": -0.4 } },
+    { "at": 0.88, "pose": { "lean": 0.55, "headY": 6 } },
+    { "at": 0.94, "pose": { "lean": 0, "headY": 0, "lookY": 0, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 1, "pose": { "view": "front", "sit": 1, "earL": 0, "earR": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.45, "times": 7, "keys": [
+      { "at": 0, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } },
+      { "at": 0.5, "pose": { "pawL": -0.6, "pawR": 0.7, "hindL": 0.7, "hindR": -0.6, "bodyY": -1 } },
+      { "at": 1, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } }
+    ] },
+    { "from": 0.55, "to": 0.88, "times": 7, "keys": [
+      { "at": 0, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } },
+      { "at": 0.5, "pose": { "pawL": -0.6, "pawR": 0.7, "hindL": 0.7, "hindR": -0.6, "bodyY": -1 } },
+      { "at": 1, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } }
+    ] },
+    { "from": 0.1, "to": 0.9, "times": 20, "keys": [
+      { "at": 0, "pose": { "headX": 0 } },
+      { "at": 0.5, "pose": { "headX": 2.5 } },
+      { "at": 1, "pose": { "headX": 0 } }
+    ] }
+  ],
+  "cues": []
+}

@@ -1,0 +1,25 @@
+{
+  "id": "roll-over", "name": "Roll over", "group": "alone", "seconds": 3.8, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "view": "side", "sit": 0 } },
+    { "at": 0.18, "pose": { "lie": 1, "headY": 4 } },
+    { "at": 0.24, "pose": { "view": "belly", "lie": 0, "headY": 0, "eyeOpen": -1, "mouth": 0.7, "tongue": 0.6, "wag": 2, "facing": 1 } },
+    { "at": 0.42, "pose": { "view": "belly", "facing": 1 } },
+    { "at": 0.44, "pose": { "view": "belly", "facing": -1 } },
+    { "at": 0.6, "pose": { "view": "belly", "facing": -1, "mouth": 0.7 } },
+    { "at": 0.63, "pose": { "view": "side", "facing": -1, "lie": 1, "sit": 0, "headY": 4, "eyeOpen": 1, "tongue": 0 } },
+    { "at": 0.71, "pose": { "lie": 0, "headY": 0 } },
+    { "at": 0.76, "pose": { "view": "front", "facing": 1, "sit": 1, "mouth": 0, "eyeSize": 1.25, "lookY": -0.4 } },
+    { "at": 0.86, "pose": { "headTilt": 0.5, "mouth": 0.5, "wag": 2.2 } },
+    { "at": 1, "pose": { "headTilt": 0, "eyeSize": 1, "lookY": 0, "mouth": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.24, "to": 0.6, "times": 3, "keys": [
+      { "at": 0, "pose": { "pawL": 0.5, "pawR": -0.4, "hindL": -0.4, "hindR": 0.5 } },
+      { "at": 0.5, "pose": { "pawL": -0.4, "pawR": 0.5, "hindL": 0.5, "hindR": -0.4 } },
+      { "at": 1, "pose": { "pawL": 0.5, "pawR": -0.4, "hindL": -0.4, "hindR": 0.5 } }
+    ] }
+  ],
+  "cues": []
+}

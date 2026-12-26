@@ -1,0 +1,14 @@
+{
+  "id": "treasure", "name": "Buried treasure", "group": "alone", "seconds": 3.4, "loop": false,
+  "keys": [
+    { "at": 0, "pose": { "view": "side", "sit": 0, "lean": 0.85, "headY": 4, "wag": 2 } },
+    { "at": 0.12, "pose": { "lean": 0.9, "headY": 5 } },
+    { "at": 0.22, "pose": { "lean": -0.4, "headY": -3, "bodyY": -3, "wag": 2.4 } },
+    { "at": 0.32, "pose": { "view": "front", "sit": 1, "lean": 0, "headY": -3, "bodyY": 0, "eyeOpen": -1 } },
+    { "at": 0.5, "pose": { "headTilt": 0.35, "headY": -1 } },
+    { "at": 0.7, "pose": { "headTilt": -0.35 } },
+    { "at": 0.88, "pose": { "headTilt": 0 } },
+    { "at": 1, "pose": { "eyeOpen": 1, "headY": 0, "wag": 1 } }
+  ],
+  "cues": [{ "kind": "treasure", "from": 0.18, "to": 0.96, "anchor": "mouth" }, { "kind": "sparkle", "from": 0.3, "to": 0.92, "anchor": "head" }]
+}

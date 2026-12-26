@@ -1,0 +1,15 @@
+{
+  "id": "sign-holder", "name": "Sign holder", "group": "helper", "seconds": 3, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "wag": 1.6, "eyeSize": 1.08 } },
+    { "at": 0.06, "pose": { "mouth": 1, "headY": -3, "bodyY": -2 } },
+    { "at": 0.14, "pose": { "mouth": 0, "headY": 0, "bodyY": 0 } },
+    { "at": 0.2, "pose": { "mouth": 1, "headY": -3, "bodyY": -2 } },
+    { "at": 0.28, "pose": { "mouth": 0, "headY": 0, "bodyY": 0 } },
+    { "at": 0.5, "pose": { "headTilt": 0.3 } },
+    { "at": 0.8, "pose": { "headTilt": -0.2 } },
+    { "at": 1, "pose": { "headTilt": 0 } }
+  ],
+  "cues": [{ "kind": "sign", "from": 0, "to": 1, "anchor": "paws" }],
+  "sound": { "id": "bark", "at": 0.05 }
+}

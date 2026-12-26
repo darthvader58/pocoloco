@@ -1,0 +1,16 @@
+{
+  "id": "belly-rub", "name": "Belly rub", "group": "touch", "seconds": 2.4, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "view": "belly", "eyeOpen": -1, "mouth": 0.8, "tongue": 0.7, "wag": 2, "blush": 0.7, "squash": 0 } },
+    { "at": 0.5, "pose": { "squash": 0.4, "headTilt": 0.2 } },
+    { "at": 1, "pose": { "squash": 0, "headTilt": 0 } }
+  ],
+  "cycles": [
+    { "from": 0, "to": 1, "times": 3, "keys": [
+      { "at": 0, "pose": { "pawL": 0.5, "pawR": -0.4, "hindL": -0.4, "hindR": 0.5 } },
+      { "at": 0.5, "pose": { "pawL": -0.4, "pawR": 0.5, "hindL": 0.5, "hindR": -0.4 } },
+      { "at": 1, "pose": { "pawL": 0.5, "pawR": -0.4, "hindL": -0.4, "hindR": 0.5 } }
+    ] }
+  ],
+  "cues": [{ "kind": "hearts", "from": 0, "to": 1, "anchor": "belly" }]
+}

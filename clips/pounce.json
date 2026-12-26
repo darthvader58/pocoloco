@@ -1,0 +1,22 @@
+{
+  "id": "pounce", "name": "Pounce", "group": "touch", "seconds": 2.6, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.06, "pose": { "view": "side", "sit": 0, "lean": 0.8, "wag": 2.4, "eyeSize": 1.2, "earL": 0.4, "earR": 0.4, "headY": 2 } },
+    { "at": 0.35, "pose": { "lean": 0.9, "squash": 0.3 } },
+    { "at": 0.42, "pose": { "lean": -0.4, "squash": -0.4, "pawL": 1, "pawR": 0.8, "hindL": -1, "hindR": -0.8, "bodyY": -7, "mouth": 0.7 } },
+    { "at": 0.55, "pose": { "bodyY": -6, "lean": 0.1 } },
+    { "at": 0.62, "pose": { "lean": 0.8, "squash": 0.6, "pawL": 0.6, "pawR": 0.4, "hindL": 0, "hindR": 0, "bodyY": 0 }, "ease": "linear" },
+    { "at": 0.75, "pose": { "lean": 0.6, "squash": 0.1, "headY": 5, "mouth": 0.2 } },
+    { "at": 0.88, "pose": { "view": "front", "sit": 1, "lean": 0, "headY": 0, "squash": 0, "pawL": 0, "pawR": 0, "headTilt": 0.5, "mouth": 0 } },
+    { "at": 1, "pose": { "headTilt": 0, "eyeSize": 1, "earL": 0, "earR": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.08, "to": 0.35, "times": 5, "keys": [
+      { "at": 0, "pose": { "hindL": 0.35, "hindR": -0.35, "bodyY": 0 } },
+      { "at": 0.5, "pose": { "hindL": -0.35, "hindR": 0.35, "bodyY": -1 } },
+      { "at": 1, "pose": { "hindL": 0.35, "hindR": -0.35, "bodyY": 0 } }
+    ] }
+  ],
+  "cues": [{ "kind": "dust", "from": 0.6, "to": 0.85, "anchor": "floor" }]
+}

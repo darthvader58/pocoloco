@@ -1,0 +1,16 @@
+{
+  "id": "paw-typing", "name": "Paw typing", "group": "touch", "seconds": 0.8, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "lookY": 1, "headY": 2, "wag": 1.3, "earL": 0.1, "earR": -0.1, "headTilt": -0.1 } },
+    { "at": 0.5, "pose": { "earL": -0.1, "earR": 0.1, "headTilt": 0.1 } },
+    { "at": 1, "pose": { "earL": 0.1, "earR": -0.1, "headTilt": -0.1 } }
+  ],
+  "cycles": [
+    { "from": 0, "to": 1, "times": 2, "keys": [
+      { "at": 0, "pose": { "pawL": 0.38, "pawR": 0, "headY": 2 } },
+      { "at": 0.5, "pose": { "pawL": 0, "pawR": 0.38, "headY": 3 } },
+      { "at": 1, "pose": { "pawL": 0.38, "pawR": 0, "headY": 2 } }
+    ] }
+  ],
+  "cues": [{ "kind": "keyboard", "from": 0, "to": 1, "anchor": "paws" }]
+}

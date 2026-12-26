@@ -1,0 +1,24 @@
+{
+  "id": "butterfly-snap", "name": "Butterfly snap", "group": "alone", "seconds": 6, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "lookX": 0.9, "lookY": -0.9, "headTilt": 0.2, "eyeSize": 1.12, "wag": 1.6 } },
+    { "at": 0.16, "pose": { "mouth": 0, "headY": -1 } },
+    { "at": 0.195, "pose": { "mouth": 1, "headY": -6, "squash": -0.4 } },
+    { "at": 0.22, "pose": { "mouth": 0, "headY": -2, "squash": 0.1 } },
+    { "at": 0.26, "pose": { "lookX": 0.4 } },
+    { "at": 0.31, "pose": { "mouth": 0, "headY": -1 } },
+    { "at": 0.345, "pose": { "mouth": 1, "headY": -6, "squash": -0.4 } },
+    { "at": 0.37, "pose": { "mouth": 0, "headY": -2, "squash": 0.1 } },
+    { "at": 0.4, "pose": { "lookX": 0.7 } },
+    { "at": 0.46, "pose": { "mouth": 0, "headY": -1 } },
+    { "at": 0.495, "pose": { "mouth": 1, "headY": -6, "squash": -0.4 } },
+    { "at": 0.52, "pose": { "mouth": 0, "headY": -2, "squash": 0.1 } },
+    { "at": 0.58, "pose": { "lookX": 0, "lookY": 0.2, "headY": 0, "headTilt": 0, "squash": 0 } },
+    { "at": 0.63, "pose": { "lookY": 1, "eyeSize": 1.3, "wag": 0, "earL": 0.4, "earR": 0.4 } },
+    { "at": 0.84, "pose": { "lookY": 1 } },
+    { "at": 0.87, "pose": { "lookX": 0.7, "lookY": -1, "headY": -2, "headTilt": 0.4 } },
+    { "at": 1, "pose": { "lookX": 0, "lookY": 0, "headY": 0, "headTilt": 0, "eyeSize": 1, "earL": 0, "earR": 0, "wag": 1 } }
+  ],
+  "cues": [{ "kind": "butterfly", "from": 0.02, "to": 1, "anchor": "nose" }]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "head-pats", "name": "Head pats", "group": "touch", "seconds": 2.4, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "headTilt": -0.35, "headY": 1, "squash": 0.1, "eyeOpen": -1, "wag": 2, "blush": 0.8, "earL": -0.5, "earR": -0.5 } },
+    { "at": 0.25, "pose": { "headTilt": 0, "headY": 3, "squash": 0.25 } },
+    { "at": 0.5, "pose": { "headTilt": 0.35, "headY": 1, "squash": 0.1 } },
+    { "at": 0.75, "pose": { "headTilt": 0, "headY": 3, "squash": 0.25 } },
+    { "at": 1, "pose": { "headTilt": -0.35, "headY": 1, "squash": 0.1 } }
+  ],
+  "cues": [{ "kind": "hearts", "from": 0, "to": 1, "anchor": "crown" }]
+}

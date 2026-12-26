@@ -1,0 +1,11 @@
+{
+  "id": "ear-glide", "name": "Ear glide", "group": "touch", "seconds": 1.2, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "sit": 0, "bodyY": -5, "squash": -0.2, "earL": 1, "earR": 1, "mouth": 0.7, "tongue": 0.4, "eyeSize": 1.12, "pawL": 0.32, "pawR": 0.32, "hindL": 0.6, "hindR": 0.6, "lean": -0.2 } },
+    { "at": 0.25, "pose": { "earL": 0.8, "earR": 0.8, "bodyY": -4 } },
+    { "at": 0.5, "pose": { "earL": 1, "earR": 1, "bodyY": -5, "lean": 0.2 } },
+    { "at": 0.75, "pose": { "earL": 0.8, "earR": 0.8, "bodyY": -4 } },
+    { "at": 1, "pose": { "earL": 1, "earR": 1, "bodyY": -5, "lean": -0.2 } }
+  ],
+  "cues": []
+}

@@ -1,0 +1,18 @@
+{
+  "id": "high-five", "name": "High five", "group": "alone", "seconds": 5, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.1, "pose": { "pawR": 1, "eyeSize": 1.15, "mouth": 0.5, "headTilt": -0.3, "wag": 2.2 } },
+    { "at": 0.86, "pose": { "pawR": 1, "headTilt": -0.3 } },
+    { "at": 0.95, "pose": { "pawR": 0, "headTilt": 0, "mouth": 0 } },
+    { "at": 1, "pose": { "eyeSize": 1, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.14, "to": 0.86, "times": 5, "keys": [
+      { "at": 0, "pose": { "pawR": 1, "headY": 0 } },
+      { "at": 0.5, "pose": { "pawR": 0.85, "headY": -1.5 } },
+      { "at": 1, "pose": { "pawR": 1, "headY": 0 } }
+    ] }
+  ],
+  "cues": []
+}

@@ -159,3 +159,10 @@ test('a reminder wakes a sleeping Poco', () => {
   b.tick(3100, { ...here, idleSeconds: 303 });
   expect(b.play('raincloud', 5, 4000)).toBe(true);
 });
+
+test('Poco can say what is playing', () => {
+  const b = make();
+  expect(b.current).toBe('');
+  b.play('boop', 4, 0);
+  expect(b.current).toBe('boop');
+});

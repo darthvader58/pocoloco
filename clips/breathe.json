@@ -1,0 +1,9 @@
+{
+  "id": "breathe", "name": "Breathe with me", "group": "helper", "seconds": 8, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "squash": 0.35, "headY": 1, "eyeOpen": 0, "wag": 0.3, "earL": -0.2, "earR": -0.2, "cloud": 1, "bodyY": -4 } },
+    { "at": 0.45, "pose": { "squash": -0.5, "headY": -2, "earL": 0.1, "earR": 0.1, "bodyY": -6 } },
+    { "at": 1, "pose": { "squash": 0.35, "headY": 1, "earL": -0.2, "earR": -0.2, "bodyY": -4 } }
+  ],
+  "cues": []
+}

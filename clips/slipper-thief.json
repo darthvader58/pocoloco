@@ -1,0 +1,28 @@
+{
+  "id": "slipper-thief", "name": "Slipper thief", "group": "alone", "seconds": 6, "loop": false,
+  "roam": "trot",
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "view": "side", "sit": 0, "earL": -0.5, "earR": -0.5, "wag": 0.4, "lookX": -1, "headY": 2 } },
+    { "at": 0.45, "pose": { "lookX": -1 } },
+    { "at": 0.48, "pose": { "eyeSize": 1.3, "lookX": 1, "headY": -2, "wag": 0, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 0.54, "pose": { "lookX": -1 } },
+    { "at": 0.58, "pose": { "eyeSize": 1, "headY": 2, "wag": 0.4 } },
+    { "at": 0.88, "pose": { "lookX": -1, "headY": 2, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 0.93, "pose": { "view": "front", "sit": 1, "headY": 0, "lookX": 0.9, "lookY": -0.4 } },
+    { "at": 1, "pose": { "lookX": 0, "lookY": 0, "earL": 0, "earR": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.46, "times": 9, "keys": [
+      { "at": 0, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } },
+      { "at": 0.5, "pose": { "pawL": -0.6, "pawR": 0.7, "hindL": 0.7, "hindR": -0.6, "bodyY": -1 } },
+      { "at": 1, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } }
+    ] },
+    { "from": 0.56, "to": 0.88, "times": 9, "keys": [
+      { "at": 0, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } },
+      { "at": 0.5, "pose": { "pawL": -0.6, "pawR": 0.7, "hindL": 0.7, "hindR": -0.6, "bodyY": -1 } },
+      { "at": 1, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } }
+    ] }
+  ],
+  "cues": [{ "kind": "slipper", "from": 0.04, "to": 0.98, "anchor": "mouth" }]
+}

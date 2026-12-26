@@ -1,0 +1,19 @@
+{
+  "id": "butt-scoot", "name": "Butt scoot", "group": "alone", "seconds": 5.5, "loop": false,
+  "roam": "sniff",
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "view": "side", "eyeOpen": 0.75, "earL": -0.3, "earR": -0.3, "wag": 0, "hindL": 0.35, "headY": -1 } },
+    { "at": 0.9, "pose": { "eyeOpen": 0.75, "headY": -1 } },
+    { "at": 0.95, "pose": { "view": "front", "hindL": 0, "pawL": 0, "pawR": 0, "squash": 0, "lean": 0, "headY": 0 } },
+    { "at": 1, "pose": { "eyeOpen": 1, "earL": 0, "earR": 0, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.88, "times": 8, "keys": [
+      { "at": 0, "pose": { "pawL": 0.8, "pawR": 0.6, "hindL": 0.6, "squash": 0, "lean": 0 } },
+      { "at": 0.5, "pose": { "pawL": -0.2, "pawR": -0.3, "hindL": 0.25, "squash": 0.3, "lean": 0.12 } },
+      { "at": 1, "pose": { "pawL": 0.8, "pawR": 0.6, "hindL": 0.6, "squash": 0, "lean": 0 } }
+    ] }
+  ],
+  "cues": [{ "kind": "dust", "from": 0.12, "to": 0.88, "anchor": "floor" }]
+}

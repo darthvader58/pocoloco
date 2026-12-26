@@ -1,0 +1,36 @@
+{
+  "id": "zoomies", "name": "Zoomies", "group": "alone", "seconds": 4, "loop": false,
+  "roam": "dash",
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.04, "pose": { "view": "side", "sit": 0, "lean": 0.8, "wag": 2.4, "mouth": 0.7, "tongue": 0.7, "eyeSize": 1.22 } },
+    { "at": 0.09, "pose": { "lean": 0.1 } },
+    { "at": 0.33, "pose": { "lean": 0.1 } },
+    { "at": 0.36, "pose": { "lean": -0.3, "pawL": 1, "pawR": 0.9, "hindL": 0.7, "hindR": 0.8, "squash": 0.3, "earL": 1, "earR": 1 } },
+    { "at": 0.39, "pose": { "lean": 0.1, "squash": 0 } },
+    { "at": 0.65, "pose": { "lean": 0.1 } },
+    { "at": 0.68, "pose": { "lean": -0.3, "pawL": 1, "pawR": 0.9, "hindL": 0.7, "hindR": 0.8, "squash": 0.3, "earL": 1, "earR": 1 } },
+    { "at": 0.71, "pose": { "lean": 0.1, "squash": 0 } },
+    { "at": 0.9, "pose": { "lean": 0, "earL": 0.3, "earR": 0.3, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 0.93, "pose": { "view": "front", "sit": 1, "earL": 0, "earR": 0 } },
+    { "at": 1, "pose": { "tongue": 0.7, "eyeSize": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.1, "to": 0.34, "times": 5, "keys": [
+      { "at": 0, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } },
+      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": -0.5, "hindL": 0.8, "hindR": 0.5, "bodyY": 0, "earL": 0.2, "earR": 0.2 } },
+      { "at": 1, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } }
+    ] },
+    { "from": 0.39, "to": 0.66, "times": 6, "keys": [
+      { "at": 0, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } },
+      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": -0.5, "hindL": 0.8, "hindR": 0.5, "bodyY": 0, "earL": 0.2, "earR": 0.2 } },
+      { "at": 1, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } }
+    ] },
+    { "from": 0.71, "to": 0.9, "times": 4, "keys": [
+      { "at": 0, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } },
+      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": -0.5, "hindL": 0.8, "hindR": 0.5, "bodyY": 0, "earL": 0.2, "earR": 0.2 } },
+      { "at": 1, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } }
+    ] }
+  ],
+  "cues": [{ "kind": "dust", "from": 0.08, "to": 0.92, "anchor": "floor" }]
+}

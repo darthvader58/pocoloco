@@ -1,11 +1,11 @@
 import type { Cue } from './clip.ts';
 import { toInk } from './ink.ts';
-import { rgba } from './look.ts';
+import { rgba, type Look } from './look.ts';
 import { PixelBuffer, type RGBA } from './pixels.ts';
 import { GRID, type Anchors } from './poco.ts';
-import { centered, DRAW_PROP, drawBone, FLOOR_Y, GOLD, GOLD_DARK, GOLD_LIGHT, WHITE, type CueContext, type DrawCue, type PropId, type Stamp } from './props.ts';
+import { BALL, centered, DRAW_PROP, drawBone, FLOOR_Y, GOLD, GOLD_DARK, GOLD_LIGHT, WHITE, type CueContext, type DrawCue, type PropId, type Stamp } from './props.ts';
 
-export { PROPS, type CueContext, type PropId } from './props.ts';
+export { BALL, PROPS, type CueContext, type PropId } from './props.ts';
 export const EFFECTS = ['hearts', 'bolt', 'stars', 'storm', 'dirt', 'dust', 'moon', 'dream', 'butterfly', 'sparkle', 'pawprint', 'rain', 'sweat', 'zzz', 'thought'] as const;
 export type EffectId = typeof EFFECTS[number];
 
@@ -160,18 +160,33 @@ const DRAW: Record<EffectId | PropId, DrawCue> = { ...DRAW_EFFECT, ...DRAW_PROP 
 const layer = new PixelBuffer(GRID, GRID);
 const page = new PixelBuffer(GRID, GRID);
 
-/** Draws one effect or held object at `progress` (0 to 1) through its time on screen. */
-export function drawCue(buf: PixelBuffer, cue: Cue, progress: number, anchors: Anchors, c: CueContext): void {
+/** Paints one effect or held object onto the shared page. */
+function paint(kind: Cue['kind'], at: Anchors[keyof Anchors], progress: number, c: CueContext): void {
   page.clear();
-  const stamp: Stamp = (line, paint) => {
+  const stamp: Stamp = (line, fill) => {
     layer.clear();
     layer.inside = false;
-    paint(layer);
+    fill(layer);
     layer.inside = false;
     layer.outline(line);
     page.draw(layer);
   };
-  DRAW[cue.kind](stamp, anchors[cue.anchor], progress, c);
+  DRAW[kind](stamp, at, progress, c);
   if (c.ink !== 'off') toInk(page, c.ink === 'inverted');
+}
+
+/** Draws one effect or held object at `progress` (0 to 1) through its time on screen. */
+export function drawCue(buf: PixelBuffer, cue: Cue, progress: number, anchors: Anchors, c: CueContext): void {
+  paint(cue.kind, anchors[cue.anchor], progress, c);
   buf.draw(page);
+}
+
+/** Draws the ball alone, in the middle of a `BALL.grid` picture. */
+export function drawBall(buf: PixelBuffer, ink: Look['ink']): void {
+  const middle = (BALL.grid - 1) / 2;
+  paint('ball', { x: middle - BALL.dx, y: middle - BALL.dy }, 0, { seed: 1, facing: 1, ink, seconds: 0 });
+  for (let y = 0; y < BALL.grid; y++) for (let x = 0; x < BALL.grid; x++) {
+    const i = (y * GRID + x) * 4, d = page.data;
+    if (d[i + 3]) buf.set(x, y, [d[i]!, d[i + 1]!, d[i + 2]!, 255]);
+  }
 }

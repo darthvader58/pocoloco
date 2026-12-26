@@ -1,0 +1,32 @@
+{
+  "id": "wide-stick", "name": "Stick too wide", "group": "alone", "seconds": 6, "loop": false,
+  "roam": "stick",
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.06, "pose": { "view": "side", "sit": 0, "wag": 2.2, "headY": -1 } },
+    { "at": 0.36, "pose": { "headX": 0, "squash": 0 } },
+    { "at": 0.38, "pose": { "headX": -5, "squash": 0.6, "eyeSize": 1.3, "wag": 0, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 0.42, "pose": { "headX": 0, "squash": 0 } },
+    { "at": 0.48, "pose": { "headX": -5, "squash": 0.6 } },
+    { "at": 0.54, "pose": { "headX": 0, "squash": 0 } },
+    { "at": 0.6, "pose": { "headX": -5, "squash": 0.6 } },
+    { "at": 0.63, "pose": { "headX": 0, "squash": 0, "headTilt": 0.55, "earL": 0.5 } },
+    { "at": 0.68, "pose": { "headTilt": 0, "earL": 0, "eyeSize": 1, "wag": 1 } },
+    { "at": 0.9, "pose": { "headY": -1, "pawL": 0, "pawR": 0, "hindL": 0, "hindR": 0, "bodyY": 0 } },
+    { "at": 0.95, "pose": { "view": "front", "sit": 1, "headY": 0 } },
+    { "at": 1, "pose": { "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.1, "to": 0.36, "times": 6, "keys": [
+      { "at": 0, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } },
+      { "at": 0.5, "pose": { "pawL": -0.8, "pawR": -0.5, "hindL": 0.8, "hindR": 0.5, "bodyY": 0, "earL": 0.2, "earR": 0.2 } },
+      { "at": 1, "pose": { "pawL": 1, "pawR": 0.7, "hindL": -1, "hindR": -0.7, "bodyY": -4, "earL": 0.7, "earR": 0.7 } }
+    ] },
+    { "from": 0.69, "to": 0.9, "times": 5, "keys": [
+      { "at": 0, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } },
+      { "at": 0.5, "pose": { "pawL": -0.6, "pawR": 0.7, "hindL": 0.7, "hindR": -0.6, "bodyY": -1 } },
+      { "at": 1, "pose": { "pawL": 0.7, "pawR": -0.6, "hindL": -0.6, "hindR": 0.7, "bodyY": -1 } }
+    ] }
+  ],
+  "cues": [{ "kind": "stick", "from": 0.03, "to": 0.97, "anchor": "mouth" }]
+}

@@ -84,6 +84,9 @@ export class Brain {
     if (clip.loop) this.endsAt = now + Math.max(4, clip.seconds * 2) * 1000;
   }
 
+  /** The animation playing now, or an empty string at rest. */
+  get current(): string { return this.now.clip?.id ?? ''; }
+
   /** Ends the animation if it is the one playing. */
   stop(id: string): void {
     if (this.now.clip?.id === id) this.endsAt = -Infinity;

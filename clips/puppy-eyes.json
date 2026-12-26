@@ -1,0 +1,15 @@
+{
+  "id": "puppy-eyes", "name": "Puppy eyes", "group": "touch", "seconds": 5, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.1, "pose": { "eyeSize": 1.38, "headY": 2, "earL": -0.7, "earR": -0.7, "lookY": -0.7, "blush": 0.7, "wag": 0.3 } },
+    { "at": 0.4, "pose": { "headTilt": 0.45 } },
+    { "at": 0.5, "pose": { "eyeOpen": 1 } },
+    { "at": 0.53, "pose": { "eyeOpen": 0.1 } },
+    { "at": 0.56, "pose": { "eyeOpen": 1 } },
+    { "at": 0.75, "pose": { "headTilt": -0.35, "headY": 3 } },
+    { "at": 0.9, "pose": { "headTilt": 0 } },
+    { "at": 1, "pose": { "eyeSize": 1, "headY": 0, "earL": 0, "earR": 0, "lookY": 0, "blush": 0, "wag": 1 } }
+  ],
+  "cues": []
+}

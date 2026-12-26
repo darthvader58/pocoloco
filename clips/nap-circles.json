@@ -1,0 +1,23 @@
+{
+  "id": "nap-circles", "name": "Nap circles", "group": "alone", "seconds": 5, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.04, "pose": { "view": "side", "sit": 0, "headY": 5, "eyeOpen": 0.6, "wag": 0.5 } },
+    { "at": 0.72, "pose": { "view": "side", "sit": 0, "facing": 1, "headY": 5 } },
+    { "at": 0.77, "pose": { "view": "side", "lie": 1, "sit": 0 } },
+    { "at": 0.82, "pose": { "view": "curl", "lie": 0, "headY": 0, "eyeOpen": 0.5, "squash": 0.4 } },
+    { "at": 0.9, "pose": { "eyeOpen": 0.25, "squash": 0 } },
+    { "at": 0.95, "pose": { "eyeOpen": 0, "wag": 0 } },
+    { "at": 1, "pose": { "eyeOpen": 0 } }
+  ],
+  "cycles": [
+    { "from": 0.05, "to": 0.72, "times": 3, "keys": [
+      { "at": 0, "pose": { "view": "side", "facing": 1, "sit": 0 } },
+      { "at": 0.3, "pose": { "view": "front", "facing": 1, "sit": 0 }, "ease": "snap" },
+      { "at": 0.5, "pose": { "view": "side", "facing": -1, "sit": 0 }, "ease": "snap" },
+      { "at": 0.8, "pose": { "view": "front", "facing": -1, "sit": 0 }, "ease": "snap" },
+      { "at": 1, "pose": { "view": "side", "facing": 1, "sit": 0 }, "ease": "snap" }
+    ] }
+  ],
+  "cues": []
+}

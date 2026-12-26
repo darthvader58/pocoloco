@@ -1,0 +1,20 @@
+{
+  "id": "welcome-home", "name": "Welcome home", "group": "touch", "seconds": 3.4, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.05, "pose": { "eyeOpen": -1, "mouth": 0.9, "tongue": 0.7, "wag": 2.5, "blush": 0.8, "sit": 0 } },
+    { "at": 0.88, "pose": { "eyeOpen": -1, "mouth": 0.9, "tongue": 0.7, "sit": 0, "lean": 0, "bodyY": 0, "headTilt": 0 } },
+    { "at": 1, "pose": { "eyeOpen": 1, "mouth": 0, "tongue": 0, "sit": 1, "wag": 1.5, "blush": 0, "earL": 0, "earR": 0, "squash": 0 } }
+  ],
+  "cycles": [
+    { "from": 0.05, "to": 0.88, "times": 8, "keys": [
+      { "at": 0, "pose": { "lean": -0.8, "headTilt": 0.5, "earL": 0.6, "earR": 0, "bodyY": 0, "squash": 0.2 } },
+      { "at": 0.25, "pose": { "bodyY": -5, "squash": -0.2 } },
+      { "at": 0.5, "pose": { "lean": 0.8, "headTilt": -0.5, "earL": 0, "earR": 0.6, "bodyY": 0, "squash": 0.2 } },
+      { "at": 0.75, "pose": { "bodyY": -5, "squash": -0.2 } },
+      { "at": 1, "pose": { "lean": -0.8, "headTilt": 0.5, "earL": 0.6, "earR": 0, "bodyY": 0, "squash": 0.2 } }
+    ] }
+  ],
+  "cues": [{ "kind": "hearts", "from": 0.05, "to": 0.95, "anchor": "crown" }],
+  "sound": { "id": "bark", "at": 0.06 }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "big-yawn", "name": "Big yawn", "group": "alone", "seconds": 3.2, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.15, "pose": { "eyeOpen": 0.5, "headY": 1, "squash": 0.15 } },
+    { "at": 0.35, "pose": { "eyeOpen": 0, "mouth": 1, "tongue": 0.5, "headY": -4, "headTilt": -0.25, "squash": -0.5, "earL": -0.6, "earR": -0.6 } },
+    { "at": 0.55, "pose": { "mouth": 1.15, "tongue": 0.9, "headTilt": 0.2 } },
+    { "at": 0.65, "pose": { "mouth": 0, "tongue": 0, "headY": 2, "headTilt": 0, "squash": 0.3, "earL": 0, "earR": 0 } },
+    { "at": 0.78, "pose": { "eyeOpen": 0.4, "squash": 0, "headY": 0 } },
+    { "at": 0.84, "pose": { "eyeOpen": 0 } },
+    { "at": 0.92, "pose": { "eyeOpen": 1 } },
+    { "at": 1, "pose": {} }
+  ],
+  "cues": []
+}

@@ -1,0 +1,19 @@
+{
+  "id": "ear-scratch", "name": "Ear scratch", "group": "alone", "seconds": 3, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.1, "pose": { "view": "side", "headTilt": -0.55, "headY": 6, "headX": -2, "eyeOpen": -1, "wag": 0.4 } },
+    { "at": 0.84, "pose": { "headTilt": -0.55, "headY": 6, "headX": -2, "hindL": 0, "haloX": -5, "haloTilt": -1 } },
+    { "at": 0.9, "pose": { "headTilt": 0.2, "headY": 0, "headX": 0, "eyeOpen": 1, "haloX": -5, "haloTilt": -1 } },
+    { "at": 0.95, "pose": { "headTilt": 0, "haloX": 0, "haloTilt": 0 } },
+    { "at": 1, "pose": { "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.12, "to": 0.82, "times": 12, "keys": [
+      { "at": 0, "pose": { "hindL": 0.85, "haloX": -2, "haloTilt": -0.5 } },
+      { "at": 0.5, "pose": { "hindL": 1.15, "haloX": -4, "haloTilt": -1 } },
+      { "at": 1, "pose": { "hindL": 0.85, "haloX": -2, "haloTilt": -0.5 } }
+    ] }
+  ],
+  "cues": []
+}

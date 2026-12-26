@@ -1,0 +1,25 @@
+{
+  "id": "shake-off", "name": "Shake off", "group": "alone", "seconds": 2, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.08, "pose": { "sit": 0, "eyeOpen": 0 } },
+    { "at": 0.55, "pose": { "headTilt": 0 } },
+    { "at": 0.78, "pose": { "lean": 0, "squash": 0 } },
+    { "at": 0.85, "pose": { "eyeOpen": 0, "earL": 0, "earR": 0, "wag": 2.5 } },
+    { "at": 0.92, "pose": { "sit": 1, "eyeOpen": 1, "eyeSize": 1.1 } },
+    { "at": 1, "pose": { "eyeSize": 1, "wag": 1 } }
+  ],
+  "cycles": [
+    { "from": 0.08, "to": 0.56, "times": 7, "keys": [
+      { "at": 0, "pose": { "headTilt": -1, "earL": 0.9, "earR": 0.1 } },
+      { "at": 0.5, "pose": { "headTilt": 1, "earL": 0.1, "earR": 0.9 } },
+      { "at": 1, "pose": { "headTilt": -1, "earL": 0.9, "earR": 0.1 } }
+    ] },
+    { "from": 0.24, "to": 0.78, "times": 8, "keys": [
+      { "at": 0, "pose": { "lean": -0.35, "squash": 0.15 } },
+      { "at": 0.5, "pose": { "lean": 0.35, "squash": -0.1 } },
+      { "at": 1, "pose": { "lean": -0.35, "squash": 0.15 } }
+    ] }
+  ],
+  "cues": [{ "kind": "sweat", "from": 0.1, "to": 0.75, "anchor": "head" }]
+}

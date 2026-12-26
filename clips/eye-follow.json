@@ -1,0 +1,12 @@
+{
+  "id": "eye-follow", "name": "Eye follow", "group": "touch", "seconds": 4, "loop": false,
+  "keys": [
+    { "at": 0, "pose": {} },
+    { "at": 0.15, "pose": { "lookX": -1, "headX": -2 } },
+    { "at": 0.35, "pose": { "lookX": -1, "lookY": -0.8, "headY": -1.5 } },
+    { "at": 0.55, "pose": { "lookX": 1, "lookY": -0.8, "headX": 2 } },
+    { "at": 0.75, "pose": { "lookX": 1, "lookY": 0.8, "headY": 1.5 } },
+    { "at": 1, "pose": { "lookX": 0, "lookY": 0, "headX": 0, "headY": 0 } }
+  ],
+  "cues": []
+}

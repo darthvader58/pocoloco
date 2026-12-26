@@ -39,8 +39,11 @@ export function centered(b: PixelBuffer, rows: string[], key: Record<string, RGB
 }
 
 export function drawBone(out: Stamp, x: number, y: number): void {
-  out(rgba('#7A6E62'), b => centered(b, BONE, { w: WHITE }, x, y));
+  out(rgba('#574A3F'), b => centered(b, BONE, { w: WHITE }, x, y));
 }
+
+/** The ball's radius, where it sits from the mouth, and the size of the picture it needs on its own. */
+export const BALL = { r: 8, dx: 3, dy: 4, grid: 24 } as const;
 
 const TREASURES = ['bone', 'sock', 'key', 'crown'] as const;
 
@@ -57,16 +60,19 @@ export const DRAW_PROP: Record<PropId, DrawCue> = {
     b.capsule(at.x - 20, at.y, at.x - 25, at.y - 6, 1, WOOD);
     b.capsule(at.x + 14, at.y, at.x + 18, at.y - 5, 1, WOOD);
   }),
-  rope: (out, at, _k, c) => out(rgba('#6B4A22'), b => {
+  rope: (out, at, k, c) => out(rgba('#6B4A22'), b => {
     for (let y = 1; y <= at.y + 1; y++) {
-      const x = at.x + Math.sin(y * 0.22 + c.seconds * 14) * 2.5 * (1 - y / (at.y + 1));
+      // Slants away from the face, and swings a whole number of times so that it can loop.
+      const x = at.x + c.facing * (3 + (at.y - y) * 0.3) + Math.sin(y * 0.22 + k * Math.PI * 6) * 2.5 * (1 - y / (at.y + 1));
       for (let dx = -1; dx <= 1; dx++) b.set(x + dx, y, (y + dx) % 4 === 0 ? WOOD_DARK : WOOD_LIGHT);
     }
   }),
   ball: (out, at, _k, c) => out(rgba('#6E1D14'), b => {
-    b.ellipse(at.x + c.facing * 3, at.y, 4.4, 4.4, RED);
+    const x = at.x + c.facing * BALL.dx, y = at.y + BALL.dy, r = BALL.r;
+    b.ellipse(x, y, r, r, RED);
     b.inside = true;
-    b.capsule(at.x + c.facing * 3 - 4, at.y + 1, at.x + c.facing * 3 + 4, at.y - 1, 0.7, WHITE);
+    b.capsule(x - r, y + 2, x + r, y - 2, 1.4, WHITE);
+    b.ellipse(x - 3, y - 4.5, 1.6, 1.2, WHITE);
   }),
   keyboard: (out, at, k) => out(rgba('#4B5262'), b => {
     const x0 = Math.round(at.x) - 18, y0 = FLOOR_Y - 2, line = rgba('#6B7280');

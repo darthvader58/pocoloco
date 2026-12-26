@@ -77,3 +77,15 @@ test.each(['none', 'patch', 'spots', 'socks'] as const)('marking %s looks differ
   const others = (['none', 'patch', 'spots', 'socks'] as const).filter(m => m !== marking);
   for (const m of others) expect(draw({}, { ...DEFAULT_LOOK, marking: m }).b.data.join()).not.toBe(mine);
 });
+
+test('a raised back leg reaches the ear', () => {
+  const draw = (hindL: number) => {
+    const b = new PixelBuffer(GRID, GRID);
+    drawPoco(b, { ...REST, view: 'side', headY: 6, headTilt: -0.55, hindL }, DEFAULT_LOOK, 0);
+    return b.data;
+  };
+  const down = draw(0), up = draw(1.15);
+  let changed = 0;
+  for (let y = 0; y < 62; y++) for (let x = 0; x < GRID; x++) if (down[(y * GRID + x) * 4] !== up[(y * GRID + x) * 4]) changed++;
+  expect(changed).toBeGreaterThan(15);
+});

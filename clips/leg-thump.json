@@ -1,0 +1,17 @@
+{
+  "id": "leg-thump", "name": "Leg thump", "group": "touch", "seconds": 1.4, "loop": true,
+  "keys": [
+    { "at": 0, "pose": { "view": "side", "eyeOpen": -1, "mouth": 0.6, "tongue": 0.7, "headTilt": -0.45, "headY": 1, "wag": 2, "blush": 0.6, "earL": 0.2 } },
+    { "at": 0.5, "pose": { "headTilt": -0.6, "headY": 0 } },
+    { "at": 1, "pose": { "headTilt": -0.45, "headY": 1 } }
+  ],
+  "cycles": [
+    { "from": 0, "to": 1, "times": 5, "keys": [
+      { "at": 0, "pose": { "hindL": 0 } },
+      { "at": 0.5, "pose": { "hindL": 0.9 } },
+      { "at": 1, "pose": { "hindL": 0 } }
+    ] }
+  ],
+  "cues": [{ "kind": "dust", "from": 0, "to": 1, "anchor": "floor" }, { "kind": "hearts", "from": 0, "to": 1, "anchor": "crown" }],
+  "sound": { "id": "thump", "at": 0.1 }
+}

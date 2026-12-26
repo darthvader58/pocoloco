@@ -111,10 +111,10 @@ function drawCloud(out: PixelBuffer, size: number, t: number, line: RGBA): void 
   const drift = Math.sin(t * 1.6) * 0.6;
   part(out, line, b => {
     const puff = (dx: number, dy: number, rx: number, ry: number) =>
-      b.ellipse(MID + dx * size + drift, FLOOR + 3 + dy, rx * size, ry * size, WHITE);
+      b.ellipse(MID + dx * size + drift, FLOOR + 2 + dy, rx * size, ry * size, WHITE);
     puff(-19, 1, 8, 5); puff(-9, -1, 10, 6.5); puff(4, -1, 11, 7); puff(17, 1, 9, 5.5); puff(0, 3, 22, 4.5);
     b.inside = true;
-    b.ellipse(MID + drift, FLOOR + 9, 26 * size, 3.6 * size, rgba('#CFDFF3'));
+    b.ellipse(MID + drift, FLOOR + 8, 26 * size, 3.6 * size, rgba('#CFDFF3'));
   });
 }
 
@@ -344,13 +344,19 @@ function side(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anch
     b.capsule(hip.x, hip.y + 9, chest.x, chest.y + 9, 3.5, c.belly);
     bodySpots(b, look, c, (hip.x + chest.x) / 2, (hip.y + chest.y) / 2 - 3);
   });
-  if (sit > 0.5) hind(p.hindL, -1, false);
+  // A leg lifted high, to scratch or to thump, comes out in front of the head.
+  const lifted = sit > 0.5 && p.hindL > 0.5;
+  if (sit > 0.5 && !lifted) hind(p.hindL, -1, false);
   fore(p.pawL, -1, false);
   part(out, c.line, b => {
     b.capsule(chest.x - 1, chest.y - 5.5, chest.x + 8.5, chest.y - 0.5, 1.6, c.collar);
     b.ellipse(chest.x + 8.5, chest.y + 3, 2.2, 2.2, GOLD);
   });
   const face = drawHead(out, p, c, look, { x: headX, y: headY, quarter: true, size: 0.88 });
+  if (lifted) {
+    part(out, c.line, b => b.ellipse(hip.x + 2, hip.y + 2, 7, 6.5, c.body));
+    leg(out, c, hip.x + 4, hip.y, hip.x + 9.5 - (p.hindL - 0.5) * 9, floor - 2 - p.hindL * 14 - (p.hindL - 0.5) * 24, 3.2);
+  }
   return {
     ...face, belly: { x: (hip.x + chest.x) / 2, y: (hip.y + chest.y) / 2 + 4, r: 9 },
     paws: { x: chest.x + 4 + lie * 12, y: floor - 3 }, floor: { x: MID, y: FLOOR },

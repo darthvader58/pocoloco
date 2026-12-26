@@ -1,7 +1,7 @@
 import { Menu, powerMonitor, screen, systemPreferences, type MenuItemConstructorOptions } from 'electron';
 import { Brain, type Level } from '../core/brain.ts';
 import type { Clip } from '../core/clip.ts';
-import { drawCue } from '../core/effects.ts';
+import { BALL, drawBall } from '../core/effects.ts';
 import { Ball, Motion } from '../core/motion.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { drawPoco, GRID, type Anchors } from '../core/poco.ts';
@@ -13,8 +13,8 @@ import { pace, Stage, type Busy } from '../core/stage.ts';
 import { BUBBLE, PetWindow } from './petWindow.ts';
 import type { Store } from './store.ts';
 
-const BALL_GRID = 16;
 const FETCH_SECONDS = 5;
+const HEARTS_MS = 1600;
 const SIZES = [['Small', 1], ['Medium', 2], ['Large', 3]] as const;
 
 /** What to play for each thing Poco notices. Loops run until the sense in `until` arrives. */
@@ -49,6 +49,8 @@ export class Companion {
   private readonly picture = new PixelBuffer(GRID, GRID);
   private readonly quit: () => void;
   private readonly readCursor: () => Point;
+  private readonly readIdle: () => number;
+  private heartsAt = -Infinity;
   private lessMotion = false;
   private anchors: Anchors;
   private last = Date.now();
@@ -63,9 +65,10 @@ export class Companion {
   private ball: { window: PetWindow; ball: Ball; picture: PixelBuffer; pressed: boolean; waitingSince: number } | null = null;
   private fetching: { until: number; pickAt: number } | null = null;
 
-  /** `readCursor` lets the start-up test move a pretend cursor. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; readCursor?: () => Point }) {
+  /** `readCursor` and `readIdle` let the start-up test pretend to be a person. */
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
+    this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.store = o.store;
     this.clips = o.clips;
     this.quit = o.quit;
@@ -126,7 +129,10 @@ export class Companion {
       if (s === 'grab') { this.setPeek(false); this.motion.grab(this.readCursor()); }
       if (s === 'shake') this.dizzyNext = true;
       if (s === 'drop' && this.dizzyNext) { this.dizzyNext = false; this.brain.play('dizzy', 4, now); }
-      if ((s === 'click' || s === 'boop') && this.peeking) { this.setPeek(false); continue; }
+      if (s === 'click' || s === 'boop') {
+        if (this.peeking) { this.setPeek(false); continue; }
+        if (this.brain.current === 'high-five') { this.brain.stop('high-five'); this.heartsAt = now; continue; }
+      }
       const reaction = REACTIONS[s];
       if (reaction) this.brain.play(reaction.id, reaction.level, now);
     }
@@ -147,7 +153,7 @@ export class Companion {
     if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) this.cursor = { ...cursor, movedAt: now };
     if (now - this.idleAt >= 1000) {
       this.idleAt = now;
-      this.idleSeconds = powerMonitor.getSystemIdleTime();
+      this.idleSeconds = this.readIdle();
       this.lessMotion = systemPreferences.getAnimationSettings().prefersReducedMotion;
       this.sense(this.senses.idle(this.idleSeconds, now));
     }
@@ -176,6 +182,8 @@ export class Companion {
       pointer: { x: head.x - this.anchors.head.x, y: head.y - this.anchors.head.y },
     });
     if (this.motion.heading) pose.facing = this.motion.heading;
+    const sinceHearts = (now - this.heartsAt) / HEARTS_MS;
+    if (sinceHearts < 1) cues.push({ cue: { kind: 'hearts', from: 0, to: 1, anchor: 'crown' }, progress: sinceHearts });
     this.picture.clear();
     this.anchors = drawScene(this.picture, pose, cues, s.look, seconds, playing.seed);
     const key = playing.clip ? `${playing.clip.id}@${playing.startedAt}` : '';
@@ -187,7 +195,7 @@ export class Companion {
     this.pet.setClickable(this.pressed || this.picture.alphaAt(head.x, head.y) > 0);
 
     if (this.brain.asleep) return 'asleep';
-    return playing.clip || this.motion.away || this.motion.gliding || this.motion.held || this.ball ? 'active' : 'resting';
+    return playing.clip || this.motion.away || this.motion.gliding || this.motion.held || this.ball || sinceHearts < 1 ? 'active' : 'resting';
   }
 
   /** The nose's place on screen, for the start-up test. */
@@ -196,8 +204,9 @@ export class Companion {
     return { x: at.x + (this.anchors.nose.x + 0.5) * scale, y: at.y + (this.anchors.nose.y + 0.5) * scale };
   }
 
-  playing(): string {
-    return this.brain.tick(Date.now(), this.surroundings()).clip?.id ?? 'rest';
+  /** The ball and its window, for the start-up test. */
+  toy(): { window: PetWindow; at: Point } | null {
+    return this.ball && { window: this.ball.window, at: { ...this.ball.ball.at } };
   }
 
   private roamKey = '';
@@ -226,11 +235,11 @@ export class Companion {
 
   throwBall(): void {
     if (this.ball) { this.putBallAway(); return; }
-    const s = this.settings(), r = 5 * s.scale, home = this.motion.home, size = GRID * s.scale;
+    const s = this.settings(), r = (BALL.r + 1) * s.scale, home = this.motion.home, size = GRID * s.scale;
     const x = home.x + size * (home.x > screens()[0]!.x + size ? -0.1 : 1.1);
-    const window = new PetWindow({ grid: BALL_GRID, scale: s.scale, overFullscreen: s.overFullscreen });
+    const window = new PetWindow({ grid: BALL.grid, scale: s.scale, overFullscreen: s.overFullscreen });
     const ball = new Ball(screens(), { x, y: home.y + size * 0.4 }, r);
-    this.ball = { window, ball, picture: new PixelBuffer(BALL_GRID, BALL_GRID), pressed: false, waitingSince: 0 };
+    this.ball = { window, ball, picture: new PixelBuffer(BALL.grid, BALL.grid), pressed: false, waitingSince: 0 };
     window.on('press', () => { if (this.ball) { this.ball.pressed = true; ball.hold(this.readCursor()); } });
     window.on('release', () => {
       if (!this.ball?.pressed) return;
@@ -250,7 +259,7 @@ export class Companion {
   private moveBall(now: number, dt: number, cursor: Point): void {
     const b = this.ball;
     if (!b) return;
-    const s = this.settings(), size = BALL_GRID * s.scale;
+    const s = this.settings(), size = BALL.grid * s.scale;
     if (b.pressed) b.ball.hold(cursor);
     b.ball.step(dt);
     if (this.fetching && now >= this.fetching.until) {
@@ -265,22 +274,11 @@ export class Companion {
     }
     b.picture.clear();
     const carried = this.fetching && now >= this.fetching.pickAt;
-    if (!carried) {
-      const middle = { x: BALL_GRID / 2 - 0.5 - 3, y: BALL_GRID / 2 - 0.5 };
-      const anchors = { ...this.anchors, mouth: middle };
-      const ballPicture = new PixelBuffer(GRID, GRID);
-      drawCue(ballPicture, { kind: 'ball', from: 0, to: 1, anchor: 'mouth' }, 0, anchors, { seed: 1, facing: 1, ink: s.look.ink, seconds: 0 });
-      for (let y = 0; y < BALL_GRID; y++) for (let x = 0; x < BALL_GRID; x++) {
-        const i = (y * GRID + x) * 4, d = ballPicture.data;
-        if (d[i + 3]) b.picture.set(x, y, [d[i]!, d[i + 1]!, d[i + 2]!, 255]);
-      }
-    }
+    if (!carried) drawBall(b.picture, s.look.ink);
     const origin = { x: b.ball.at.x - size / 2, y: b.ball.at.y - size / 2 };
     b.window.moveTo(origin);
     b.window.show({ pixels: b.picture.data, text: null, clock: null, sound: null });
-    // A small ball gets a little extra room, so that it can still be picked up.
-    const reach = Math.max(5 * s.scale, 9);
-    b.window.setClickable(b.pressed || Math.hypot(cursor.x - b.ball.at.x, cursor.y - b.ball.at.y) <= reach);
+    b.window.setClickable(b.pressed || Math.hypot(cursor.x - b.ball.at.x, cursor.y - b.ball.at.y) <= (BALL.r + 1) * s.scale);
   }
 
   menuItems(): MenuItemConstructorOptions[] {
