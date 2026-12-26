@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Playing } from '../src/core/brain.ts';
 import type { Clip } from '../src/core/clip.ts';
-import { Stage } from '../src/core/stage.ts';
+import { pace, Stage } from '../src/core/stage.ts';
 
 const nod: Clip = { id: 'nod', name: 'Nod', group: 'alone', seconds: 2, loop: false, keys: [{ at: 0, pose: { headY: 10, eyeOpen: 0 } }], cues: [{ kind: 'hearts', from: 0, to: 0.5, anchor: 'crown' }] };
 const breathe: Clip = { ...nod, id: 'breathe', loop: true, keys: [{ at: 0, pose: {} }], cues: [] };
@@ -72,4 +72,12 @@ test('the cloud puffs up when needed and goes away again', () => {
   const stage = new Stage();
   expect(settle(stage, { onCloud: true }, 0).cloud).toBe(1);
   expect(settle(stage, { onCloud: false }, 3100).cloud).toBe(0);
+});
+
+test('Poco redraws less often when nothing is going on', () => {
+  expect(pace('active', 60_000)).toBe(33);
+  expect(pace('resting', 0)).toBe(50);
+  expect(pace('resting', 1499)).toBe(50);
+  expect(pace('resting', 1500)).toBe(100);
+  expect(pace('asleep', 60_000)).toBe(125);
 });

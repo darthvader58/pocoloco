@@ -15,6 +15,15 @@ export interface StageInput {
   breath: number | null;
 }
 
+export type Busy = 'active' | 'resting' | 'asleep';
+
+/** Milliseconds until the next picture. A still Poco with a still cursor needs few of them. */
+export function pace(busy: Busy, sinceCursorMoved: number): number {
+  if (busy === 'active') return 33;
+  if (busy === 'asleep') return 125;
+  return sinceCursorMoved < 1500 ? 50 : 100;
+}
+
 const BLEND = 160;
 const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 

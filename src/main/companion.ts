@@ -9,7 +9,7 @@ import { REST } from '../core/pose.ts';
 import { drawScene } from '../core/scene.ts';
 import { Senses, type Sense } from '../core/senses.ts';
 import type { Settings } from '../core/settings.ts';
-import { Stage } from '../core/stage.ts';
+import { pace, Stage, type Busy } from '../core/stage.ts';
 import { BUBBLE, PetWindow } from './petWindow.ts';
 import type { Store } from './store.ts';
 
@@ -52,6 +52,7 @@ export class Companion {
   private lessMotion = false;
   private anchors: Anchors;
   private last = Date.now();
+  private cursor = { x: 0, y: 0, movedAt: 0 };
   private idleSeconds = 0;
   private idleAt = 0;
   private pressed = false;
@@ -90,7 +91,7 @@ export class Companion {
   start(): void {
     const loop = (): void => {
       const busy = this.tick();
-      this.timer = setTimeout(loop, busy === 'asleep' ? 125 : busy === 'resting' ? 50 : 33);
+      this.timer = setTimeout(loop, pace(busy, Date.now() - this.cursor.movedAt));
     };
     loop();
   }
@@ -139,10 +140,11 @@ export class Companion {
   }
 
   /** One step of Poco's life. Returns how busy Poco is, which sets how soon the next step comes. */
-  tick(): 'active' | 'resting' | 'asleep' {
+  tick(): Busy {
     const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     const s = this.settings(), cursor = this.readCursor();
+    if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) this.cursor = { ...cursor, movedAt: now };
     if (now - this.idleAt >= 1000) {
       this.idleAt = now;
       this.idleSeconds = powerMonitor.getSystemIdleTime();
