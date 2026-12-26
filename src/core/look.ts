@@ -19,6 +19,8 @@ export interface Look {
   collar: string;
   marking: Marking;
   halo: boolean;
+  /** Black and white, in exactly two colors. The coat colors are kept but not used. */
+  ink: 'off' | 'on' | 'inverted';
   tail: TailSettings;
 }
 
@@ -38,6 +40,7 @@ export const DEFAULT_LOOK: Look = {
   collar: '#D9483B',
   marking: 'none',
   halo: true,
+  ink: 'off',
   tail: { speed: 1, width: 1, shape: 'stub', style: 'happy', followMood: true },
 };
 

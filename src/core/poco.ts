@@ -1,3 +1,4 @@
+import { INK as BLACK, inkLook, PAPER, toInk } from './ink.ts';
 import { blend, brightness, eyeColorsOn, rgba, tailAngle, type Look } from './look.ts';
 import { PixelBuffer, type Point, type RGBA } from './pixels.ts';
 import type { Pose } from './pose.ts';
@@ -19,7 +20,7 @@ export interface Anchors {
 
 interface Colors {
   body: RGBA; shade: RGBA; ears: RGBA; earShade: RGBA; belly: RGBA; line: RGBA; softLine: RGBA;
-  collar: RGBA; socks: RGBA | null;
+  collar: RGBA; socks: RGBA | null; pad: RGBA; mouth: RGBA; tongue: RGBA; tongueLine: RGBA | null; ink: boolean;
 }
 
 const INK = rgba('#2A1A1F');
@@ -37,7 +38,17 @@ const GOLD_DARK = rgba('#B27714');
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+function inkColors(look: Look): Colors {
+  const ink = rgba(BLACK), paper = rgba(PAPER);
+  const socks = look.marking === 'socks' ? ink : null;
+  return {
+    body: paper, shade: paper, belly: paper, ears: ink, earShade: ink, line: ink, softLine: ink, collar: ink,
+    socks, pad: socks ? paper : ink, mouth: ink, tongue: paper, tongueLine: ink, ink: true,
+  };
+}
+
 function colorsFor(look: Look, heat: number): Colors {
+  if (look.ink !== 'off') return inkColors(look);
   const warm = (hex: string) => blend(rgba(hex), HOT, clamp01(heat) * 0.42);
   const dark = brightness(look.body) < 0.08;
   const body = warm(look.body), ears = warm(look.ears);
@@ -51,6 +62,7 @@ function colorsFor(look: Look, heat: number): Colors {
     softLine: dark ? blend(body, WHITE, 0.25) : blend(body, INK, 0.38),
     collar: rgba(look.collar),
     socks: look.marking === 'socks' ? warm(far(look.ears) > far(look.belly) ? look.ears : look.belly) : null,
+    pad: PAD, mouth: MOUTH, tongue: TONGUE, tongueLine: null, ink: false,
   };
 }
 
@@ -94,10 +106,10 @@ function drawTail(out: PixelBuffer, c: Colors, look: Look, x: number, y: number,
   });
 }
 
-function drawCloud(out: PixelBuffer, size: number, t: number): void {
+function drawCloud(out: PixelBuffer, size: number, t: number, line: RGBA): void {
   if (size <= 0.02) return;
   const drift = Math.sin(t * 1.6) * 0.6;
-  part(out, rgba('#8FA6C6'), b => {
+  part(out, line, b => {
     const puff = (dx: number, dy: number, rx: number, ry: number) =>
       b.ellipse(MID + dx * size + drift, FLOOR + 3 + dy, rx * size, ry * size, WHITE);
     puff(-19, 1, 8, 5); puff(-9, -1, 10, 6.5); puff(4, -1, 11, 7); puff(17, 1, 9, 5.5); puff(0, 3, 22, 4.5);
@@ -189,12 +201,18 @@ function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt):
     if (look.marking === 'spots') {
       for (const [dx, dy, r] of [[-7, -11, 4], [3, -13, 2.6], [12, -6, 3]] as const) { const m = spot(dx, dy); b.ellipse(m.x, m.y, r * s, r * 0.85 * s, c.ears); }
     }
+    if (c.ink && p.heat > 0.05) { // no red to use, so heat fills the head from the top with dots
+      const top = Math.round(skull.y - 16 * s), bottom = top + p.heat * 13 * s;
+      for (let y = top; y < bottom; y++) for (let x = Math.round(skull.x - 20 * s); x < skull.x + 20 * s; x++) if ((x + y) % 2 === 0) b.set(x, y, c.line);
+    }
     b.ellipse(muzzle.x, muzzle.y, 7.6 * s, 5.4 * s, c.belly);
 
     const glow = rgba('#F48A8A', Math.round(255 * clamp01(0.42 + p.blush * 0.5)));
     for (const side of [-1, 1] as const) {
       const m = spot(side * 12.5 + turn * 2.5, 6.8);
-      if (!(at.quarter && side === 1)) b.ellipse(m.x, m.y, 3.2 * s, 1.9 * s, p.heat > 0.4 ? BLUSH : glow);
+      if (at.quarter && side === 1) continue;
+      if (!c.ink) b.ellipse(m.x, m.y, 3.2 * s, 1.9 * s, p.heat > 0.4 ? BLUSH : glow);
+      else if (p.blush > 0.4) for (const dx of [-2, 0, 2]) b.capsule(m.x + dx + 0.6, m.y - 1, m.x + dx - 0.6, m.y + 1, 0.5, c.line);
     }
 
     const left = spot(-7.6 + turn * 5, 0), right = spot(7.6 + turn * 6.6, 0);
@@ -203,12 +221,16 @@ function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt):
 
     const lip = spot(turn * 6.8, 9);
     if (p.mouth > 0.12) {
-      b.ellipse(lip.x, lip.y + p.mouth * 1.8, 3.6 * s, (1.2 + p.mouth * 3.2) * s, MOUTH);
-      b.ellipse(lip.x, lip.y + p.mouth * 3.6, 2.5 * s, (0.8 + p.mouth * 1.8) * s, TONGUE);
+      b.ellipse(lip.x, lip.y + p.mouth * 1.8, 3.6 * s, (1.2 + p.mouth * 3.2) * s, c.mouth);
+      if (!c.ink || p.tongue <= 0.05) b.ellipse(lip.x, lip.y + p.mouth * 3.6, (c.ink ? 1.8 : 2.5) * s, (c.ink ? 0.4 : 0.8) * s + p.mouth * 1.6 * s, c.tongue);
     } else {
       for (const [dx, dy] of [[0, 0], [-1, 1], [-2, 1], [-3, 0], [1, 1], [2, 1], [3, 0]] as const) b.set(lip.x + dx, lip.y + dy, NOSE);
     }
-    if (p.tongue > 0.05) b.capsule(lip.x + 1, lip.y + 1, lip.x + 1, lip.y + 1 + p.tongue * 5, 1.9 * s, TONGUE);
+    if (p.tongue > 0.05) {
+      const end = lip.y + 1 + p.tongue * 5;
+      if (c.tongueLine) b.capsule(lip.x + 1, lip.y + 1, lip.x + 1, end, 2.9 * s, c.tongueLine);
+      b.capsule(lip.x + 1, lip.y + (c.ink ? 2.5 : 1), lip.x + 1, end, 1.9 * s, c.tongue);
+    }
     b.ellipse(nose.x, nose.y, 2.9 * s, 2 * s, NOSE);
     b.set(nose.x - 1, nose.y - 1, rgba('#A98C88'));
   });
@@ -275,8 +297,8 @@ function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
       const x = MID + side * (5.5 + up * 13), y = floor - 3.5 - up * 22;
       part(out, c.line, b => {
         b.ellipse(x, y, 4.8, 4.6, c.socks ?? c.body);
-        b.ellipse(x, y + 1.2, 1.9, 1.5, PAD);
-        for (const dx of [-2.4, 0, 2.4]) b.ellipse(x + dx, y - 2 + Math.abs(dx) * 0.3, 0.8, 0.8, PAD);
+        b.ellipse(x, y + 1.2, 1.9, 1.5, c.pad);
+        for (const dx of [-2.4, 0, 2.4]) b.ellipse(x + dx, y - 2 + Math.abs(dx) * 0.3, 0.8, 0.8, c.pad);
       });
     }
   };
@@ -378,8 +400,10 @@ const VIEWS = { front, side, curl, belly };
 /** Draws Poco and reports where the clickable and decoratable parts are. */
 export function drawPoco(buf: PixelBuffer, pose: Pose, look: Look, t: number): Anchors {
   stage.clear();
-  drawCloud(stage, clamp01(pose.cloud), t);
-  const anchors = VIEWS[pose.view](stage, pose, colorsFor(look, pose.heat), look, t);
+  const coat = look.ink === 'off' ? look : inkLook(look);
+  drawCloud(stage, clamp01(pose.cloud), t, look.ink === 'off' ? rgba('#8FA6C6') : rgba(BLACK));
+  const anchors = VIEWS[pose.view](stage, pose, colorsFor(coat, pose.heat), coat, t);
+  if (look.ink !== 'off') toInk(stage, look.ink === 'inverted');
   const mirror = pose.facing === -1;
   buf.draw(stage, mirror);
   if (mirror) for (const a of Object.values(anchors) as Point[]) a.x = GRID - 1 - a.x;

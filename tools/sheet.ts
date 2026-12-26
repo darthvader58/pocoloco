@@ -57,5 +57,9 @@ if (process.argv.includes('looks')) {
       { look: { tail: { ...DEFAULT_LOOK.tail, shape: 'long' } }, pose: { view: 'side', sit: 0 } },
     ],
   ], 2);
+  const inkRow = [FACES[0]!, FACES[1]!, FACES[6]!, POSES[1]!, POSES[6]!, POSES[4]!, POSES[7]!, FACES[2]!, FACES[5]!, FACES[7]!];
+  const inked = (ink: Look['ink'], dark: boolean) => inkRow.map(c => ({ ...c, dark, look: { ink } }));
+  sheet('out/black-and-white.png', [inked('on', false), inked('inverted', false), inked('on', true), inked('inverted', true)], 2);
+  sheet('out/black-and-white-close.png', [inked('on', false).slice(0, 5), inked('on', false).slice(5), inked('inverted', false).slice(0, 5), inked('inverted', false).slice(5)], 4);
   sheet('out/portrait.png', [[FACES[0]!, FACES[1]!, FACES[6]!, FACES[3]!], [{ look: PRESETS['midnight']! }, POSES[6]!, POSES[7]!, POSES[4]!]], 4);
 }
