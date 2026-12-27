@@ -1,3 +1,4 @@
+import { AGENT_IDS, type AgentId } from './agents.ts';
 import { DEFAULT_LOOK, type Look, type TailSettings } from './look.ts';
 import type { Point } from './pixels.ts';
 import { FLOOR, GRID } from './poco.ts';
@@ -30,7 +31,8 @@ export interface Settings {
   shortcuts: boolean;
   /** Whether Poco comes by now and then to say something. */
   talk: boolean;
-  claudeCode: boolean;
+  /** What Poco keeps an eye on for you. Nothing, until you choose something. */
+  watch: { agents: Record<AgentId, boolean>; commands: boolean; commandMinutes: number };
   /** Until when all of your messages have been dealt with. Later ones are still due, even after a restart. */
   lastSeen: number | null;
 }
@@ -58,7 +60,7 @@ export const DEFAULTS: Settings = {
   typing: false,
   shortcuts: true,
   talk: true,
-  claudeCode: false,
+  watch: { agents: Object.fromEntries(AGENT_IDS.map(id => [id, false])) as Record<AgentId, boolean>, commands: false, commandMinutes: 5 },
   lastSeen: null,
 };
 
@@ -107,6 +109,15 @@ function repairAnimations(raw: unknown, or: Settings['animations']): Settings['a
     out[id] = { on: flag(a['on'], was.on), often: pick(a['often'], ['rare', 'normal', 'often'] as const, was.often) };
   }
   return out;
+}
+
+function repairWatch(raw: unknown, or: Settings['watch']): Settings['watch'] {
+  const w = loose(raw), agents = loose(w['agents']);
+  return {
+    agents: Object.fromEntries(AGENT_IDS.map(id => [id, flag(agents[id], or.agents[id])])) as Record<AgentId, boolean>,
+    commands: flag(w['commands'], or.commands),
+    commandMinutes: whole(w['commandMinutes'], 1, 120, or.commandMinutes),
+  };
 }
 
 function repairMessages(raw: unknown, or: Message[]): Message[] {
@@ -160,7 +171,7 @@ function repair(raw: unknown, or: Settings): Settings {
     typing: flag(s['typing'], or.typing),
     shortcuts: flag(s['shortcuts'], or.shortcuts),
     talk: flag(s['talk'], or.talk),
-    claudeCode: flag(s['claudeCode'], or.claudeCode),
+    watch: repairWatch(s['watch'], or.watch),
     lastSeen: typeof s['lastSeen'] === 'number' && Number.isFinite(s['lastSeen']) ? s['lastSeen'] : or.lastSeen,
   };
 }
@@ -168,6 +179,8 @@ function repair(raw: unknown, or: Settings): Settings {
 /** Reads saved settings. Never throws: anything missing or broken becomes its default. */
 export function parseSettings(raw: unknown, defaults = DEFAULTS): Settings {
   const s = repair(raw, defaults);
+  // Poco 1.0 could only watch Claude Code.
+  if (loose(raw)['claudeCode'] === true && loose(raw)['watch'] === undefined) s.watch.agents.claude = true;
   // Poco was almost twice as big in version 1. The picture shrinks towards the feet, so that Poco keeps standing in the same place.
   if (loose(raw)['version'] === 1 && s.home) {
     const less = GRID * (s.scale - zoom(s.scale));

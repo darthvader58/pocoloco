@@ -1,3 +1,4 @@
+import { AGENTS, type AgentId } from '../core/agents.ts';
 import { isIdea } from '../core/brain.ts';
 import type { Clip, Group } from '../core/clip.ts';
 import { DEFAULT_LOOK, PRESETS, type Look } from '../core/look.ts';
@@ -13,7 +14,7 @@ import { paintYard } from './yard.ts';
 
 declare global { interface Window { poco: SettingsBridge } }
 
-const MAC = navigator.platform.startsWith('Mac');
+const MAC = navigator.platform.startsWith('Mac'), WINDOWS = navigator.platform.startsWith('Win');
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const calmly = matchMedia('(prefers-reduced-motion: reduce)'), night = matchMedia('(prefers-color-scheme: dark)');
 
@@ -23,6 +24,7 @@ const follow: ((s: Settings) => void)[] = [];
 const save = (change: Change): void => window.poco.patch(change);
 
 type Child = Node | string;
+const minutes = (v: number): string => (v === 1 ? '1 minute' : `${v} minutes`);
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [name, v] of Object.entries(props)) {
@@ -197,7 +199,7 @@ function tricks(clips: Clip[]): HTMLElement[] {
 }
 
 function breaks(): HTMLElement[] {
-  const seconds = (v: number): string => `${v} seconds`, minutes = (v: number): string => (v === 1 ? '1 minute' : `${v} minutes`);
+  const seconds = (v: number): string => `${v} seconds`;
   const list = make('ul', { className: 'messages' }), empty = make('p', { className: 'note' }, 'Nothing yet. Write something below, and Poco brings it to you at that time.');
   follow.push(s => {
     empty.hidden = s.messages.length > 0;
@@ -236,6 +238,37 @@ function breaks(): HTMLElement[] {
   ];
 }
 
+/** What some agents need besides the switch. */
+const AGENT_HELP: Partial<Record<AgentId, string>> = {
+  codex: 'Then type /hooks in Codex once, and allow the new ones.',
+  cursor: 'It tells Poco when it is done, but not when it has a question.',
+  opencode: 'Needs version 1.18.29 or newer.',
+};
+/** Where any tool can leave a word for Poco. */
+const NOTE = (word: string): string => (WINDOWS ? `Set-Content "$HOME\\.pocoloco\\agents\\warp.1" ${word}` : `echo ${word} > ~/.pocoloco/agents/warp.1`);
+
+function watching(): HTMLElement[] {
+  const problem = make('p', { className: 'note', role: 'status' });
+  follow.push(() => { problem.textContent = state.problem; problem.hidden = !state.problem; });
+  const rule = make('textarea', { readOnly: true, rows: 4, 'aria-label': 'Rule for Warp' });
+  rule.value = `Whenever you have finished a task, run this command: ${NOTE('done')}\nWhenever you need an answer from me, run this one first: ${NOTE('needs-you')}`;
+  const copy = make('button', { type: 'button', className: 'button' }, 'Copy');
+  copy.addEventListener('click', () => { rule.select(); document.execCommand('copy'); copy.textContent = 'Copied'; });
+  const recipe = make('div', { className: 'recipe' }, make('p', {}, 'For Warp’s own agent, add this under Warp Drive, Personal, Rules, Global. Other tools and scripts can use the same command with their own name in place of “warp”.'), make('div', {}, rule, copy));
+  follow.push(s => { recipe.hidden = !s.watch.agents.other; });
+  const agent = (id: AgentId, label: string, help = ''): HTMLElement => toggle(label, s => s.watch.agents[id], on => ({ watch: { agents: { [id]: on } } }), help);
+  return [
+    section('Coding agents',
+      make('p', { className: 'note' }, 'Poco thinks along, tells you who is done, and calls you when one has a question. Each switch adds a few small hooks to that agent, and switching it off takes them out again.'),
+      problem,
+      ...AGENTS.map(a => agent(a.id, a.product, AGENT_HELP[a.id])),
+      agent('other', 'Warp and other tools', 'For everything that can run a command.'), recipe),
+    section('Long commands',
+      toggle('Tell me when a long command ends', s => s.watch.commands, commands => ({ watch: { commands } }), 'In any terminal on this computer. Poco sees the name of the program, but not what you typed after it.'),
+      slider('Only if it ran for at least', [1, 60, 1], minutes, s => s.watch.commandMinutes, commandMinutes => ({ watch: { commandMinutes } }))),
+  ];
+}
+
 function everyday(): HTMLElement[] {
   const keys = (letter: string): string => (MAC ? `⌃⌥${letter}` : `Alt+Shift+${letter}`);
   const wait = make('div', { className: 'wait' }, make('p', {}, 'Waiting for your permission. In System Settings, turn Pocoloco on under Privacy & Security, Accessibility.'));
@@ -245,8 +278,6 @@ function everyday(): HTMLElement[] {
   follow.push(s => { wait.hidden = !MAC || !s.typing || state.listening; });
   const project = make('button', { type: 'button', className: 'button' }, 'Open the project page');
   project.addEventListener('click', () => window.poco.open('project'));
-  const problem = make('p', { className: 'note', role: 'status' });
-  follow.push(() => { problem.textContent = state.claudeProblem; problem.hidden = !state.claudeProblem; });
   return [
     section('You and Poco',
       words('Your name', 40, 'Mina', s => s.name, name => ({ name }), 'Poco uses it in reminders. It stays on this computer.'),
@@ -259,9 +290,6 @@ function everyday(): HTMLElement[] {
       toggle('React to typing, and share keys with other apps', s => s.typing, typing => ({ typing }), 'Poco counts taps, and only looks at which key it was while the shortcut keys are held.'),
       wait,
       make('dl', { className: 'keys' }, ...SHORTCUTS.map(s => make('div', {}, make('dt', {}, s.name), make('dd', {}, keys(s.letter)))))),
-    section('Claude Code',
-      toggle('Watch Claude Code work', s => s.claudeCode, claudeCode => ({ claudeCode }), 'Poco thinks along, cheers when it is done, and calls you when it has a question. This adds four small hooks to ~/.claude/settings.json, and switching it off removes them.'),
-      problem),
     section('This computer',
       toggle('Start when I log in', s => s.startAtLogin, startAtLogin => ({ startAtLogin })),
       toggle('Stay in front of full-screen apps', s => s.overFullscreen, overFullscreen => ({ overFullscreen }))),
@@ -312,6 +340,7 @@ async function start(): Promise<void> {
     ['Tail', 'Click Poco for a surprise.', tail()],
     ['Tricks', 'Click a trick to see it here and on your desktop.', tricks(clips)],
     ['Breaks', 'Click Poco for a surprise.', breaks()],
+    ['Watching', 'Poco only watches what you switch on.', watching()],
     ['Everyday', 'Click Poco for a surprise.', everyday()],
   ];
   const buttons = tabs.map(([name], i) => make('button', { type: 'button', role: 'tab', id: `tab-${i}`, 'aria-controls': `panel-${i}` }, name));

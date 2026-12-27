@@ -2,17 +2,17 @@ import { app, Menu, session, Tray } from 'electron';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import type { Point } from '../core/pixels.ts';
-import { AgentWatch } from './agentWatch.ts';
-import { installHook, uninstallHook } from './claudeHook.ts';
 import { loadClips } from './clips.ts';
 import { Companion } from './companion.ts';
 import { startAtLogin } from './login.ts';
 import { goOffline } from './offline.ts';
+import { processList } from './processes.ts';
 import { SettingsWindow } from './settingsWindow.ts';
-import { smoke } from './smoke.ts';
+import { pretendPrograms, smoke } from './smoke.ts';
 import { Store } from './store.ts';
 import { defaultsFor } from '../core/settings.ts';
 import { pawIcon } from './tray.ts';
+import { Watching } from './watching.ts';
 import { needsX11, RESTARTED, X11 } from './x11.ts';
 
 /** The start-up test. `--smoke` runs all of it, `--smoke=clips` and so on run one part. */
@@ -50,16 +50,16 @@ async function start(): Promise<void> {
     platform: process.platform, packaged: app.isPackaged && !SMOKE, config: process.env['XDG_CONFIG_HOME'] || join(app.getPath('home'), '.config'),
     program: process.env['APPIMAGE'] ?? process.execPath, system: openAtLogin => app.setLoginItemSettings({ openAtLogin }),
   });
-  // The start-up test has a pretend home folder, so it never touches the real Claude Code settings.
+  // The start-up test has a pretend home folder, so it never touches the real settings of your agents.
   const home = app.getPath(SMOKE ? 'userData' : 'home');
-  const claude = { watch: new AgentWatch(join(home, '.pocoloco', 'agents')), connect: (on: boolean) => (on ? installHook(home, process.platform) : uninstallHook(home)) };
+  const watching = new Watching({ home, platform: process.platform, processes: SMOKE ? { read: async () => pretendPrograms, stop() {} } : processList(process.platform) });
   const poco = new Companion({
-    claude, report,
+    watching, report,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
     ...(SMOKE ? { pretend: true, readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
   const settings: SettingsWindow = new SettingsWindow({
-    state: () => ({ settings: store.get(), listening: poco.keys.listening, claudeProblem: poco.claudeProblem }), clips: () => [...clips.values()],
+    state: () => ({ settings: store.get(), listening: poco.keys.listening, problem: watching.problem }), clips: () => [...clips.values()],
     change: raw => poco.change(raw), play: id => poco.trick(id), report,
   });
   for (const { webContents } of [poco.pet.window, poco.bubble.window]) {

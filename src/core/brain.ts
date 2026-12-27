@@ -1,7 +1,7 @@
 import type { Clip } from './clip.ts';
 import type { Often, Settings } from './settings.ts';
 
-/** 1 Poco's own ideas, 2 cursor and typing, 3 Claude Code, 4 touch, 5 reminders. Higher interrupts lower. */
+/** 1 Poco's own ideas, 2 cursor and typing, 3 news from your agents and commands, 4 touch, 5 reminders. Higher interrupts lower. */
 export type Level = 1 | 2 | 3 | 4 | 5;
 export interface Playing { clip: Clip | null; startedAt: number; level: Level | 0; seed: number }
 export interface Surroundings {

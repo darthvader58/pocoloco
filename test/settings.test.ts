@@ -9,11 +9,29 @@ test.each([null, 7, 'x', [], {}, undefined])('%j becomes defaults', raw => {
 
 test('the defaults match the design', () => {
   expect(DEFAULTS).toMatchObject({
-    version: 2, scale: 1, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
+    version: 2, scale: 1, volume: 0, calm: false, typing: false, startAtLogin: false,
     relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
     stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
   });
   expect(DEFAULTS.look).toEqual(DEFAULT_LOOK);
+});
+
+test('Poco watches nothing until you choose something', () => {
+  const { agents, commands, commandMinutes } = DEFAULTS.watch;
+  expect(Object.values(agents)).toEqual(Array(9).fill(false));
+  expect({ commands, commandMinutes }).toEqual({ commands: false, commandMinutes: 5 });
+});
+test('whoever watched Claude Code with Poco 1.0 still does, and can switch it off', () => {
+  const s = parseSettings({ version: 2, claudeCode: true });
+  expect(s.watch.agents).toMatchObject({ claude: true, codex: false });
+  expect(DEFAULTS.watch.agents.claude).toBe(false);
+  const off = cleanPatch({ watch: { agents: { claude: false } } }, s);
+  expect(off.watch.agents.claude).toBe(false);
+  expect(parseSettings({ ...JSON.parse(JSON.stringify(off)), claudeCode: true }).watch.agents.claude).toBe(false);
+});
+test('changing one thing that Poco watches keeps the others', () => {
+  const s = cleanPatch({ watch: { agents: { codex: true }, commandMinutes: 0 } }, cleanPatch({ watch: { commands: true, commandMinutes: 30, agents: { grok: true } } }, DEFAULTS));
+  expect(s.watch).toMatchObject({ commands: true, commandMinutes: 30, agents: { codex: true, grok: true, claude: false } });
 });
 
 test('good settings come back unchanged', () => {

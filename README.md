@@ -98,11 +98,44 @@ Other apps do not get these keys while Poco uses them. On a Mac hardly any app n
 - **Tail:** short, curly or long. It wags gently, happily or like a helicopter, as fast and as far as you like.
 - **Tricks:** switch each one off, or choose how often Poco has the idea.
 - **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
+- **Watching:** coding agents and long commands, see [below](#poco-keeps-watch).
 - **Everyday:** size, sound (off by default), calm mode, shortcuts, and starting at login.
 
-### Claude Code
+### Poco keeps watch
 
-Switch it on in the settings, and Poco thinks along while [Claude Code](https://claude.com/claude-code) works, dances when it is done, and calls you when it has a question. This adds four small hooks to `~/.claude/settings.json`. Your own hooks stay, a backup is made first, and switching it off takes them out again.
+Under **Watching** in the settings, Poco can keep an eye on your work while you do something else. All of it is off until you switch it on. Poco stays quiet while you focus or breathe, and if you are away, the news waits until you are back.
+
+- **Coding agents:** Poco thinks along while an agent works, dances when it is done, and calls you when it has a question. There is a switch for each one.
+- **Long commands:** Poco tells you when a command in any terminal ends after running for at least 5 minutes, or as long as you choose.
+
+<details>
+<summary><b>Which agents, and what Poco changes there</b></summary>
+
+Each switch adds a few small hooks to that agent. Your own hooks stay. Before Poco changes a file that also holds your settings, a copy is saved next to it. Switching the agent off takes the hooks out again.
+
+| Agent | File |
+| --- | --- |
+| Claude Code | `~/.claude/settings.json` |
+| Codex | `~/.codex/hooks.json`, then type `/hooks` in Codex once to allow them |
+| Grok Build | `~/.grok/hooks/pocoloco.json` |
+| Cursor, now the Grok desktop app | `~/.cursor/hooks.json`, without questions |
+| Gemini CLI | `~/.gemini/settings.json` |
+| GitHub Copilot CLI | `~/.copilot/hooks/pocoloco.json` |
+| OpenCode 1.18.29 or newer | `~/.config/opencode/plugins/pocoloco.js` |
+| Devin CLI | `~/.config/devin/config.json`, on Windows `%APPDATA%\devin\config.json` |
+
+The hooks follow each agent's own guide, but only Claude Code has been tried with the real program so far. If another one stays quiet, please [tell us](https://github.com/darthvader58/pocoloco/issues).
+
+**Warp and other tools:** switch on **Warp and other tools**, and anything that can run a command can talk to Poco. The first part of the file name is the name that Poco says:
+
+```sh
+echo done > ~/.pocoloco/agents/warp.1        # "Warp is done!"
+echo needs-you > ~/.pocoloco/agents/deploy.1 # "Deploy is asking you something."
+```
+
+The words are `working`, `done`, `failed`, `needs-you` and `ended`. For Warp's own agent, the settings have a rule that you can copy.
+
+</details>
 
 ## Everything Poco can do
 
@@ -169,9 +202,9 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 - **Downward dog**: stretch along.
 - **Guard dog**: sits at attention while you focus.
 - **Sign holder**: brings you a message.
-- **Thinking tilt**: Claude Code is working.
-- **Done dance**: Claude Code is done.
-- **Paw on the glass**: Claude Code has a question.
+- **Thinking tilt**: a coding agent is working.
+- **Done dance**: an agent or a long command is done.
+- **Paw on the glass**: an agent has a question or ran into a problem.
 
 </details>
 
@@ -181,7 +214,9 @@ Poco never goes online. There is no account, no tracking, no update check and no
 
 Poco only notices typing and clicks in other apps if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Of a click, Poco only uses the place, right after you clicked Poco. Nothing of this is stored.
 
-With Claude Code switched on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or Claude write is kept. Switch this off before you delete Poco, so that the hooks are removed as well.
+For each coding agent that you switch on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or the agent write is kept. Switch the agents off before you delete Poco, so that the hooks are removed as well.
+
+To notice long commands, Poco looks at the list of running programs every 10 seconds: their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it.
 
 ## Good to know
 
