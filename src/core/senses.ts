@@ -17,10 +17,10 @@ export interface PetPlace {
 
 export type Part = 'halo' | 'head' | 'belly' | 'paws' | 'tail';
 
-/** Which part of a sitting Poco is under a point in the picture. */
-export function partAt(p: Point, a: Anchors): Part | null {
+/** Which part of a sitting Poco is under a point in the picture. `scale` is how many screen pixels each of its pixels fills. */
+export function partAt(p: Point, a: Anchors, scale: number): Part | null {
   const inside = (x: number, y: number, rx: number, ry: number) => ((p.x - x) / rx) ** 2 + ((p.y - y) / ry) ** 2 <= 1;
-  if (inside(a.crown.x + 2.5, a.crown.y - 7.5, 13, 6)) return 'halo';
+  if (inside(a.crown.x + 2.5, a.crown.y - 7.5, 13, Math.max(6, REACH.halo / scale))) return 'halo';
   if (inside(a.head.x, a.head.y, 27, 19)) return 'head';
   if (inside(a.paws.x, a.paws.y, 19, 3.8)) return 'paws';
   if (inside(a.belly.x + 19, a.belly.y - 4, 8, 11)) return 'tail';
@@ -38,7 +38,7 @@ const HOVER_MS = 600;
 const CALL = { ms: 6000, px: 60, rest: 350 };
 const TAP = { ms: 250, px: 4 };
 /** The least room to touch Poco, in screen pixels, so that a small Poco is not hard to pet. */
-const REACH = { head: 22, body: 44, nose: 7 };
+const REACH = { head: 22, body: 44, nose: 7, halo: 5 };
 /** Half of the width of Poco with the cloud, in the picture. */
 const HALF = 34;
 const SHAKE = { turns: 4, within: 1000, px: 40, again: 1500 };
@@ -165,7 +165,7 @@ export class Senses {
 
   private whilePetting(p: Point, now: number, pet: PetPlace, out: Sense[]): void {
     const g = { x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale };
-    const { head } = pet.anchors, belly = partAt(g, pet.anchors) === 'belly', least = REACH.head / pet.scale;
+    const { head } = pet.anchors, belly = partAt(g, pet.anchors, pet.scale) === 'belly', least = REACH.head / pet.scale;
     // Once petting starts Poco may roll over, so the whole of Poco counts.
     const over = this.pat
       ? distance(g, { x: 48, y: 60 }) < Math.max(44, REACH.body / pet.scale)
@@ -200,7 +200,7 @@ export class Senses {
     const gap = this.gap(p, pet);
     if (!(distance(p, this.restAt) <= 3)) { this.restAt = p; this.restSince = now; this.nearDone = false; }
     const rested = now - this.restSince;
-    this.part = partAt({ x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale }, pet.anchors);
+    this.part = partAt({ x: (p.x - pet.origin.x) / pet.scale, y: (p.y - pet.origin.y) / pet.scale }, pet.anchors, pet.scale);
     // Poco's parts move during a trick. Only a hand that moves finds something new.
     if (this.part !== this.shownPart && !(distance(p, this.shownAt) <= 3)) this.shownPart = null;
     if (this.part && !this.shownPart && !this.pat && pet.still !== false && rested >= HOVER_MS) {

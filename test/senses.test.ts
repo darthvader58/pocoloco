@@ -178,6 +178,20 @@ describe('a small Poco is still easy to touch', () => {
     return s.release(100);
   };
   test('ordinary hand movements count as petting', () => { expect(rub(32)).toEqual(['pat']); });
+  test('the halo is easy to find at every size, also when Poco looks up at the hand', () => {
+    for (const pose of [REST, { ...REST, headY: -1.7, lookY: -0.6 }]) {
+      const a = drawPoco(new PixelBuffer(GRID, GRID), pose, DEFAULT_LOOK, 0);
+      for (const scale of [zoom(1), zoom(2), zoom(3)]) for (const off of [-3, -2, -1, 0, 1, 2, 3]) {
+        const hover = (x: number, y: number): Sense[] => {
+          const s = new Senses(0), p = { x: origin.x + x * scale, y: origin.y + y * scale + off }, out: Sense[] = [];
+          for (let t = 0; t < 1000; t += 50) out.push(...s.cursor(p, t, { origin, scale, anchors: a }));
+          return out;
+        };
+        expect(hover(50, 26), `halo at ${scale}, ${off} px off`).toEqual(['on-halo']);
+        expect(hover(48, 45), `face at ${scale}, ${off} px off`).toEqual(['on-head']);
+      }
+    }
+  });
   test('petting still needs to be on Poco', () => { for (const [width, off] of [[16, 30], [16, -30], [20, 50], [20, 90]] as const) { s = new Senses(0); expect(rub(width, off)).not.toContain('pat'); } });
   test('a tap within 7 px of the nose is a boop', () => { expect(poke(5, 4)).toEqual(['boop']); });
   test('a tap 10 px from the nose is only a click', () => { expect(poke(0, -10)).toEqual(['click']); });

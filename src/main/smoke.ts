@@ -28,9 +28,9 @@ export async function smoke(o: Setup): Promise<number | null> {
   screen.on('display-metrics-changed', (_e, display, what) => {
     if (display) console.error(`[screen] ${what.join(', ')} changed after ${process.uptime().toFixed(1)} s, now ${JSON.stringify(display.workArea)}`);
   });
-  // On some computers the ground keeps moving by a pixel. Poco should not mind, whatever is going on.
+  // On some computers the ground keeps moving by a pixel or two. Poco should not mind, whatever is going on.
   let lower = 0;
-  const restless = PARTS.includes('nap') ? undefined : setInterval(() => { lower = 1 - lower; poco.lookAtScreens(lowerScreens(lower)); }, 700);
+  const restless = PARTS.includes('nap') ? undefined : setInterval(() => { lower = 2 - lower; poco.lookAtScreens(lowerScreens(lower)); }, 700);
   if (PARTS.includes('clips')) await playAll(poco, clips);
   if (PARTS.includes('small')) { await handle(poco, cursor, 1); await playFetch(poco, cursor); }
   if (PARTS.includes('large')) await handle(poco, cursor, 3);
