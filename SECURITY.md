@@ -20,7 +20,7 @@ Only the [newest one](https://github.com/darthvader58/pocoloco/releases/latest).
 
 A way around any of these is a security problem:
 
-- **Poco never goes online.** Every network request is blocked in the app itself.
+- **Poco never goes online.** Every network request is blocked in the app itself. If you switch on Docker or Kubernetes, Poco only asks the ones on this computer, and only reads.
 - **Poco does not keep what you type.** With **React to typing, and share keys with other apps** switched on, Poco counts taps. It only looks at which key it was while the two shortcut keys are held.
 - **Poco only changes files of its own**, with one exception. For each coding agent that you switch on, Poco adds a few hooks to that agent's settings, and takes them out again when you switch it off. A file that also holds your own settings is copied first. The README lists [every file](README.md#poco-keeps-watch).
 - **Poco only watches what you switch on.** Poco sees the names of running programs, but not what was typed after them, and never stops a program.

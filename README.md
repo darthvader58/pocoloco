@@ -98,7 +98,7 @@ Other apps do not get these keys while Poco uses them. On a Mac hardly any app n
 - **Tail:** short, curly or long. It wags gently, happily or like a helicopter, as fast and as far as you like.
 - **Tricks:** switch each one off, or choose how often Poco has the idea.
 - **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
-- **Watching:** coding agents, long commands and busy programs, see [below](#poco-keeps-watch).
+- **Watching:** coding agents, long commands, busy programs and containers, see [below](#poco-keeps-watch).
 - **Everyday:** size, sound (off by default), calm mode, shortcuts, and starting at login.
 
 ### Poco keeps watch
@@ -108,6 +108,10 @@ Under **Watching** in the settings, Poco can keep an eye on your work while you 
 - **Coding agents:** Poco thinks along while an agent works, dances when it is done, and calls you when it has a question. There is a switch for each one.
 - **Long commands:** Poco tells you when a command in any terminal ends after running for at least 5 minutes, or as long as you choose.
 - **Busy programs:** Poco pants when an app or a command has kept half of your processor cores busy for 10 minutes, and says when it has calmed down. You can change both numbers, and leave out programs in Poco's menu. Poco never stops a program.
+- **Docker:** Poco tells you when a container crashes, runs out of memory, or finishes after as long as a long command. What you stop yourself stays quiet.
+- **Kubernetes:** Poco tells you when a job finishes or fails, and when a pod keeps crashing. This needs `kubectl`.
+
+Docker and Kubernetes only count if they run on this computer. A cluster in the cloud is left alone, because Poco never goes online. With warnings about busy programs on, containers count too, and so do pods if the cluster has the Metrics Server.
 
 <details>
 <summary><b>Which agents, and what Poco changes there</b></summary>
@@ -218,6 +222,8 @@ Poco only notices typing and clicks in other apps if you switch on **React to ty
 For each coding agent that you switch on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or the agent write is kept. Switch the agents off before you delete Poco, so that the hooks are removed as well.
 
 To notice long commands and busy programs, Poco looks at the list of running programs every 10 seconds (30 on Windows): their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it except the names of programs that you left out.
+
+With Docker switched on, Poco listens to Docker's own socket on this computer, which is a file and not a network address. With Kubernetes switched on, Poco runs `kubectl` every 30 seconds, but only after checking that your cluster's address is this computer. Poco only asks, and never starts, stops or changes anything there.
 
 ## Good to know
 

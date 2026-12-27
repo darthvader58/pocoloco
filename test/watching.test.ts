@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { Proc } from '../src/core/commands.ts';
+import type { News } from '../src/core/news.ts';
 import { cleanPatch, DEFAULTS, type Settings } from '../src/core/settings.ts';
 import { Watching } from '../src/main/watching.ts';
 
@@ -11,12 +12,14 @@ const shell = p(11, 1, '-zsh', 9999);
 const setup = (change: object = {}) => {
   const home = mkdtempSync(join(tmpdir(), 'poco-watch-')), now = Date.now();
   let settings: Settings = cleanPatch(change, DEFAULTS), asked = 0;
-  const o = { list: [shell] as Proc[] | null };
+  const o = { list: [shell] as Proc[] | null, docker: [] as News[], pods: [] as News[], calls: [] as string[] };
+  const docker = { connected: false, look: (_now: number, x: object) => { o.calls.push(`docker ${JSON.stringify(x)}`); return o.docker.splice(0); }, recent: () => (docker.connected ? ['Container web'] : []), stop() { o.calls.push('docker off'); } };
+  const kubernetes = { note: '', look: (_now: number, x: object | null) => { o.calls.push(`kubernetes ${JSON.stringify(x)}`); return o.pods.splice(0); }, recent: () => [], stop() { o.calls.push('kubernetes off'); } };
   mkdirSync(join(home, '.codex'));
-  const w = new Watching({ home, platform: 'linux', cores: 8, processes: { read: async () => { asked++; return o.list; }, stop() {}, every: 10_000 } });
+  const w = new Watching({ home, platform: 'linux', cores: 8, docker, kubernetes, processes: { read: async () => { asked++; return o.list; }, stop() {}, every: 10_000 } });
   const at = async (seconds: number): Promise<void> => { w.look(now + seconds * 1000, settings); await new Promise(r => setTimeout(r)); };
   return {
-    w, o, home, at, asked: () => asked,
+    w, o, docker, kubernetes, home, at, asked: () => asked,
     set: async (patch: object) => { const before = settings; settings = cleanPatch(patch, settings); return await w.change(before, settings); },
     put: (name: string, word: string, seconds: number) => { const f = join(home, '.pocoloco', 'agents', name); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, word); utimesSync(f, now / 1000 + seconds, now / 1000 + seconds); },
   };
@@ -105,4 +108,38 @@ test('a busy command that ends is told once, with its time', async () => {
   o.list = [shell];
   await at(110);
   expect(w.desk.look()).toEqual({ mood: 'done', text: 'make finished after 3 minutes.' });
+});
+test('Docker and the cluster are only asked if you want that, and what they tell is news', async () => {
+  const { w, o, docker, kubernetes, at, set } = setup();
+  await at(0);
+  expect(o.calls.filter(c => !c.endsWith('off'))).toEqual([]);
+  expect(w.notes).toEqual({ docker: '', kubernetes: '' });
+  await set({ watch: { docker: true, kubernetes: true } });
+  o.calls.length = 0;
+  kubernetes.note = 'The cluster is off.';
+  o.docker.push({ id: 'container.1', mood: 'trouble', text: 'Container api ran out of memory.' });
+  o.pods.push({ id: 'cluster.1', mood: 'done', text: 'Job backup finished.' });
+  await at(1);
+  expect(o.calls).toEqual(['docker {"minutes":5,"load":null}', 'kubernetes null']);
+  expect(w.desk.look()).toEqual({ mood: 'trouble', text: 'Container api ran out of memory. Job backup finished.' });
+  expect(w.notes).toEqual({ docker: 'Docker is not running on this computer. Poco notices when it starts.', kubernetes: 'The cluster is off.' });
+  docker.connected = true;
+  expect(w.notes.docker).toBe('');
+  await set({ watch: { docker: false, kubernetes: false } });
+  o.calls.length = 0;
+  await at(2);
+  expect(o.calls).toEqual(['docker off', 'kubernetes off']);
+  expect(w.notes).toEqual({ docker: '', kubernetes: '' });
+});
+test('with warnings about busy programs on, containers count too, and the virtual machine around them does not', async () => {
+  const { w, o, docker, at } = setup({ watch: { docker: true, load: true, loadPercent: 50, loadMinutes: 1 } }), VM = 'com.apple.Virtualization.VirtualMachine';
+  const busy = async (from: number): Promise<void> => { for (let i = from; i < from + 100; i += 10) { o.list = [shell, { ...p(20, 1, VM, 100 + i), cpu: i * 6 }]; await at(i); } };
+  docker.connected = true;
+  await busy(0);
+  expect(o.calls[0]).toBe('docker {"minutes":5,"load":{"cores":4,"minutes":1,"ignored":[]}}');
+  expect(w.recent(Date.now())).toEqual(['Container web']);
+  expect(w.desk.look()).toBeNull();
+  docker.connected = false;
+  await busy(100);
+  expect(w.desk.look()?.text).toBe('A virtual machine has kept about 6 processor cores busy for 1 minute.');
 });

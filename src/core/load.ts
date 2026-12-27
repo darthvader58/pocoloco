@@ -9,15 +9,22 @@ interface Heat { name: string; command: boolean; since: number; low: number | nu
 /** They start everything else, so what they started does not belong to them. */
 const LAUNCHERS = words(`launchd systemd init kthreadd explorer services wininit winlogon svchost sihost userinit runtimebroker gnome-shell plasmashell kwin_x11 kwin_wayland
   xfce4-session xfce4-panel cinnamon sway hyprland i3 dockerd containerd containerd-shim-runc-v2 tmux screen zellij`);
+/** Docker and similar apps on a Mac or on Windows do all their work in one of these. */
+const MACHINES = /^(com\.apple\.Virtualization\.VirtualMachine|vmmem(WSL)?|qemu-system-.*)$/i;
+export const MACHINE = 'A virtual machine';
 /** Shorter breaks do not count as calm. */
 const CALM = 60_000;
 const AGAIN = 30 * 60_000;
 
 /** Notices when an app or a command keeps many processor cores busy for long, and when it stops doing that. */
 export class LoadAlarm {
+  private readonly kind: string;
   private last: { at: number; procs: Map<number, Proc> } | null = null;
   private readonly heat = new Map<number, Heat>();
   private readonly told = new Map<string, number>();
+
+  /** `kind` keeps the news of different alarms apart. */
+  constructor(kind = 'command') { this.kind = kind; }
 
   /** The programs that Poco warned about in the last half hour. */
   recent(now: number): string[] { return [...this.told].filter(([, at]) => now - at < AGAIN).map(([name]) => name); }
@@ -46,7 +53,7 @@ export class LoadAlarm {
       if (spent > 0) { const owner = top(p); work.set(owner, (work.get(owner) ?? 0) + spent); }
     }
 
-    const news: News[] = [], tell = (pid: number, mood: News['mood'], text: string): void => { news.push({ id: `command.${pid}`, mood, text }); };
+    const news: News[] = [], tell = (pid: number, mood: News['mood'], text: string): void => { news.push({ id: `${this.kind}.${pid}`, mood, text }); };
     for (const [pid, h] of this.heat) {
       const p = by.get(pid), before = last.procs.get(pid);
       if (p && !(before && p.age < before.age - 2)) continue;
@@ -59,7 +66,8 @@ export class LoadAlarm {
       let h = this.heat.get(p.pid);
       if (!h && !busy) continue;
       const shell = by.get(p.parent);
-      h ??= { name: isWrapper(p) ? plain(firstCommand(p, procs)) : plain(p), command: shell !== undefined && isShell(shell), since: now - passed * 1000, low: null, work: 0, warned: false };
+      const name = plain(isWrapper(p) ? firstCommand(p, procs) : p);
+      h ??= { name: MACHINES.test(name) ? MACHINE : name, command: shell !== undefined && isShell(shell), since: now - passed * 1000, low: null, work: 0, warned: false };
       if (ignored.includes(h.name)) { this.heat.delete(p.pid); continue; }
       this.heat.set(p.pid, h);
       h.work += spent;

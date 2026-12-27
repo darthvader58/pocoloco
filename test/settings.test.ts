@@ -19,7 +19,7 @@ test('the defaults match the design', () => {
 test('Poco watches nothing until you choose something', () => {
   const { agents, ...others } = DEFAULTS.watch;
   expect(Object.values(agents)).toEqual(Array(9).fill(false));
-  expect(others).toEqual({ commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [] });
+  expect(others).toEqual({ commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [], docker: false, kubernetes: false });
 });
 test('whoever watched Claude Code with Poco 1.0 still does, and can switch it off', () => {
   const s = parseSettings({ version: 2, claudeCode: true });

@@ -266,6 +266,7 @@ function watching(): HTMLElement[] {
       return make('li', {}, make('span', { className: 'text' }, name), remove);
     }));
   });
+  const note = (of: 'docker' | 'kubernetes'): HTMLElement => { const p = make('p', { className: 'note', role: 'note' }); follow.push(() => { p.textContent = state.notes[of]; p.hidden = !state.notes[of]; }); return p; };
   const agent = (id: AgentId, label: string, help = ''): HTMLElement => toggle(label, s => s.watch.agents[id], on => ({ watch: { agents: { [id]: on } } }), help);
   return [
     section('Coding agents',
@@ -281,6 +282,10 @@ function watching(): HTMLElement[] {
       slider('Only if it uses at least', [5, 90, 5], cores, s => s.watch.loadPercent, loadPercent => ({ watch: { loadPercent } })),
       slider('For at least', [1, 60, 1], minutes, s => s.watch.loadMinutes, loadMinutes => ({ watch: { loadMinutes } })),
       ignoredTitle, ignored),
+    section('Containers',
+      make('p', { className: 'note' }, 'Only on this computer, because Poco never goes online. With warnings about busy programs on, containers and pods count too.'),
+      toggle('Watch Docker', s => s.watch.docker, docker => ({ watch: { docker } }), 'Tells you when a container crashes, runs out of memory, or finishes after as long as a long command. What you stop yourself stays quiet.'), note('docker'),
+      toggle('Watch Kubernetes', s => s.watch.kubernetes, kubernetes => ({ watch: { kubernetes } }), 'Tells you when a job finishes or fails, and when a pod keeps crashing.'), note('kubernetes')),
   ];
 }
 
