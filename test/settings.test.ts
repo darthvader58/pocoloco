@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { DEFAULT_LOOK } from '../src/core/look.ts';
-import { cleanPatch, DEFAULTS, parseSettings } from '../src/core/settings.ts';
+import { FLOOR, GRID } from '../src/core/poco.ts';
+import { cleanPatch, DEFAULTS, parseSettings, zoom } from '../src/core/settings.ts';
 
 test.each([null, 7, 'x', [], {}, undefined])('%j becomes defaults', raw => {
   expect(parseSettings(raw)).toEqual(DEFAULTS);
@@ -8,7 +9,7 @@ test.each([null, 7, 'x', [], {}, undefined])('%j becomes defaults', raw => {
 
 test('the defaults match the design', () => {
   expect(DEFAULTS).toMatchObject({
-    version: 1, scale: 1, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
+    version: 2, scale: 1, volume: 0, calm: false, typing: false, claudeCode: false, startAtLogin: false,
     relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
     stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
   });
@@ -101,4 +102,20 @@ test('Poco is small unless asked otherwise, and only comes in crisp sizes', () =
   expect(DEFAULTS.scale).toBe(1);
   for (const scale of [1, 2, 3]) expect(parseSettings({ scale }).scale).toBe(scale);
   for (const scale of [0, 1.5, 4, -1]) expect(parseSettings({ scale }).scale).toBe(1);
+});
+
+test('the three sizes are 72, 144 and 216 screen pixels', () => {
+  expect(([1, 2, 3] as const).map(size => GRID * zoom(size))).toEqual([72, 144, 216]);
+});
+
+test('Poco keeps standing in the same place after the update that made Poco smaller', () => {
+  const feet = (home: { x: number; y: number }, size: number) => [home.x + size / 2, home.y + ((FLOOR + 1) / GRID) * size];
+  for (const scale of [1, 2, 3] as const) {
+    const old = { x: 1274, y: 729 }, now = parseSettings({ version: 1, scale, home: old });
+    expect(now.version).toBe(2);
+    feet(now.home!, 72 * scale).forEach((v, i) => expect(v).toBeCloseTo(feet(old, 96 * scale)[i]!));
+    expect(parseSettings(now).home).toEqual(now.home);
+    expect(cleanPatch({ home: old }, now).home).toEqual(old);
+  }
+  expect(parseSettings({ version: 1, home: null }).home).toBe(null);
 });

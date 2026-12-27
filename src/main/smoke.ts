@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import type { Clip } from '../core/clip.ts';
 import { DEFAULT_LOOK } from '../core/look.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
+import { BALL } from '../core/effects.ts';
 import { GRID } from '../core/poco.ts';
 import { drawClip } from '../core/scene.ts';
 import { Reminders } from '../core/reminders.ts';
-import { DEFAULTS } from '../core/settings.ts';
+import { DEFAULTS, zoom } from '../core/settings.ts';
 import { accelerator, SHORTCUTS } from '../core/shortcuts.ts';
 import type { Companion } from './companion.ts';
 import type { SettingsWindow } from './settingsWindow.ts';
@@ -73,14 +74,14 @@ const glideTo = async (poco: Companion, cursor: Point, to: Point, ms: number): P
  * On a slow computer the first time takes a while. Returns what is wrong, or nothing.
  */
 const unpainted = async (poco: Companion, cursor: Point, window: Companion['pet']['window']): Promise<string> => {
-  const { x, y, width, height } = window.getBounds(), { scale } = poco.settings(), at = `${Math.round(cursor.x - x)}, ${Math.round(cursor.y - y)}`;
+  const { x, y, width, height } = window.getBounds(), size = (window === poco.pet.window ? GRID : BALL.grid) * zoom(poco.settings().scale), at = `${Math.round(cursor.x - x)}, ${Math.round(cursor.y - y)}`;
   let seen = 'nothing', asking = false;
   const good = await settle(poco, 15_000, () => {
     if (!asking) {
       asking = true;
       void (window.webContents.executeJavaScript(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
         const poco = document.querySelector('#poco'), r = poco.getBoundingClientRect(), under = document.elementFromPoint(${at}) === poco;
-        done(under && r.x === 0 && r.y === 0 && r.width === poco.width * ${scale} ? '' : JSON.stringify({ under, x: r.x, y: r.y, size: r.width, page: [innerWidth, innerHeight] }));
+        done(under && r.x === 0 && r.y === 0 && r.width === ${size} ? '' : JSON.stringify({ under, x: r.x, y: r.y, size: r.width, page: [innerWidth, innerHeight] }));
       })))`) as Promise<string>).then(answer => { seen = answer; asking = false; }, () => { asking = false; });
     }
     return seen === '';
@@ -108,7 +109,7 @@ const fling = async (poco: Companion, cursor: Point, speed: Point, ms: number, o
   expectThat(!on.down(), 'Poco should feel that the hand opens');
 };
 const middleOf = (poco: Companion): Point => {
-  const size = GRID * poco.settings().scale;
+  const size = GRID * zoom(poco.settings().scale);
   return { x: poco.motion.home.x + size / 2, y: poco.motion.home.y + size * 0.75 };
 };
 
@@ -121,7 +122,7 @@ async function playAll(poco: Companion, clips: Map<string, Clip>): Promise<void>
     for (let i = 0; i < 5; i++) {
       picture.clear();
       drawClip(picture, clip, (clip.seconds * i) / 5, DEFAULT_LOOK, i);
-      poco.pet.show({ pixels: picture.data, sound: null });
+      poco.pet.show({ pixels: picture.data, line: null, sound: null });
     }
     poco.brain.preview(clip.id, Date.now());
     await settle(poco, 60);
@@ -132,7 +133,7 @@ async function playAll(poco: Companion, clips: Map<string, Clip>): Promise<void>
 /** Picks Poco up with a pretend cursor and real clicks, carries it, throws it, taps its nose and gives it a high five. */
 async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<void> {
   poco.change({ scale });
-  const size = GRID * scale;
+  const size = GRID * zoom(scale);
   await settle(poco, 100);
   const first = { ...poco.motion.home };
   // Head for the side of the screen with more room.
@@ -227,7 +228,7 @@ async function playFetch(poco: Companion, cursor: Point): Promise<void> {
   expectThat(await settle(poco, 9000, () => poco.brain.current === 'fetch'), 'Poco should go after the ball');
   const ball = poco.toy.at!;
   await settle(poco, 2400);
-  const away = Math.abs(poco.motion.step(0).x + GRID / 2 - ball.x);
+  const away = Math.abs(poco.motion.place.x + (GRID * zoom(poco.settings().scale)) / 2 - ball.x);
   expectThat(away < 60, `Poco should reach the ball, but was ${Math.round(away)} px away`);
   expectThat(await settle(poco, 5000, () => poco.brain.current !== 'fetch'), 'fetch should end');
   await settle(poco, 200);
@@ -257,7 +258,7 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   await glideTo(poco, cursor, spot, 300);
   expectThat(await settle(poco, 1500, () => poco.brain.current === 'run'), 'Poco should run to where you point');
   expectThat(await settle(poco, 4000, () => poco.motion.visiting === 'stay'), 'Poco should arrive');
-  const at = poco.motion.step(0), gap = Math.abs(at.x + GRID / 2 - spot.x);
+  const at = poco.motion.step(0), gap = Math.abs(at.x + (GRID * zoom(poco.settings().scale)) / 2 - spot.x);
   expectThat(gap < 90, `Poco should stop beside the cursor, but was ${Math.round(gap)} px away`);
   Object.assign(cursor, away);
   const arrived = Date.now();
@@ -399,7 +400,7 @@ function clockwork(poco: Companion): (seconds: number, until?: () => boolean, st
 /** Flings, balls, visits and strokes that get in each other's way. */
 async function touch({ poco, cursor }: Setup): Promise<void> {
   const pass = clockwork(poco), { workArea: a } = screen.getPrimaryDisplay(), away = { x: a.x + 5, y: a.y + 5 };
-  const plays = (id: string) => (): boolean => poco.brain.current === id, scale = () => poco.settings().scale;
+  const plays = (id: string) => (): boolean => poco.brain.current === id, scale = () => zoom(poco.settings().scale);
   const place = (): Point => { const at = poco.motion.step(0); return { x: at.x + (GRID * scale()) / 2, y: at.y + GRID * scale() * 0.6 }; };
   const rest = async (): Promise<void> => {
     Object.assign(cursor, away);

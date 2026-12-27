@@ -9,6 +9,9 @@ export function inkLook(look: Look): Look {
   return { ...look, body: PAPER, belly: PAPER, ears: INK, collar: INK };
 }
 
+/** Whether the lines of a two-colored Poco are dark or light. With all colors there is no such thing. */
+export const lineOf = (ink: Look['ink']): 'dark' | 'light' | null => (ink === 'off' ? null : ink === 'on' ? 'dark' : 'light');
+
 /** Turns every pixel into ink or paper, whichever is closer. */
 export function toInk(buf: PixelBuffer, inverted: boolean): void {
   const d = buf.data;

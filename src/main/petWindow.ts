@@ -4,9 +4,10 @@ import type { SoundId } from '../core/clip.ts';
 import type { Point } from '../core/pixels.ts';
 import { reviveAfterCrash } from './revive.ts';
 
-export type Scale = 1 | 2 | 3;
 export interface Frame {
   pixels: Uint8ClampedArray;
+  /** Which of two colors the lines have, or null for a picture in many colors. */
+  line: 'dark' | 'light' | null;
   sound: { id: SoundId; volume: number } | null;
 }
 type PointerKind = 'press' | 'release' | 'menu';
@@ -19,14 +20,14 @@ export class PetWindow {
   readonly ready: Promise<void>;
   shown = 0;
   private readonly grid: number;
-  private scale: Scale;
+  private scale: number;
   private clickable = false;
   private last = '';
   private at: Point = { x: 0, y: 0 };
   private handlers = new Map<PointerKind, () => void>();
 
-  /** `grid` is the size of the picture in its own pixels. */
-  constructor(o: { grid: number; scale: Scale; overFullscreen: boolean }) {
+  /** `grid` is the size of the picture in its own pixels, and `scale` how many screen pixels each of them fills. */
+  constructor(o: { grid: number; scale: number; overFullscreen: boolean }) {
     this.grid = o.grid;
     this.scale = o.scale;
     const mac = process.platform === 'darwin';
@@ -101,7 +102,7 @@ export class PetWindow {
     this.window.setIgnoreMouseEvents(!on);
   }
 
-  setScale(scale: Scale): void {
+  setScale(scale: number): void {
     if (scale === this.scale) return;
     this.scale = scale;
     this.last = '';

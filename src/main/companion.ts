@@ -3,12 +3,13 @@ import { Brain, RUN, type Level } from '../core/brain.ts';
 import { GROUPS, type Clip, type Group } from '../core/clip.ts';
 import { Motion } from '../core/motion.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
+import { lineOf } from '../core/ink.ts';
 import { drawPoco, GRID, type Anchors } from '../core/poco.ts';
 import { REST } from '../core/pose.ts';
 import { Reminders, type Due, type Kind } from '../core/reminders.ts';
 import { drawScene } from '../core/scene.ts';
 import { Senses, type Sense } from '../core/senses.ts';
-import type { Settings } from '../core/settings.ts';
+import { zoom, type Settings } from '../core/settings.ts';
 import { accelerator, SHORTCUTS, type Shortcut } from '../core/shortcuts.ts';
 import { pace, Stage, type Busy } from '../core/stage.ts';
 import { Wander } from '../core/wander.ts';
@@ -131,10 +132,10 @@ export class Companion {
     this.report = o.report;
     this.claude = o.claude;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
-    this.pet = new PetWindow({ grid: GRID, scale: s.scale, overFullscreen: s.overFullscreen });
+    this.pet = new PetWindow({ grid: GRID, scale: zoom(s.scale), overFullscreen: s.overFullscreen });
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
     this.brain = new Brain({ clips: o.clips, settings, random: Math.random });
-    this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * s.scale });
+    this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * zoom(s.scale) });
     this.reminders = new Reminders({ settings, now, since: s.lastSeen });
     this.wander = new Wander({ settings, random: Math.random, now });
     this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(), motion: this.motion, brain: this.brain });
@@ -197,8 +198,8 @@ export class Companion {
     if (after.scale !== before.scale) {
       this.setPeek(false);
       this.toy.putAway();
-      this.pet.setScale(after.scale);
-      this.motion.resize(GRID * after.scale);
+      this.pet.setScale(zoom(after.scale));
+      this.motion.resize(GRID * zoom(after.scale));
     }
     if (after.startAtLogin !== before.startAtLogin) this.login(after.startAtLogin);
     // Turning this on is the only thing that makes the system ask for permission.
@@ -493,7 +494,7 @@ export class Companion {
   tick(): Busy {
     const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    const s = this.settings(), cursor = this.readCursor(), size = GRID * s.scale;
+    const s = this.settings(), cursor = this.readCursor(), scale = zoom(s.scale), size = GRID * scale;
     if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) this.cursor = { ...cursor, movedAt: now };
     if (now - this.idleAt >= 1000) { this.idleAt = now; this.everySecond(now); }
     if (this.speech && now >= this.speech.until) {
@@ -504,7 +505,7 @@ export class Companion {
 
     let origin = this.motion.step(0);
     const still = !this.brain.current && this.motion.heading === 0;
-    this.sense(this.senses.cursor(cursor, now, { origin, scale: s.scale, anchors: this.anchors, still }));
+    this.sense(this.senses.cursor(cursor, now, { origin, scale, anchors: this.anchors, still }));
     if (this.motion.held) this.motion.drag(cursor);
 
     this.followTrip(now);
@@ -526,7 +527,7 @@ export class Companion {
     }
     this.toy.tick(now, dt, cursor);
 
-    const head = inPicture(cursor, origin, s.scale);
+    const head = inPicture(cursor, origin, scale);
     const sliding = this.motion.sliding && this.motion.heading !== 0 && !playing.clip?.roam;
     const { pose, cues, seconds } = this.stage.frame({
       now, playing: sliding ? { ...playing, clip: RUN, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
@@ -543,7 +544,7 @@ export class Companion {
       ? { id: playing.clip.sound.id, volume: s.volume } : null;
     if (sound) this.playingKey = key;
     this.pet.moveTo(origin);
-    this.pet.show({ pixels: this.picture.data, sound: sound && s.volume > 0 ? sound : null });
+    this.pet.show({ pixels: this.picture.data, line: lineOf(s.look.ink), sound: sound && s.volume > 0 ? sound : null });
     this.pet.setClickable(this.pressed || this.picture.alphaAt(head.x, head.y) > 0);
     this.bubble.say(this.words(now), this.speech !== null || this.relaxing === 'now', { ...origin, size }, screen.getDisplayNearestPoint({ x: Math.round(origin.x + size / 2), y: Math.round(origin.y + size / 2) }).workArea);
 
@@ -557,7 +558,7 @@ export class Companion {
 
   /** Where a point of the picture is on the screen. */
   onScreen(p: Point): Point {
-    const at = this.motion.step(0), { scale } = this.settings();
+    const at = this.motion.step(0), scale = zoom(this.settings().scale);
     return { x: at.x + (p.x + 0.5) * scale, y: at.y + (p.y + 0.5) * scale };
   }
 

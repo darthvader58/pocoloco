@@ -164,8 +164,8 @@ test('ignored: 20 minutes without a touch, while someone is there', () => {
 });
 
 describe('a small Poco is still easy to touch', () => {
-  const small = { origin, scale: 1, anchors };
-  const at = (p: Point, dx = 0, dy = 0): Point => ({ x: origin.x + p.x + dx, y: origin.y + p.y + dy });
+  const small = { origin, scale: 0.75, anchors };
+  const at = (p: Point, dx = 0, dy = 0): Point => ({ x: origin.x + p.x * 0.75 + dx, y: origin.y + p.y * 0.75 + dy });
   const rub = (width: number, off = 0): Sense[] => {
     const out: Sense[] = [];
     for (let t = 0; t < 2500; t += 1000 / 60) out.push(...s.cursor(at(anchors.head, off + Math.sin((t / 1000) * Math.PI * 4) * width), t, small));
@@ -275,14 +275,14 @@ describe('ordinary hands', () => {
     }
     return out;
   };
-  test.each([1, 2, 3])('petting works from ear to ear, up and down, and slowly (size %i)', scale => {
+  test.each([0.75, 1.5, 2.25])('petting works from ear to ear, up and down, and slowly (size %d)', scale => {
     for (const [a, b, rate] of [[[22, 45], [74, 45], 1.5], [[14, 40], [82, 40], 1.5], [[48, 30], [48, 58], 1.5], [[36, 40], [60, 40], 0.5]] as const) {
       s = new Senses(0);
       const got = rub(scale, [...a], [...b], rate);
       expect(got.filter(x => x === 'pat' || x === 'pat-end'), `${a} to ${b}`).toEqual(['pat']);
     }
   });
-  test.each([1, 2, 3])('stroking the belly rubs the belly at once (size %i)', scale => {
+  test.each([0.75, 1.5, 2.25])('stroking the belly rubs the belly at once (size %d)', scale => {
     expect(rub(scale, [40, 73], [56, 73], 2, 5000).filter(x => x !== 'near')).toEqual(['belly']);
   });
   test('petting ends soon after the hand leaves', () => {

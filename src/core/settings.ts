@@ -1,13 +1,14 @@
 import { DEFAULT_LOOK, type Look, type TailSettings } from './look.ts';
 import type { Point } from './pixels.ts';
+import { FLOOR, GRID } from './poco.ts';
 
 export type Often = 'rare' | 'normal' | 'often';
 export interface Message { id: string; text: string; at: string; daily: boolean }
 export interface Settings {
-  version: 1;
+  version: 2;
   look: Look;
   name: string;
-  /** How many screen pixels each of Poco's pixels fills. Whole numbers stay crisp. */
+  /** Small, medium or large. `zoom` tells how big that is. */
   scale: 1 | 2 | 3;
   volume: number;
   calm: boolean;
@@ -34,8 +35,11 @@ export interface Settings {
   lastSeen: number | null;
 }
 
+/** How many screen pixels each of Poco's pixels fills. */
+export const zoom = (scale: Settings['scale']): number => scale * 0.75;
+
 export const DEFAULTS: Settings = {
-  version: 1,
+  version: 2,
   look: DEFAULT_LOOK,
   name: '',
   scale: 1,
@@ -128,7 +132,7 @@ function repairHome(raw: unknown, or: Point | null): Point | null {
 function repair(raw: unknown, or: Settings): Settings {
   const s = loose(raw), relax = loose(s['relax']), focus = loose(s['focus']);
   return {
-    version: 1,
+    version: 2,
     look: repairLook(s['look'], or.look),
     name: text(s['name'], 40, or.name),
     scale: pick(s['scale'], [1, 2, 3] as const, or.scale),
@@ -163,7 +167,13 @@ function repair(raw: unknown, or: Settings): Settings {
 
 /** Reads saved settings. Never throws: anything missing or broken becomes its default. */
 export function parseSettings(raw: unknown, defaults = DEFAULTS): Settings {
-  return repair(raw, defaults);
+  const s = repair(raw, defaults);
+  // Poco was a third bigger in version 1. The picture shrinks towards the feet, so that Poco keeps standing in the same place.
+  if (loose(raw)['version'] === 1 && s.home) {
+    const less = GRID * (s.scale - zoom(s.scale));
+    s.home = { x: s.home.x + less / 2, y: s.home.y + less * ((FLOOR + 1) / GRID) };
+  }
+  return s;
 }
 
 /** Applies a change from the settings window. Anything that makes no sense keeps its current value. */

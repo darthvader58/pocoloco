@@ -1,3 +1,5 @@
+import { resize } from '../core/resize.ts';
+import type { Frame } from '../main/petWindow.ts';
 import type { PetBridge } from '../preload/pet.ts';
 import { playSound } from './sounds.ts';
 
@@ -6,15 +8,31 @@ declare global { interface Window { pet: PetBridge } }
 const canvas = document.querySelector<HTMLCanvasElement>('#poco')!;
 const context = canvas.getContext('2d')!;
 
-window.pet.onSize((grid, scale) => {
-  canvas.width = canvas.height = grid;
-  canvas.style.width = canvas.style.height = `${canvas.width * scale}px`;
+let grid = 0, scale = 1, last: Frame | null = null;
+
+/** Draws the picture with exactly the pixels that this screen has, so that the system never has to stretch it. */
+function draw(): void {
+  if (!last || last.pixels.length !== grid * grid * 4) return;
+  const size = Math.round(grid * scale * devicePixelRatio);
+  if (canvas.width !== size) canvas.width = canvas.height = size;
+  context.putImageData(new ImageData(resize(last.pixels, grid, size, last.line), size, size), 0, 0);
+  window.pet.shown();
+}
+
+/** A window that moves to a sharper screen needs a new picture, also when Poco sits still. */
+function watchSharpness(): void {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { draw(); watchSharpness(); }, { once: true });
+}
+watchSharpness();
+
+window.pet.onSize((newGrid, newScale) => {
+  [grid, scale] = [newGrid, newScale];
+  canvas.style.width = canvas.style.height = `${grid * scale}px`;
 });
 window.pet.onFrame(frame => {
   if (frame.sound) playSound(frame.sound.id, frame.sound.volume);
-  if (frame.pixels.length !== canvas.width * canvas.height * 4) return;
-  context.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), canvas.width, canvas.height), 0, 0);
-  window.pet.shown();
+  last = frame;
+  draw();
 });
 
 canvas.addEventListener('pointerdown', e => {
