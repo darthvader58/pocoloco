@@ -2,8 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { Clip } from '../core/clip.ts';
 import type { Settings } from '../core/settings.ts';
 
-/** `listening` is true while Poco hears keys alongside other apps. */
-export interface State { settings: Settings; listening: boolean }
+/** `listening` is true while Poco hears keys alongside other apps. `claudeProblem` tells why Claude Code could not be connected. */
+export interface State { settings: Settings; listening: boolean; claudeProblem: string }
 type Deep<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: Deep<T[K]> } : T;
 export type Change = Deep<Settings>;
 

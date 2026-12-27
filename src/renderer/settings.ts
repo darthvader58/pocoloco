@@ -245,6 +245,8 @@ function everyday(): HTMLElement[] {
   follow.push(s => { wait.hidden = !MAC || !s.typing || state.listening; });
   const project = make('button', { type: 'button', className: 'button' }, 'Open the project page');
   project.addEventListener('click', () => window.poco.open('project'));
+  const problem = make('p', { className: 'note', role: 'status' });
+  follow.push(() => { problem.textContent = state.claudeProblem; problem.hidden = !state.claudeProblem; });
   return [
     section('You and Poco',
       words('Your name', 40, 'Mina', s => s.name, name => ({ name }), 'Poco uses it in reminders. It stays on this computer.'),
@@ -257,6 +259,9 @@ function everyday(): HTMLElement[] {
       toggle('React to typing, and share keys with other apps', s => s.typing, typing => ({ typing }), 'Poco counts taps, and only looks at which key it was while the shortcut keys are held.'),
       wait,
       make('dl', { className: 'keys' }, ...SHORTCUTS.map(s => make('div', {}, make('dt', {}, s.name), make('dd', {}, keys(s.letter)))))),
+    section('Claude Code',
+      toggle('Watch Claude Code work', s => s.claudeCode, claudeCode => ({ claudeCode }), 'Poco thinks along, cheers when it is done, and calls you when it has a question. This adds four small hooks to ~/.claude/settings.json, and switching it off removes them.'),
+      problem),
     section('This computer',
       toggle('Start when I log in', s => s.startAtLogin, startAtLogin => ({ startAtLogin })),
       toggle('Stay in front of full-screen apps', s => s.overFullscreen, overFullscreen => ({ overFullscreen }))),

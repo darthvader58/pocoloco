@@ -12,7 +12,9 @@ import type { Settings } from '../core/settings.ts';
 import { accelerator, SHORTCUTS, type Shortcut } from '../core/shortcuts.ts';
 import { pace, Stage, type Busy } from '../core/stage.ts';
 import { Wander } from '../core/wander.ts';
+import type { AgentWatch } from './agentWatch.ts';
 import { BubbleWindow } from './bubbleWindow.ts';
+import type { Outcome } from './claudeHook.ts';
 import { Keys } from './keys.ts';
 import { PetWindow } from './petWindow.ts';
 import type { Store } from './store.ts';
@@ -72,6 +74,7 @@ export class Companion {
   private readonly quit: () => void;
   private readonly login: (on: boolean) => void;
   private readonly openSettings: () => void;
+  private readonly claude: { watch: AgentWatch; connect: (on: boolean) => Promise<Outcome> };
   /** Called after every change, so that the settings window can follow. */
   private readonly changed: () => void;
   private readonly readCursor: () => Point;
@@ -103,9 +106,13 @@ export class Companion {
   private relaxing: 'no' | 'soon' | 'now' = 'no';
   private focusPhase: 'work' | 'rest' | null = null;
   private guarding = false;
+  private thinking = false;
+  /** Why Claude Code could not be connected, if that failed. */
+  claudeProblem = '';
+  private connecting: Promise<void> = Promise.resolve();
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; readCursor?: () => Point; readIdle?: () => number }) {
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; claude: Companion['claude']; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.store = o.store;
@@ -114,6 +121,7 @@ export class Companion {
     this.login = o.login;
     this.openSettings = o.openSettings;
     this.changed = o.changed;
+    this.claude = o.claude;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
     this.pet = new PetWindow({ grid: GRID, scale: s.scale, overFullscreen: s.overFullscreen });
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
@@ -176,6 +184,15 @@ export class Companion {
     // Turning this on is the only thing that makes the system ask for permission.
     if (after.typing && !before.typing) this.keys.askPermission();
     void this.keys.update();
+    if (after.claudeCode !== before.claudeCode) this.connecting = this.connecting.then(() => this.connect(after.claudeCode));
+    this.changed();
+  }
+
+  /** Connects to Claude Code or lets go of it. If that fails, the switch goes back and says why. */
+  private async connect(on: boolean): Promise<void> {
+    const result = await this.claude.connect(on);
+    this.claudeProblem = result.ok ? '' : result.reason;
+    if (!result.ok) this.store.patch({ claudeCode: !on });
     this.changed();
   }
 
@@ -226,7 +243,7 @@ export class Companion {
       else { this.heartsAt = now; this.motion.endVisit(); }
       return true;
     }
-    if (this.speech) { this.speech = null; this.heartsAt = now; return true; }
+    if (this.speech) { this.brain.stop('paw-on-glass'); this.speech = null; this.heartsAt = now; return true; }
     return false;
   }
 
@@ -384,6 +401,23 @@ export class Companion {
     return phase === 'work';
   }
 
+  /** Thinks along with Claude Code, cheers when it is done, and calls you when it asks something. */
+  private watchClaude(now: number): void {
+    const { watch } = this.claude, { agents } = watch, on = this.settings().claudeCode, free = !this.reminder && this.relaxing === 'no';
+    if (on) watch.read(now);
+    const done = agents.takeDone(), asked = agents.takeAsk(), state = on ? agents.current(now) : null;
+    if (state !== 'needs-you' && this.brain.level === 3) this.brain.stop('paw-on-glass');
+    if (on && asked && state === 'needs-you') {
+      this.brain.play('paw-on-glass', 3, now);
+      if (free) this.say('Claude is asking you something.', 20);
+    } else if (on && done) {
+      this.brain.play('done-dance', 3, now);
+      if (free) this.say('Claude is done!', 6);
+    }
+    if (state && !this.brain.current) this.thinking = this.brain.play('thinking-tilt', 1, now);
+    if (!state && this.thinking) { this.thinking = false; this.brain.stop('thinking-tilt'); }
+  }
+
   words(now = Date.now()): string | null {
     if (this.relaxing === 'now') return `${this.reminders.inhaling(now) ? 'Breathe in…' : 'Breathe out…'}  ${clock(this.reminders.relaxLeft(now))}`;
     if (this.speech) return this.speech.text;
@@ -407,6 +441,7 @@ export class Companion {
     if (typed && !this.brain.current) this.sense([typed]);
 
     const focusing = this.watchFocus(now);
+    this.watchClaude(now);
     const hour = new Date(now).getHours();
     const busy = this.brain.current !== '' || this.motion.away || this.motion.held || this.motion.gliding || this.toy.out || this.peeking
       || this.speech !== null || this.relaxing !== 'no' || focusing || this.senses.over || this.senses.listening(now);

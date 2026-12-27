@@ -1,5 +1,5 @@
 import { app, nativeTheme, screen } from 'electron';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clip } from '../core/clip.ts';
 import { DEFAULT_LOOK } from '../core/look.ts';
@@ -446,6 +446,26 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(poco.menuItems().some(i => i.label === 'Peek from the edge'), 'the menu should know that Poco is home after a screen change');
   await calmDown();
 
+  // Claude Code
+  const agents = join(app.getPath('userData'), '.pocoloco', 'agents');
+  mkdirSync(join(app.getPath('userData'), '.claude'), { recursive: true });
+  poco.change({ claudeCode: true });
+  await settle(poco, 500);
+  await pass(1.2);
+  const claude = async (state: string, until: () => boolean, what: string): Promise<void> => {
+    const file = join(agents, 'abc-1');
+    writeFileSync(file, `${state}\n`);
+    utimesSync(file, Date.now() / 1000, Date.now() / 1000);
+    expectThat(await pass(3, until), `${what}, not ${poco.brain.current || 'nothing'} and "${poco.words()}"`);
+  };
+  await claude('working', plays('thinking-tilt'), 'Poco should think along');
+  await claude('needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you');
+  click();
+  await claude('done', () => plays('done-dance')() && says('Claude is done')(), 'Poco should cheer');
+  await pass(1);
+  poco.change({ claudeCode: false });
+  await calmDown();
+
   // Focus
   poco.change({ focus: { work: 5, rest: 1, rounds: 2 }, note: '   ' });
   expectThat(poco.words() === null, 'an empty note should show nothing');
@@ -475,6 +495,13 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
   window.setIgnoreMouseEvents(true);
   window.showInactive();
   for (let i = 0; i < 100 && await page<number>(`document.querySelectorAll('[role=tabpanel]').length`) < 5; i++) await settle(poco, 30);
+
+  // Without Claude Code the switch goes back and says why.
+  const file = join(app.getPath('userData'), '.claude', 'settings.json');
+  poco.change({ claudeCode: true });
+  expectThat(await settle(poco, 2000, () => !poco.settings().claudeCode), 'connecting should fail without Claude Code');
+  expectThat(await page<string>(`document.querySelector('[role=status]').textContent`) === 'Claude Code was not found on this computer.', 'the window should say why');
+  mkdirSync(join(file, '..'), { recursive: true });
 
   // Sharing keys is left out, because it asks the person at the computer for permission.
   const controls = await page<string[]>(`(() => {
@@ -506,6 +533,8 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
 
   await page(`(() => { const [text, time] = document.querySelectorAll('.add input'); text.value = 'Tea time'; time.value = '16:30'; document.querySelector('.add button').click(); })()`);
   expectThat(await settle(poco, 1000, () => poco.settings().messages.some(m => m.text === 'Tea time' && m.at === '16:30')), 'a new message should be saved');
+  await settle(poco, 300);
+  expectThat(poco.settings().claudeCode && readFileSync(file, 'utf8').includes('.pocoloco/agents'), 'Claude Code should be connected');
   await store.flush();
   expectThat(JSON.stringify(new Store(store.dir).get()) === JSON.stringify(store.get()), 'everything should still be there after a restart');
   await page(`document.querySelector('.messages button').click()`);

@@ -1,6 +1,8 @@
 import { app, Menu, session, Tray } from 'electron';
 import { join } from 'node:path';
 import type { Point } from '../core/pixels.ts';
+import { AgentWatch } from './agentWatch.ts';
+import { installHook, uninstallHook } from './claudeHook.ts';
 import { loadClips } from './clips.ts';
 import { Companion } from './companion.ts';
 import { startAtLogin } from './login.ts';
@@ -38,12 +40,16 @@ async function start(): Promise<void> {
     platform: process.platform, packaged: app.isPackaged && !SMOKE, config: process.env['XDG_CONFIG_HOME'] || join(app.getPath('home'), '.config'),
     program: process.env['APPIMAGE'] ?? process.execPath, system: openAtLogin => app.setLoginItemSettings({ openAtLogin }),
   });
+  // The start-up test has a pretend home folder, so it never touches the real Claude Code settings.
+  const home = app.getPath(SMOKE ? 'userData' : 'home');
+  const claude = { watch: new AgentWatch(join(home, '.pocoloco', 'agents')), connect: (on: boolean) => (on ? installHook(home, process.platform) : uninstallHook(home)) };
   const poco = new Companion({
+    claude,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
     ...(SMOKE ? { readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
   const settings: SettingsWindow = new SettingsWindow({
-    state: () => ({ settings: store.get(), listening: poco.keys.listening }), clips: () => [...clips.values()],
+    state: () => ({ settings: store.get(), listening: poco.keys.listening, claudeProblem: poco.claudeProblem }), clips: () => [...clips.values()],
     change: raw => poco.change(raw), play: id => poco.trick(id), report,
   });
   for (const { webContents } of [poco.pet.window, poco.bubble.window]) {
