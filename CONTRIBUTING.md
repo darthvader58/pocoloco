@@ -100,6 +100,6 @@ You keep the copyright of what you contribute. The [contributor agreement](CLA.m
 
 For the maintainer:
 
-1. Raise the version with `npm version --no-git-tag-version`, and move the entries under "Unreleased" in the [changelog](CHANGELOG.md) to the new version.
-2. Once the checks on `main` have passed, add a tag such as `v1.2.3` and push it. GitHub builds all downloads and keeps them as a draft.
+1. In a pull request, raise the version with `npm version --no-git-tag-version`, and move the entries under "Unreleased" in the [changelog](CHANGELOG.md) to the new version. Nothing gets into `main` without passing the checks, not even from the maintainer.
+2. Merge it. Once the checks on `main` have passed as well, add a tag such as `v1.2.3` and push it. GitHub builds all downloads and keeps them as a draft.
 3. Download the files, try them, write the release notes, and publish the draft.
