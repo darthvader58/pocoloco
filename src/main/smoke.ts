@@ -79,19 +79,25 @@ const unpainted = async (poco: Companion, cursor: Point, window: Companion['pet'
   });
   return good ? '' : `${seen} at ${at} in a window of ${width}x${height}`;
 };
-/** Presses or lets go of the button on Poco, and waits until Poco has felt it. Meanwhile the cursor moves on by `drift` pixels a second. */
-const hand = async (poco: Companion, cursor: Point, type: 'mouseDown' | 'mouseUp', drift = 0, on = { window: poco.pet.window, down: () => poco.pressed }): Promise<void> => {
+/** Presses or lets go of the button on Poco, and waits until Poco has felt it. */
+const hand = async (poco: Companion, cursor: Point, type: 'mouseDown' | 'mouseUp', on = { window: poco.pet.window, down: () => poco.pressed }): Promise<void> => {
   const wrong = type === 'mouseDown' ? await unpainted(poco, cursor, on.window) : '';
   expectThat(!wrong, `the picture should be under the cursor, at its full size, not ${wrong}`);
   click(on.window, cursor, type);
-  let last = Date.now();
-  const felt = await settle(poco, 3000, () => {
-    const now = Date.now();
-    cursor.x += (drift * (now - last)) / 1000;
-    last = now;
-    return on.down() === (type === 'mouseDown');
-  });
+  const felt = await settle(poco, 3000, () => on.down() === (type === 'mouseDown'));
   expectThat(felt, `Poco should feel ${type}`);
+};
+/** Swings what is in the hand for some milliseconds and lets go. The hand keeps its speed, in pixels a second, whatever the computer does. */
+const fling = async (poco: Companion, cursor: Point, speed: Point, ms: number, on = { window: poco.pet.window, down: () => poco.pressed }): Promise<void> => {
+  const from = { ...cursor }, began = Date.now();
+  let open = false;
+  for (let t = 0; on.down() && t < ms + 3000; t = Date.now() - began) {
+    Object.assign(cursor, { x: from.x + (speed.x * t) / 1000, y: from.y + (speed.y * t) / 1000 });
+    poco.tick();
+    if (t >= ms && !open) { open = true; click(on.window, cursor, 'mouseUp'); }
+    await wait(8);
+  }
+  expectThat(!on.down(), 'Poco should feel that the hand opens');
 };
 const middleOf = (poco: Companion): Point => {
   const size = GRID * poco.settings().scale;
@@ -141,10 +147,9 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
 
   await hand(poco, cursor, 'mouseDown');
   await settle(poco, 40);
-  await glideTo(poco, cursor, { x: cursor.x + way * 260, y: cursor.y - 60 }, 130);
-  await hand(poco, cursor, 'mouseUp', way * 1400);
+  await fling(poco, cursor, { x: way * 1800, y: -400 }, 130);
   await settle(poco, 40);
-  expectThat(poco.motion.gliding && poco.brain.current === 'ear-glide', 'a fast release should be a throw');
+  expectThat(poco.motion.gliding && poco.brain.current === 'ear-glide', `a fast release should be a throw, not ${poco.brain.current || 'nothing'}`);
   const landed = await settle(poco, 9000, () => !poco.motion.gliding);
   expectThat(landed && !poco.motion.onCloud, 'a thrown Poco should land on the floor');
 
@@ -186,11 +191,10 @@ async function playFetch(poco: Companion, cursor: Point): Promise<void> {
   await settle(poco, 60);
   const { window } = start.window;
   const ballHand = { window, down: () => poco.toy.held };
-  await hand(poco, cursor, 'mouseDown', 0, ballHand);
+  await hand(poco, cursor, 'mouseDown', ballHand);
   await settle(poco, 40);
   const { workArea } = screen.getPrimaryDisplay(), way = cursor.x > workArea.x + workArea.width / 2 ? -1 : 1;
-  await glideTo(poco, cursor, { x: cursor.x + way * 120, y: cursor.y - 80 }, 150);
-  await hand(poco, cursor, 'mouseUp', way * 1200, ballHand);
+  await fling(poco, cursor, { x: way * 1000, y: -500 }, 150, ballHand);
   Object.assign(cursor, { x: 5, y: 5 });
   expectThat(await settle(poco, 9000, () => poco.brain.current === 'fetch'), 'Poco should go after the ball');
   const ball = poco.toy.at!;
@@ -373,7 +377,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
     await pass(6, () => poco.motion.visiting === null && !poco.motion.away && !poco.motion.gliding && !poco.brain.current);
   };
   /** Drags Poco along the floor, or up into the air, and lets go fast. */
-  const fling = async (up: number): Promise<void> => {
+  const throwAway = async (up: number): Promise<void> => {
     const way = place().x > a.x + a.width / 2 ? -1 : 1;
     Object.assign(cursor, place());
     await pass(0.1);
@@ -386,7 +390,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
 
   // Flights
   poco.change({ scale: 2 });
-  await fling(0);
+  await throwAway(0);
   await pass(0.1);
   expectThat(poco.motion.gliding && plays('ear-glide')(), 'Poco should fly when thrown along the floor');
   await pass(8, () => !poco.motion.gliding);
@@ -394,7 +398,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
   expectThat(!plays('ear-glide')(), 'Poco should fold the ears after a throw along the floor');
   await rest();
   for (const [what, disturb] of [['the size changes', () => poco.change({ scale: 1 })], ['Poco is told to peek', () => poco.setPeek(true)]] as const) {
-    await fling(300);
+    await throwAway(300);
     await pass(0.1);
     expectThat(poco.motion.gliding, 'Poco should fly');
     disturb();

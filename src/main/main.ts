@@ -13,7 +13,7 @@ import { smoke } from './smoke.ts';
 import { Store } from './store.ts';
 import { defaultsFor } from '../core/settings.ts';
 import { pawIcon } from './tray.ts';
-import { needsX11 } from './x11.ts';
+import { needsX11, RESTARTED, X11 } from './x11.ts';
 
 /** The start-up test. `--smoke` runs all of it, `--smoke=clips` and so on run one part. */
 const SMOKE = process.argv.find(a => a === '--smoke' || a.startsWith('--smoke='));
@@ -32,10 +32,9 @@ process.on('unhandledRejection', e => report(e instanceof Error ? e.stack ?? e.m
 app.commandLine.appendSwitch('disable-background-networking');
 // The start-up test uses its own empty folder, so it never touches real settings.
 if (SMOKE) app.setPath('userData', join(app.getPath('temp'), `pocoloco-smoke-${process.pid}`));
-const X11 = '--ozone-platform=x11';
-if (needsX11(process.platform, process.env, app.commandLine.hasSwitch('ozone-platform'))) {
+if (needsX11(process.platform, process.env, process.argv)) {
   // An AppImage has to be started as a whole, because its contents disappear when this copy ends.
-  spawn(process.env['APPIMAGE'] ?? process.execPath, [...process.argv.slice(1), X11], { detached: true, stdio: 'inherit' }).unref();
+  spawn(process.env['APPIMAGE'] ?? process.execPath, [...process.argv.slice(1), X11], { detached: true, stdio: 'inherit', env: { ...process.env, ...RESTARTED } }).unref();
   app.exit(0);
 } else if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();
 else void app.whenReady().then(start);
