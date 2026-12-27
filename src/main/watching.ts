@@ -7,9 +7,6 @@ import { connect, disconnect, refresh } from './agentHooks.ts';
 import { AgentWatch } from './agentWatch.ts';
 import type { ProcessList } from './processes.ts';
 
-/** How often running programs are listed. Nobody waits for the second. */
-const LIST_EVERY = 10_000;
-
 /** Keeps an eye on everything that you asked Poco to watch, and puts what happened on the news desk. */
 export class Watching {
   readonly desk = new NewsDesk();
@@ -36,7 +33,7 @@ export class Watching {
     this.desk.add(agents.takeNews());
     this.desk.drop(n => n.mood === 'question' && !agents.asks(n.id));
     if (!watch.commands) { this.commands = new LongCommands(); this.listedAt = -Infinity; this.o.processes.stop(); return; }
-    if (this.listing || now - this.listedAt < LIST_EVERY) return;
+    if (this.listing || now - this.listedAt < this.o.processes.every) return;
     this.listing = true;
     this.listedAt = now;
     const { commands } = this;

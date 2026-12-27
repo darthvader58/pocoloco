@@ -3,8 +3,8 @@ import { readdir, readFile, readlink } from 'node:fs/promises';
 import { basename } from 'node:path';
 import type { Proc } from '../core/commands.ts';
 
-/** Lists the running programs, by name only. `read` gives null if that did not work this time. */
-export interface ProcessList { read(): Promise<Proc[] | null>; stop(): void }
+/** Lists the running programs, by name only. `read` gives null if that did not work this time. `every` is how many milliseconds should pass between two looks. */
+export interface ProcessList { read(): Promise<Proc[] | null>; stop(): void; readonly every: number }
 
 /** Reads times such as `1-02:03:04` and `12:34.56`. */
 const seconds = (time: string): number => {
@@ -31,6 +31,7 @@ export const fromWindows = (text: string): Proc[] => text.split(/\r?\n/).flatMap
 });
 
 const mac: ProcessList = {
+  every: 10_000,
   // Some countries write a comma instead of a point.
   read: () => new Promise(done => { execFile('/bin/ps', ['-axo', 'pid=,ppid=,pgid=,tty=,etime=,time=,comm='], { env: { LC_ALL: 'C' }, timeout: 10_000, maxBuffer: 16e6 }, (e, out) => done(e ? null : fromPs(out))); }),
   stop() {},
@@ -40,6 +41,7 @@ const mac: ProcessList = {
 const named = async (p: Proc | null): Promise<Proc | null> => (p && /^(node-)?MainThread$/.test(p.name) ? { ...p, name: await readlink(`/proc/${p.pid}/exe`).then(f => basename(f).replace(/ \(deleted\)$/, ''), () => 'node') } : p);
 
 const linux: ProcessList = {
+  every: 10_000,
   async read() {
     try {
       const [names, uptime] = await Promise.all([readdir('/proc'), readFile('/proc/uptime', 'utf8')]);
@@ -79,6 +81,8 @@ function windows(): ProcessList {
     return child;
   };
   return {
+    // Here one look takes about 0.1 seconds of processor time, ten times as much as elsewhere.
+    every: 30_000,
     read: () => new Promise(done => {
       if (answer) { done(null); return; }
       answer = done;

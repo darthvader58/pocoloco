@@ -35,7 +35,7 @@ test('the real list knows this program and its busy child', async () => {
   expect((b.cpu - a.cpu) / took).toBeLessThan(1.3);
 }, 60_000);
 // On a Mac, `ps` does the work in a process of its own. By hand it took 0.01 seconds.
-test.skipIf(process.platform === 'darwin')('looking every 10 seconds costs less than 1% of one processor core', async () => {
+test.skipIf(process.platform === 'darwin')('looking at the list costs less than 1% of one processor core', async () => {
   const helpers = /^(powershell|wmiprvse)/i, looks = 10;
   const spent = async (): Promise<number> => {
     const { user, system } = process.cpuUsage(), own = (user + system) / 1e6;
@@ -46,7 +46,7 @@ test.skipIf(process.platform === 'darwin')('looking every 10 seconds costs less 
   for (let i = 0; i < looks; i++) await list.read();
   const each = (await spent() - before) / looks;
   console.info(`One look at the list of programs took ${each.toFixed(3)} seconds of processor time.`);
-  expect(each).toBeLessThan(0.1);
+  expect(each / (list.every / 1000)).toBeLessThan(0.01);
 }, 60_000);
 test('asking twice at once, and after stopping, does no harm', async () => {
   const other = processList(process.platform);

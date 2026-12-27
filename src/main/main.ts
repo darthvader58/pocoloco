@@ -52,7 +52,7 @@ async function start(): Promise<void> {
   });
   // The start-up test has a pretend home folder, so it never touches the real settings of your agents.
   const home = app.getPath(SMOKE ? 'userData' : 'home');
-  const watching = new Watching({ home, platform: process.platform, processes: SMOKE ? { read: async () => pretendPrograms, stop() {} } : processList(process.platform) });
+  const watching = new Watching({ home, platform: process.platform, processes: SMOKE ? { read: async () => pretendPrograms, stop() {}, every: 10_000 } : processList(process.platform) });
   const poco = new Companion({
     watching, report,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
