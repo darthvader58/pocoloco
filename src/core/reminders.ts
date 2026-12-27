@@ -1,7 +1,8 @@
 import type { Message, Settings } from './settings.ts';
 
 export type Kind = 'relax' | 'stretch' | 'water' | 'message';
-export interface Due { kind: Kind; text: string }
+/** `id` belongs to one of your own messages. */
+export interface Due { kind: Kind; text: string; id?: string }
 
 const MIN = 60_000;
 /** Longer than this between two ticks means that the computer was asleep. */
@@ -47,17 +48,17 @@ export class Reminders {
       t.last = now;
       due.push({ kind, text: this.named(WORDS[kind][t.said++ % WORDS[kind].length]!) });
     }
-    for (const m of this.messages(now)) due.push({ kind: 'message', text: m.text });
+    for (const m of this.messages(now)) due.push({ kind: 'message', id: m.id, text: m.text });
     this.at = now;
     return due;
   }
 
-  /** After sleep, the missed messages arrive as one, and the other reminders start over. */
+  /** After sleep, the missed messages arrive one by one, and the other reminders start over. */
   wake(now: number): Due[] {
-    const missed = this.messages(now).map(m => m.text);
+    const missed = this.messages(now);
     this.at = now;
     this.away(now);
-    return missed.length ? [{ kind: 'message', text: `While you were away: ${missed.join(' · ')}` }] : [];
+    return missed.map(m => ({ kind: 'message', id: m.id, text: `While you were away: ${m.text}` }));
   }
 
   /** Nobody is at the computer, which is a break in itself. */
@@ -78,16 +79,21 @@ export class Reminders {
     });
   }
 
-  /** One-time messages that have been delivered. */
-  spent(): string[] { return [...this.done]; }
-
   private named(text: string): string {
-    const { name } = this.settings();
+    const name = this.settings().name.trim();
     return name ? `${name}, ${text[0]!.toLowerCase()}${text.slice(1)}` : text;
   }
 
-  startRelax(now: number): void { this.relaxFrom = now; }
-  stopRelax(): void { this.relaxFrom = null; }
+  /** Relaxing is a break, so the next offer comes a full while after it. */
+  startRelax(now: number): void {
+    this.relaxFrom = now;
+    this.timers.relax.last = now + this.relaxLeft(now);
+  }
+
+  stopRelax(now: number): void {
+    if (this.relaxFrom !== null) this.timers.relax.last = now;
+    this.relaxFrom = null;
+  }
 
   /** How full Poco's belly is, from 0 to 1, or null when no breathing session is running. */
   breath(now: number): number | null {

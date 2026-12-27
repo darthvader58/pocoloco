@@ -30,20 +30,19 @@ test('the words change from time to time', () => {
 test('nine hours asleep does not pile up reminders', () => {
   const { r } = make({ stretchEvery: 50, waterEvery: 45, messages: [at('02:00', 'A'), at('03:00', 'B')] }, T('23:00'));
   r.tick(T('23:01'));
-  expect(r.wake(T('08:00', 1))).toEqual([{ kind: 'message', text: 'While you were away: A · B' }]);
+  expect(r.wake(T('08:00', 1))).toEqual([{ kind: 'message', id: 'A', text: 'While you were away: A' }, { kind: 'message', id: 'B', text: 'While you were away: B' }]);
   expect(r.tick(T('08:01', 1))).toEqual([]);
 });
 test('a long gap between ticks counts as waking up', () => {
   const { r } = make({ messages: [at('02:00', 'A')] }, T('23:00'));
   r.tick(T('23:01'));
-  expect(r.tick(T('08:00', 1))).toEqual([{ kind: 'message', text: 'While you were away: A' }]);
+  expect(r.tick(T('08:00', 1))).toEqual([{ kind: 'message', id: 'A', text: 'While you were away: A' }]);
 });
 test('a one-time message fires once and a daily one fires every day', () => {
   const { r } = make({ ...OFF, messages: [at('10:00', 'daily'), at('11:00', 'once', false)] }, T('09:00'));
   const said = run(r, T('09:00'), 3 * DAY).map(s => s.due.text);
   expect(said.filter(t => t === 'daily')).toHaveLength(3);
   expect(said.filter(t => t === 'once')).toHaveLength(1);
-  expect(r.spent()).toEqual(['once']);
 });
 test('0 minutes means off', () => { expect(run(make(OFF, T('09:00')).r, T('09:00'), DAY)).toEqual([]); });
 test('shortening an interval applies from now', () => {
@@ -86,4 +85,18 @@ test('breath follows the chosen pace', () => {
   expect(r.breath(10_000)).toBeCloseTo(0);
   expect(r.breath(2 * MIN - 1)).not.toBeNull();
   expect(r.breath(2 * MIN)).toBeNull();
+});
+test('relaxing together starts the break clock again, also when it is cut short', () => {
+  const { r } = make({ ...OFF, relax: { minutes: 10, everyMinutes: 30, breatheIn: 4, breatheOut: 6 } }, T('09:00'));
+  expect(run(r, T('09:00'), 25 * MIN)).toEqual([]);
+  r.startRelax(T('09:25'));
+  expect(run(r, T('09:26'), 38 * MIN)).toEqual([]);
+  expect(run(r, T('10:05'), 10 * MIN)).toHaveLength(1);
+  r.startRelax(T('10:20'));
+  r.stopRelax(T('10:22'));
+  expect(run(r, T('10:22'), 60 * MIN)[0]!.at).toBe(T('10:52'));
+});
+test('a name of only spaces is no name', () => {
+  const { r } = make({ ...OFF, waterEvery: 5, name: '   ' }, T('09:00'));
+  expect(run(r, T('09:00'), 6 * MIN)[0]!.due.text).toMatch(/^[A-Z]/);
 });

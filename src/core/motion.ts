@@ -166,6 +166,11 @@ export class Motion {
     if (this.mode.kind === 'visit' && this.mode.phase === 'stay') { this.mode.t = 0; this.mode.stay = seconds; }
   }
 
+  /** Makes sure that Poco stays at least this long. */
+  atLeast(seconds: number): void {
+    if (this.mode.kind === 'visit' && this.mode.stay - this.mode.t < seconds) this.linger(seconds);
+  }
+
   endVisit(): void {
     if (this.mode.kind === 'visit' && this.mode.phase !== 'back') this.travel('back', this.home, 0);
   }

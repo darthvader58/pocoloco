@@ -235,6 +235,9 @@ export class Senses {
     return [];
   }
 
+  /** What your typing asks for right now, for when something else came in between. */
+  get typed(): Sense | null { return this.typing === 'no' ? null : this.typing === 'hot' ? 'overheat' : 'type'; }
+
   wheel(now: number): Sense[] {
     const started = this.wheelAt === null;
     this.wheelAt = now;

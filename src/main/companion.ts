@@ -92,11 +92,17 @@ export class Companion {
   private heartsAt = -Infinity;
   private timer: NodeJS.Timeout | undefined;
   /** Where Poco is on a visit, what for, and how important it is. */
-  private trip: { phase: Motion['visiting']; level: Level; arrive: () => void } = { phase: null, level: 1, arrive: () => {} };
+  private trip: { phase: Motion['visiting']; level: Level; arrive: (() => void) | null } = { phase: null, level: 1, arrive: null };
+  /** A trick that you asked for on the way, which has to wait until Poco gets there. */
+  private wish = '';
   private speech: { text: string; until: number } | null = null;
   private reminder: Due | null = null;
   private waiting: Due[] = [];
-  private relaxing = false;
+  /** Your own messages that came while nobody was there. */
+  private unseen: Due[] = [];
+  private relaxing: 'no' | 'soon' | 'now' = 'no';
+  private focusPhase: 'work' | 'rest' | null = null;
+  private guarding = false;
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person. */
   constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; readCursor?: () => Point; readIdle?: () => number }) {
@@ -128,7 +134,7 @@ export class Companion {
     this.pet.on('release', () => this.letGo());
     this.pet.on('menu', () => this.menu().popup());
     for (const change of ['display-added', 'display-removed', 'display-metrics-changed'] as const) {
-      screen.on(change as 'display-added', () => { this.motion.setAreas(screens()); this.toy.putAway(); });
+      screen.on(change as 'display-added', () => { this.setPeek(false); this.motion.setAreas(screens()); this.toy.putAway(); });
     }
   }
 
@@ -188,9 +194,10 @@ export class Companion {
   sense(what: Sense[]): void {
     const now = Date.now();
     for (const s of what) {
-      for (const id of ENDS[s] ?? []) this.brain.stop(id);
+      // Tricks that you asked for play to their end.
+      if (this.brain.level > 1) for (const id of ENDS[s] ?? []) this.brain.stop(id);
       if (ENDS[s]) this.brain.tick(now, this.surroundings());
-      if (s === 'grab') { this.setPeek(false); this.motion.grab(this.senses.grip ?? this.readCursor()); }
+      if (s === 'grab') { this.wish = ''; this.setPeek(false); this.motion.grab(this.senses.grip ?? this.readCursor()); }
       if (s === 'shake') this.dizzyNext = true;
       if (s === 'drop' && this.dizzyNext) { this.dizzyNext = false; this.brain.play('dizzy', 4, now); }
       if (s === 'come') { this.come(); continue; }
@@ -210,7 +217,8 @@ export class Companion {
     const now = Date.now();
     if (this.peeking) { this.setPeek(false); return true; }
     if (this.brain.current === 'high-five') { this.brain.stop('high-five'); this.heartsAt = now; return true; }
-    if (this.relaxing) { this.endRelax(false); return true; }
+    if (this.relaxing === 'soon') return true;
+    if (this.relaxing === 'now') { this.endRelax(false); return true; }
     if (this.reminder) {
       const { kind } = this.reminder;
       this.endReminder();
@@ -227,8 +235,8 @@ export class Companion {
     if (shortcut.trick) this.trick(shortcut.trick);
     else if (shortcut.action === 'come') this.come();
     else if (shortcut.action === 'ball') this.toy.throw();
-    else if (shortcut.action === 'relax') { if (this.relaxing) this.endRelax(false); else this.relax(); }
-    else {
+    else if (shortcut.action === 'relax') { if (this.relaxing === 'no') this.relax(); else this.endRelax(false); }
+    else if (!this.reminder && this.relaxing === 'no') {
       this.say(this.wander.line(new Date().getHours()), 7);
       this.brain.play('head-tilt', 2, Date.now());
     }
@@ -239,7 +247,14 @@ export class Companion {
     this.setPeek(false);
     const lucky = id === 'dig' && Math.random() < 1 / 3 && this.settings().animations['treasure']?.on !== false;
     if (id === 'fetch') this.toy.throw();
-    else this.brain.preview(lucky ? 'treasure' : id, Date.now());
+    else this.show(lucky ? 'treasure' : id);
+  }
+
+  private show(id: string): void {
+    const { visiting } = this.motion;
+    if (visiting === 'go' || visiting === 'back') { this.wish = id; return; }
+    this.brain.preview(id, Date.now());
+    this.motion.atLeast((this.clips.get(id)?.seconds ?? 0) + 1);
   }
 
   // Going places
@@ -254,18 +269,37 @@ export class Companion {
   /** Comes to where the cursor is, for 5 to 10 seconds. */
   private come(): void {
     this.senses.stopListening();
+    if (this.relaxing !== 'no') this.endRelax(false);
+    if (this.reminder) { this.bring(this.reminder); return; }
     this.go(this.readCursor(), 5 + Math.random() * 5, 4, () => this.brain.play(oneOf(GREETINGS), 2, Date.now()));
   }
 
   /** Keeps the running animation in step with the trip. */
   private followTrip(now: number): void {
-    const phase = this.motion.visiting;
-    if (phase === this.trip.phase) return;
-    this.trip.phase = phase;
-    if (phase === 'go' || phase === 'back') { this.brain.perform(RUN, this.trip.level, now); return; }
-    this.brain.stop('run');
-    this.brain.tick(now, this.surroundings());
-    if (phase === 'stay') this.trip.arrive();
+    const phase = this.motion.visiting, { trip } = this;
+    if (phase !== trip.phase) {
+      trip.phase = phase;
+      if (phase === 'go' || phase === 'back') { this.brain.perform(RUN, trip.level, now); return; }
+      this.end('run');
+      if (phase === 'stay') this.arrive();
+      const { wish } = this;
+      this.wish = '';
+      if (wish) this.show(wish);
+    }
+    // Something came in between, such as a hand. What matters still happens, right where Poco is.
+    if (phase === null && trip.arrive && !this.motion.held && !this.motion.gliding) { if (trip.level === 5) this.arrive(); else trip.arrive = null; }
+  }
+
+  private arrive(): void {
+    const { arrive } = this.trip;
+    this.trip.arrive = null;
+    arrive?.();
+  }
+
+  /** Ends an animation at once, so that a less important one can follow. */
+  private end(id: string): void {
+    this.brain.stop(id);
+    this.brain.tick(Date.now(), this.surroundings());
   }
 
   /** Goes for a little walk and says something on arrival. */
@@ -281,25 +315,40 @@ export class Companion {
 
   /** Comes over to tell you something, and waits a minute for a click. */
   remind(due: Due): void {
-    const now = Date.now(), clip = REMINDER_CLIPS[due.kind];
     this.reminder = due;
     this.say(due.text, PATIENCE);
-    if (this.settings().calm || this.motion.held || this.motion.gliding) { this.brain.play(clip, 5, now); return; }
-    this.go(this.readCursor(), PATIENCE, 5, () => this.brain.play(clip, 5, Date.now()));
+    this.bring(due);
   }
 
-  private endReminder(): void {
-    if (this.reminder) this.brain.stop(REMINDER_CLIPS[this.reminder.kind]);
+  private bring(due: Due): void {
+    const tell = (): void => { if (this.reminder === due) this.brain.play(REMINDER_CLIPS[due.kind], 5, Date.now()); };
+    if (this.settings().calm) tell();
+    else this.go(this.readCursor(), PATIENCE, 5, tell);
+  }
+
+  /** `seen` is false when nobody was there. Your own messages then come back later. */
+  private endReminder(seen = true): void {
+    const due = this.reminder;
     this.reminder = null;
     this.speech = null;
+    if (!due) return;
+    this.end(REMINDER_CLIPS[due.kind]);
+    if (due.id && !seen) this.unseen.push(due);
+    else if (due.id) {
+      const { messages } = this.store.get(), left = messages.filter(m => m.daily || m.id !== due.id);
+      if (left.length < messages.length) this.change({ messages: left });
+    }
   }
 
   /** Breathes with you for the chosen time. */
   relax(): void {
+    if (this.reminder) this.endReminder();
+    this.speech = null;
+    this.relaxing = 'soon';
     const begin = (): void => {
+      if (this.relaxing !== 'soon') return;
       const now = Date.now();
-      this.relaxing = true;
-      this.speech = null;
+      this.relaxing = 'now';
       this.reminders.startRelax(now);
       this.motion.linger(this.reminders.relaxLeft(now) / 1000 + 5);
       this.brain.play('breathe', 5, now);
@@ -309,18 +358,38 @@ export class Companion {
   }
 
   private endRelax(finished: boolean): void {
-    this.relaxing = false;
-    this.reminders.stopRelax();
-    this.brain.stop('breathe');
-    if (finished) { this.say('That was lovely. Ready when you are.', 6); this.heartsAt = Date.now(); this.motion.linger(6); } else this.motion.endVisit();
+    const now = Date.now();
+    this.relaxing = 'no';
+    this.reminders.stopRelax(now);
+    this.end('breathe');
+    if (finished) { this.say('That was lovely. Ready when you are.', 6); this.heartsAt = now; this.motion.linger(6); } else this.motion.endVisit();
+  }
+
+  private toggleFocus(): void {
+    const now = Date.now();
+    this.focusPhase = null;
+    if (this.reminders.focus(now)) this.reminders.stopFocus(); else this.reminders.startFocus(now);
+  }
+
+  /** Stands guard while you focus, and tells you when a round or a break is over. Returns whether you are focusing. */
+  private watchFocus(now: number): boolean {
+    const phase = this.reminders.focus(now)?.phase ?? null, before = this.focusPhase;
+    this.focusPhase = phase;
+    if (before && phase !== before && !this.reminder && this.relaxing === 'no') {
+      this.say(phase === 'rest' ? 'Break time! You earned it.' : phase === 'work' ? 'Back to it. I will keep watch.' : 'All done. You did it!', 7);
+      if (phase !== 'work') { this.end('guard-dog'); this.brain.play('done-dance', 2, now); }
+    }
+    if (phase === 'work' && !this.brain.current) this.guarding = this.brain.play('guard-dog', 1, now);
+    if (phase !== 'work' && this.guarding) { this.guarding = false; this.brain.stop('guard-dog'); }
+    return phase === 'work';
   }
 
   words(now = Date.now()): string | null {
-    if (this.relaxing) return `${this.reminders.inhaling(now) ? 'Breathe in…' : 'Breathe out…'}  ${clock(this.reminders.relaxLeft(now))}`;
+    if (this.relaxing === 'now') return `${this.reminders.inhaling(now) ? 'Breathe in…' : 'Breathe out…'}  ${clock(this.reminders.relaxLeft(now))}`;
     if (this.speech) return this.speech.text;
     const focus = this.reminders.focus(now);
     if (focus) return `${focus.phase === 'work' ? 'Focus' : 'Break'}  ${clock(focus.left)}`;
-    return this.settings().note || null;
+    return this.settings().note.trim() || null;
   }
 
   /** Everything that happens by the clock. Runs about once a second. */
@@ -330,17 +399,17 @@ export class Companion {
     this.sense(this.senses.idle(this.idleSeconds, now));
     if (this.idleSeconds > 300) this.reminders.away(now);
     this.waiting.push(...this.reminders.tick(now));
-    const spent = this.reminders.spent(), { messages } = this.store.get();
-    if (messages.some(m => spent.includes(m.id))) this.change({ messages: messages.filter(m => !spent.includes(m.id)) });
-    if (this.relaxing && this.reminders.breath(now) === null) this.endRelax(true);
-    if (!this.reminder && !this.relaxing && this.waiting.length) this.remind(this.waiting.shift()!);
+    if (this.idleSeconds < 5) this.waiting.push(...this.unseen.splice(0));
+    if (!this.reminder && !this.speech && this.relaxing === 'no' && this.waiting.length) this.remind(this.waiting.shift()!);
+    // A trick or a trip came in between, but you are still typing or breathing.
+    if (this.relaxing === 'now' && !this.brain.current) this.brain.play('breathe', 5, now);
+    const { typed } = this.senses;
+    if (typed && !this.brain.current) this.sense([typed]);
 
-    const focusing = this.reminders.focus(now)?.phase === 'work';
-    if (focusing && !this.brain.current) this.brain.play('guard-dog', 1, now);
-    if (!focusing) this.brain.stop('guard-dog');
+    const focusing = this.watchFocus(now);
     const hour = new Date(now).getHours();
     const busy = this.brain.current !== '' || this.motion.away || this.motion.held || this.motion.gliding || this.toy.out || this.peeking
-      || this.speech !== null || this.relaxing || focusing || this.senses.over || this.senses.listening(now);
+      || this.speech !== null || this.relaxing !== 'no' || focusing || this.senses.over || this.senses.listening(now);
     const trip = this.wander.tick(now, { busy, idleSeconds: this.idleSeconds, hour });
     if (trip) this.stroll(trip.where, trip.text);
   }
@@ -361,7 +430,11 @@ export class Companion {
     const s = this.settings(), cursor = this.readCursor(), size = GRID * s.scale;
     if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) this.cursor = { ...cursor, movedAt: now };
     if (now - this.idleAt >= 1000) { this.idleAt = now; this.everySecond(now); }
-    if (this.speech && now >= this.speech.until) { if (this.reminder) this.endReminder(); else this.speech = null; }
+    if (this.speech && now >= this.speech.until) {
+      // Nobody touched anything, or the computer was asleep, so nobody has seen it.
+      if (this.reminder) this.endReminder(this.idleSeconds < PATIENCE - 5 && now - this.speech.until < 5000); else this.speech = null;
+    }
+    if (this.relaxing === 'now' && this.reminders.breath(now) === null) this.endRelax(true);
 
     let origin = this.motion.step(0);
     const still = !this.brain.current && this.motion.heading === 0;
@@ -404,8 +477,8 @@ export class Companion {
     this.pet.setClickable(this.pressed || this.picture.alphaAt(head.x, head.y) > 0);
     this.bubble.say(this.words(now), { ...origin, size }, screen.getDisplayNearestPoint({ x: Math.round(origin.x + size / 2), y: Math.round(origin.y + size / 2) }).workArea);
 
-    if (this.brain.asleep) return 'asleep';
     const moving = this.motion.gliding || this.motion.held || this.motion.heading !== 0 || this.toy.busy || sinceHearts < 1;
+    if (this.brain.asleep && this.brain.level <= 1 && !moving) return 'asleep';
     return moving || (playing.clip && playing.clip.id !== 'guard-dog') ? 'active' : 'resting';
   }
 
@@ -448,7 +521,7 @@ export class Companion {
     return [
       action('come'),
       action('talk'),
-      { ...action('relax'), label: this.relaxing ? 'Stop relaxing' : 'Relax with me' },
+      { ...action('relax'), label: this.relaxing === 'no' ? 'Relax with me' : 'Stop relaxing' },
       action('ball'),
       ...(this.toy.out ? [{ label: 'Put the ball away', click: () => this.toy.putAway() }] : []),
       { label: 'Do a trick', submenu: GROUPS.map(group => ({ label: GROUP_NAMES[group], submenu: [...this.clips.values()].filter(c => c.group === group).map(trick) })) },
@@ -463,7 +536,7 @@ export class Companion {
           ...(s.typing && !this.keys.listening ? [{ label: 'Waiting for permission in System Settings', enabled: false }] : []),
         ],
       },
-      { label: focusing ? 'Stop the focus timer' : 'Start a focus timer', click: () => { if (focusing) this.reminders.stopFocus(); else this.reminders.startFocus(Date.now()); } },
+      { label: focusing ? 'Stop the focus timer' : 'Start a focus timer', click: () => this.toggleFocus() },
       { label: this.peeking ? 'Come back out' : 'Peek from the edge', click: () => this.setPeek(!this.peeking) },
       { type: 'separator' },
       { label: 'Come by and talk', type: 'checkbox', checked: s.talk, click: () => this.change({ talk: !s.talk }) },

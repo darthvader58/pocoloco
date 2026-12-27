@@ -13,7 +13,7 @@ import type { SettingsWindow } from './settingsWindow.ts';
 import { Store } from './store.ts';
 
 /** The start-up test: it runs the real app with a pretend person, in a folder of its own. */
-interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void }
+interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; person: { idle: number }; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void }
 let report: Setup['report'] = () => {};
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
@@ -27,7 +27,8 @@ export async function smoke(o: Setup): Promise<number | null> {
   if (PARTS.includes('visit')) await visit(poco, cursor);
   if (PARTS.includes('words')) { await words(poco, cursor); await sounds(poco); }
   if (PARTS.includes('settings')) await settings(o);
-  const napCpu = PARTS.includes('nap') ? await nap(poco) : null;
+  if (PARTS.includes('time')) await time(o);
+  const napCpu = PARTS.includes('nap') ? await nap(o) : null;
   if (poco.pet.shown === 0) report('no frame was ever shown');
   return napCpu;
 }
@@ -228,8 +229,9 @@ async function sounds(poco: Companion): Promise<void> {
   await settle(poco, 60);
   poco.change({ volume: 0.0005 });
   poco.brain.preview('hiccups', Date.now());
-  await settle(poco, 1200);
-  const [opened, closed] = await count();
+  await settle(poco, 900);
+  let [opened, closed] = await count();
+  for (let i = 0; i < 50 && !(opened && closed); i++) { await settle(poco, 100); [opened, closed] = await count(); }
   expectThat(opened === 1 && closed === 1, `one sound should play and let go of the sound device, not ${opened} and ${closed}`);
   pick('Off');
   expectThat(poco.settings().volume === 0, 'the menu should turn the sound off');
@@ -239,17 +241,19 @@ async function sounds(poco: Companion): Promise<void> {
 async function words(poco: Companion, cursor: Point): Promise<void> {
   const { workArea: a } = screen.getPrimaryDisplay(), { bubble } = poco;
   await bubble.ready;
-  for (const text of ['Hi', '<img src=x onerror=alert(1)>', 'नमस्ते '.repeat(20), '🐶'.repeat(140), 'W'.repeat(140)]) {
+  for (const text of ['Hi', '<img src=x onerror=alert(1)>', 'नमस्ते '.repeat(20), `While you were away: ${'call the dentist '.repeat(8)}`, '🐶'.repeat(140), 'W'.repeat(140)]) {
     poco.say(text, 5);
     expectThat(await settle(poco, 2000, () => bubble.visible), 'the bubble should show');
-    await settle(poco, 250);
-    const [inside, fits, same] = await bubble.window.webContents.executeJavaScript(`(() => {
+    const look = () => bubble.window.webContents.executeJavaScript(`(() => {
       const t = document.querySelector('#text'), b = document.querySelector('#bubble');
-      return [t.children.length, b.offsetWidth <= innerWidth && b.offsetHeight <= innerHeight, t.textContent];
-    })()`) as [number, boolean, string];
-    const w = bubble.window.getBounds();
+      return [t.children.length, b.offsetWidth <= innerWidth && b.offsetHeight <= innerHeight, t.textContent, t.scrollHeight <= t.clientHeight + 1];
+    })()`) as Promise<[number, boolean, string, boolean]>;
+    let [inside, fits, same, whole] = await look();
+    for (let i = 0; i < 30 && !(fits && same === text); i++) { await settle(poco, 100); [inside, fits, same, whole] = await look(); }
+    expectThat(whole, `all of the words should be readable: ${text.slice(0, 12)}`);
     expectThat(inside === 0 && same === text, 'words should stay plain text');
     expectThat(fits, `the bubble should fit its window: ${text.slice(0, 12)}`);
+    const w = bubble.window.getBounds();
     expectThat(w.x >= a.x && w.y >= a.y && w.x + w.width <= a.x + a.width && w.y + w.height <= a.y + a.height, 'the bubble should be on the screen');
   }
   poco.say('', 0);
@@ -286,7 +290,8 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
   }
 }
 
-async function nap(poco: Companion): Promise<number | null> {
+async function nap({ poco, person }: Setup): Promise<number | null> {
+  person.idle = 4000;
   poco.start();
   for (let i = 0; i < 90 && !poco.brain.asleep; i++) await wait(100);
   expectThat(poco.brain.asleep, 'Poco should fall asleep when nobody is there');
@@ -296,6 +301,168 @@ async function nap(poco: Companion): Promise<number | null> {
   await wait(12_000);
   const percent = ((used() - before) * 100_000) / (Date.now() - began);
   return Number.isFinite(percent) ? Math.round(percent * 100) / 100 : null;
+}
+
+/** Lives through hours of reminders, naps and focus rounds in a few seconds, by moving the clock ahead. */
+async function time({ poco, person, store, cursor }: Setup): Promise<void> {
+  const real = Date.now, key = (letter: string): void => poco.act(SHORTCUTS.find(s => s.letter === letter)!);
+  let ahead = 0;
+  Date.now = () => real() + ahead;
+  /** Moves the clock on in small steps, and stops early when `until` is true. */
+  const pass = async (seconds: number, until?: () => boolean, step = 40): Promise<boolean> => {
+    for (let t = 0, i = 0; t < seconds * 1000; t += step) {
+      ahead += step;
+      poco.tick();
+      if (until?.()) return true;
+      if (++i % 25 === 0) await wait(0);
+    }
+    return until === undefined;
+  };
+  const says = (text: string) => (): boolean => (poco.words() ?? '').startsWith(text), plays = (id: string) => (): boolean => poco.brain.current === id;
+  /** Leaves a message for about a minute from now. */
+  const leave = (text: string): void => {
+    const d = new Date(Date.now() + 60_000), at = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    poco.change({ messages: [...store.get().messages, { id: text.replace(/\W/g, '-'), text, at, daily: false }] });
+  };
+  const click = (): void => poco.sense(['click']);
+  /** Ends whatever is going on, so that every check starts from rest. */
+  const calmDown = async (): Promise<void> => {
+    person.idle = 0;
+    poco.setPeek(false);
+    poco.reminders.stopFocus();
+    for (let i = 0; i < 6 && !(poco.words() === null && poco.motion.visiting === null); i++) { if (poco.words() !== null) click(); await pass(4); }
+    poco.brain.stop(poco.brain.current);
+    await pass(0.2);
+    expectThat(poco.words() === null && poco.motion.visiting === null, `Poco should be at rest, not saying "${poco.words()}"`);
+  };
+  Object.assign(cursor, { x: 700, y: 400 });
+  poco.change({ talk: false, stretchEvery: 0, waterEvery: 0, relax: { everyMinutes: 0, minutes: 1 } });
+
+  // Reminders and relaxing
+  leave('first');
+  expectThat(await pass(125, says('first')), 'a message should arrive on time');
+  await pass(3);
+  key('R');
+  expectThat(await pass(4, says('Breathe')), 'relaxing should start during a reminder');
+  key('R');
+  leave('second');
+  expectThat(await pass(125, says('second')), 'relaxing during a reminder should not hold up the next one');
+  await pass(3);
+  key('T');
+  await pass(8);
+  expectThat(says('second')(), `asking Poco to talk should not throw a reminder away, but Poco says "${poco.words()}"`);
+  Object.assign(cursor, { x: 300, y: 500 });
+  key('C');
+  await pass(0.2);
+  expectThat(poco.motion.visiting === 'go' && plays('run')(), `Poco should run when called during a reminder, not ${poco.brain.current}`);
+  expectThat(await pass(4, plays('sign-holder')) && says('second')(), 'Poco should still have the message after running over');
+  click();
+  await pass(1);
+  expectThat(store.get().messages.length === 0, 'a message that was read should be gone');
+  await calmDown();
+
+  person.idle = 300;
+  leave('alone');
+  expectThat(await pass(125, says('alone')), 'a message should also show while the mouse rests');
+  await pass(70);
+  expectThat(!says('alone')() && store.get().messages.length === 1, 'a message that nobody saw should be kept');
+  person.idle = 0;
+  expectThat(await pass(5, says('alone')), 'a message that nobody saw should come back when you do');
+  click();
+  await pass(1);
+  expectThat(store.get().messages.length === 0, 'a message that was read after all should be gone');
+  await calmDown();
+
+  key('R');
+  await pass(4, says('Breathe'));
+  poco.trick('howl');
+  await pass(9);
+  expectThat(plays('breathe')(), `Poco should breathe again after a trick, not ${poco.brain.current || 'nothing'}`);
+  Object.assign(cursor, { x: 800, y: 400 });
+  key('C');
+  await pass(0.2);
+  expectThat(poco.motion.visiting === 'go' && plays('run')(), `Poco should run when called while relaxing, not ${poco.brain.current}`);
+  await calmDown();
+  key('R');
+  await pass(4, says('Breathe'));
+  leave('later');
+  const zero = await pass(70, () => (poco.words() ?? '').endsWith(' 0:00') || says('That was lovely')());
+  expectThat(zero && says('That was lovely')(), `Poco should end with a kind word, not "${poco.words()}"`);
+  expectThat(await pass(70, says('later')), 'a message should wait until the kind word is over');
+  click();
+  await calmDown();
+  for (const [what, disturb] of [['the screen changes', () => { screen.emit('display-metrics-changed'); }], ['Poco is picked up', () => { poco.motion.grab(cursor); poco.motion.drop(); }]] as const) {
+    Object.assign(cursor, { x: 200, y: 200 });
+    key('R');
+    await pass(0.3);
+    disturb();
+    expectThat(await pass(4, says('Breathe')), `relaxing should still start when ${what} on the way`);
+    await calmDown();
+  }
+
+  // Tricks
+  poco.trick('guard-dog');
+  await pass(5);
+  expectThat(plays('guard-dog')(), 'the guard dog trick should play to its end');
+  await calmDown();
+  poco.trick('key-stomp');
+  poco.sense(['type-end']);
+  await pass(0.5);
+  expectThat(plays('key-stomp')(), 'a trick you asked for should not stop when you stop typing');
+  await calmDown();
+  Object.assign(cursor, { x: 200, y: 200 });
+  poco.stroll('you', 'Hello.');
+  await pass(0.2);
+  poco.trick('howl');
+  await pass(0.1);
+  expectThat(poco.motion.visiting !== 'go' || plays('run')(), 'Poco should not slide along while doing a trick');
+  expectThat(await pass(4, plays('howl')), 'the trick should follow on arrival');
+  await pass(4);
+  expectThat(plays('howl')(), `the trick should play to its end, not ${poco.brain.current || 'nothing'}`);
+  await calmDown();
+
+  // Typing goes on after an interruption
+  const type = async (seconds: number): Promise<void> => { for (let i = 0; i < seconds * 5; i++) { poco.sense(poco.senses.key(Date.now())); await pass(0.2); } };
+  await type(1);
+  poco.trick('howl');
+  await type(7.5);
+  expectThat(['key-stomp', 'paw-typing'].includes(poco.brain.current), `Poco should type along again after a trick, not ${poco.brain.current || 'nothing'}`);
+  await pass(2);
+  await calmDown();
+
+  // Naps
+  person.idle = 4000;
+  expectThat(await pass(30, () => poco.brain.asleep), 'Poco should fall asleep');
+  poco.remind({ kind: 'water', text: 'Time for some water.' });
+  await pass(0.3);
+  expectThat(poco.tick() === 'active', 'a reminder during a nap should run smoothly');
+  person.idle = 0;
+  await calmDown();
+
+  // Peeking and screens
+  poco.setPeek(true);
+  await pass(1);
+  screen.emit('display-metrics-changed');
+  expectThat(poco.menuItems().some(i => i.label === 'Peek from the edge'), 'the menu should know that Poco is home after a screen change');
+  await calmDown();
+
+  // Focus
+  poco.change({ focus: { work: 5, rest: 1, rounds: 2 }, note: '   ' });
+  expectThat(poco.words() === null, 'an empty note should show nothing');
+  const start = (label: string): void => (poco.menuItems().find(i => i.label === label)?.click as () => void)();
+  start('Start a focus timer');
+  await pass(3);
+  expectThat(says('Focus')() && plays('guard-dog')(), 'Poco should stand guard while you focus');
+  expectThat(await pass(300, says('Break time'), 200), 'Poco should say when it is time for a break');
+  expectThat(await pass(70, says('Back to it'), 200), 'Poco should say when the break is over');
+  expectThat(await pass(400, says('All done'), 200), 'Poco should celebrate after the last round');
+  await calmDown();
+  start('Start a focus timer');
+  await pass(3);
+  start('Stop the focus timer');
+  await pass(2);
+  expectThat(poco.words() === null && !plays('guard-dog')(), 'stopping the focus timer should be quiet');
+  Date.now = real;
 }
 
 /** Uses every control in the settings window, and checks that each one is saved and still there after a restart. */

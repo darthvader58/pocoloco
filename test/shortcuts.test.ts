@@ -68,6 +68,13 @@ test('holding a key down counts once', async () => {
   hook.send('keydown', { ctrlKey: true, altKey: true });
   expect(heard).toEqual(['Z', 'Z']);
 });
+test('Control, Option and Command, alone or with a letter, are not typing', async () => {
+  const { hook, heard } = await listen();
+  for (const held of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }, { ctrlKey: true, altKey: true, shiftKey: true }]) { hook.send('keydown', held); hook.send('keyup'); }
+  expect(heard).toEqual([]);
+  hook.send('keydown', { shiftKey: true });
+  expect(heard).toEqual(['key']);
+});
 test('without permission nothing is loaded', async () => {
   const { hook, input } = await listen({ trusted: false });
   expect(input.status).toBe('needs-permission');

@@ -13,6 +13,7 @@ export class Keys {
   private readonly o: { settings: () => Settings; run: (s: Shortcut) => void; key: () => void; wheel: () => void; click: () => void; changed: (listening: boolean) => void };
   private input: Input | null = null;
   private working = false;
+  private again = false;
   private registered = false;
   private timer: NodeJS.Timeout | undefined;
 
@@ -22,7 +23,8 @@ export class Keys {
 
   /** Brings everything in line with the settings. Tries again every few seconds while permission is missing. */
   async update(): Promise<void> {
-    if (this.working) return;
+    // A change that comes while listening is starting must not get lost.
+    if (this.working) { this.again = true; return; }
     this.working = true;
     clearTimeout(this.timer);
     const { typing, shortcuts } = this.o.settings();
@@ -46,6 +48,7 @@ export class Keys {
     }
     this.o.changed(this.listening);
     this.working = false;
+    if (this.again) { this.again = false; await this.update(); }
   }
 
   /** Lets the system ask for permission. Only call this when the user asked for it. */

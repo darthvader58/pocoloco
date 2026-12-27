@@ -12,7 +12,7 @@ import { pawIcon } from './tray.ts';
 
 /** The start-up test. `--smoke` runs all of it, `--smoke=clips` and so on run one part. */
 const SMOKE = process.argv.find(a => a === '--smoke' || a.startsWith('--smoke='));
-const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'words', 'settings'];
+const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'words', 'settings', 'time'];
 let errors = 0;
 const report = (message: string): void => {
   errors++;
@@ -33,14 +33,14 @@ async function start(): Promise<void> {
   const network = goOffline(session.defaultSession);
   const clips = loadClips(join(import.meta.dirname, 'clips'), report);
   const store = new Store(app.getPath('userData'), report);
-  const cursor: Point = { x: 5, y: 5 };
+  const cursor: Point = { x: 5, y: 5 }, person = { idle: 0 };
   const login = (on: boolean): void => startAtLogin(on, {
     platform: process.platform, packaged: app.isPackaged && !SMOKE, config: process.env['XDG_CONFIG_HOME'] || join(app.getPath('home'), '.config'),
     program: process.env['APPIMAGE'] ?? process.execPath, system: openAtLogin => app.setLoginItemSettings({ openAtLogin }),
   });
   const poco = new Companion({
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
-    ...(SMOKE ? { readCursor: () => ({ ...cursor }), readIdle: () => (PARTS.includes('nap') ? 4000 : 0) } : {}),
+    ...(SMOKE ? { readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
   const settings: SettingsWindow = new SettingsWindow({
     state: () => ({ settings: store.get(), listening: poco.keys.listening }), clips: () => [...clips.values()],
@@ -55,7 +55,7 @@ async function start(): Promise<void> {
   if (SMOKE) {
     // Never leave a stuck copy behind.
     setTimeout(() => { report('the start-up test took too long'); app.exit(1); }, 90_000);
-    const napCpu = await smoke({ poco, clips, cursor, settings, store, parts: PARTS, report }).catch((e: Error) => { report(e.stack ?? e.message); return null; });
+    const napCpu = await smoke({ poco, clips, cursor, person, settings, store, parts: PARTS, report }).catch((e: Error) => { report(e.stack ?? e.message); return null; });
     console.log(JSON.stringify({ clips: clips.size, errors, blocked: network.blocked(), ...(napCpu === null ? {} : { napCpu }) }));
     app.exit(errors || network.blocked() ? 1 : 0);
     return;

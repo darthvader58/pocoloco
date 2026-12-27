@@ -106,12 +106,16 @@ export class Brain {
   preview(id: string, now: number): void {
     const clip = this.clips.get(id);
     if (!clip) return;
+    this.asleep = this.napping = false;
     this.start(clip, 1, now);
     if (clip.loop) this.endsAt = now + Math.max(4, clip.seconds * 2) * 1000;
   }
 
   /** The animation playing now, or an empty string at rest. */
   get current(): string { return this.now.clip?.id ?? ''; }
+
+  /** How important the running animation is. Tricks that were asked for are at 1, and 0 means rest. */
+  get level(): Level | 0 { return this.now.level; }
 
   /** Ends the animation if it is the one playing. */
   stop(id: string): void {

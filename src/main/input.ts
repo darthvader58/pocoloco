@@ -28,6 +28,8 @@ export async function startInput(o: {
     hook.on('keydown', e => {
       const shortcut = shortcutFor(e, codes, o.mac);
       if (shortcut) { if (!used) o.on.shortcut(shortcut); used = true; return; }
+      // Copying, switching apps and the like are not typing.
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (held++ < 2) o.on.key();
     });
     hook.on('keyup', () => { held = 0; used = false; });

@@ -182,3 +182,12 @@ test('running is not a trick, but Poco can do it', () => {
   b.stop('run');
   expect(b.tick(60_001, here).clip).toBeNull();
 });
+test('a trick that you ask for wakes Poco up and plays to its end', () => {
+  const b = make(), away = { ...here, idleSeconds: 4000 };
+  let t = 0;
+  for (; t < 60_000 && !b.asleep; t += 200) b.tick(t, away);
+  expect(b.asleep).toBe(true);
+  b.preview('howl', t);
+  expect(b.level).toBe(1);
+  for (let i = 0; i < 14; i++) expect(b.tick(t += 200, here).clip?.id).toBe('howl');
+});
