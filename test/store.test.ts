@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
-import { DEFAULTS } from '../src/core/settings.ts';
+import { defaultsFor, DEFAULTS } from '../src/core/settings.ts';
 import { Store } from '../src/main/store.ts';
 
 let dir: string;
@@ -46,4 +46,23 @@ test('a folder that cannot be written does not crash Poco', async () => {
   await a.flush();
   expect(a.get().name).toBe('Mina');
   expect(problems).toHaveLength(1);
+});
+
+test('settings that are there but cannot be read right now are never replaced', async () => {
+  // A folder in place of the file fails like a file that is locked or damaged.
+  await mkdir(join(dir, 'settings.json'));
+  await writeFile(join(dir, 'settings.json', 'inside'), 'precious');
+  const problems: string[] = [], a = new Store(dir, m => problems.push(m));
+  expect(a.get()).toEqual(DEFAULTS);
+  expect(problems.join()).toContain('could not read');
+  a.patch({ name: 'Mina' });
+  await a.flush();
+  expect(a.get().name).toBe('Mina');
+  expect(problems).toHaveLength(1);
+  expect(await readdir(dir)).toEqual(['settings.json']);
+});
+
+test('shortcuts start switched off where they would take keys that other apps need', () => {
+  expect(new Store(dir, () => {}, defaultsFor('darwin')).get().shortcuts).toBe(true);
+  for (const system of ['win32', 'linux'] as const) expect(new Store(dir, () => {}, defaultsFor(system)).get()).toEqual({ ...DEFAULTS, shortcuts: false });
 });

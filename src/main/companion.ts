@@ -77,6 +77,7 @@ export class Companion {
   private readonly claude: { watch: AgentWatch; connect: (on: boolean) => Promise<Outcome> };
   /** Called after every change, so that the settings window can follow. */
   private readonly changed: () => void;
+  private readonly report: (problem: string) => void;
   private readonly readCursor: () => Point;
   private readonly readIdle: () => number;
   private anchors: Anchors;
@@ -114,7 +115,7 @@ export class Companion {
   private connecting: Promise<void> = Promise.resolve();
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard alone. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; claude: Companion['claude']; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; report: (problem: string) => void; claude: Companion['claude']; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.store = o.store;
@@ -123,13 +124,14 @@ export class Companion {
     this.login = o.login;
     this.openSettings = o.openSettings;
     this.changed = o.changed;
+    this.report = o.report;
     this.claude = o.claude;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
     this.pet = new PetWindow({ grid: GRID, scale: s.scale, overFullscreen: s.overFullscreen });
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
     this.brain = new Brain({ clips: o.clips, settings, random: Math.random });
     this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * s.scale });
-    this.reminders = new Reminders({ settings, now });
+    this.reminders = new Reminders({ settings, now, since: s.lastSeen });
     this.wander = new Wander({ settings, random: Math.random, now });
     this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(Date.now()), motion: this.motion, brain: this.brain });
     this.keys = new Keys({
@@ -156,8 +158,10 @@ export class Companion {
 
   start(): void {
     const loop = (): void => {
-      const busy = this.tick();
-      this.timer = setTimeout(loop, pace(busy, Date.now() - this.cursor.movedAt));
+      let wait = 1000;
+      // Whatever goes wrong in one step, Poco carries on with the next.
+      try { wait = pace(this.tick(), Date.now() - this.cursor.movedAt); } catch (e) { this.report(e instanceof Error ? e.stack ?? e.message : String(e)); }
+      this.timer = setTimeout(loop, wait);
     };
     loop();
     void this.keys.update();
@@ -165,6 +169,7 @@ export class Companion {
 
   stop(): void {
     clearTimeout(this.timer);
+    this.rememberSeen(Date.now(), 0);
     this.keys.stop();
     this.toy.putAway();
     this.bubble.close();
@@ -325,6 +330,12 @@ export class Companion {
     this.brain.tick(Date.now(), this.surroundings());
   }
 
+  /** Notes until when all messages were dealt with, so that none gets lost when Poco is not running. */
+  private rememberSeen(now: number, every: number): void {
+    const { messages, lastSeen } = this.store.get(), open = [this.reminder, ...this.waiting, ...this.unseen].some(d => d?.id);
+    if (messages.length && !open && Math.abs(now - (lastSeen ?? 0)) >= every) this.store.patch({ lastSeen: now });
+  }
+
   /** Goes for a little walk and says something on arrival. */
   stroll(where: 'you' | 'anywhere', text: string): void {
     const c = this.readCursor(), { x, y, width, height } = screen.getDisplayNearestPoint(c).workArea;
@@ -441,6 +452,7 @@ export class Companion {
     this.waiting.push(...this.reminders.tick(now));
     if (this.idleSeconds < 5) this.waiting.push(...this.unseen.splice(0));
     if (!this.reminder && !this.speech && this.relaxing === 'no' && this.waiting.length) this.remind(this.waiting.shift()!);
+    this.rememberSeen(now, 60_000);
     // A trick or a trip came in between, but you are still typing or breathing.
     if (this.relaxing === 'now' && !this.brain.current) this.brain.play('breathe', 5, now);
     const { typed } = this.senses;
@@ -520,7 +532,7 @@ export class Companion {
     this.pet.moveTo(origin);
     this.pet.show({ pixels: this.picture.data, sound: sound && s.volume > 0 ? sound : null });
     this.pet.setClickable(this.pressed || this.picture.alphaAt(head.x, head.y) > 0);
-    this.bubble.say(this.words(now), { ...origin, size }, screen.getDisplayNearestPoint({ x: Math.round(origin.x + size / 2), y: Math.round(origin.y + size / 2) }).workArea);
+    this.bubble.say(this.words(now), this.speech !== null || this.relaxing === 'now', { ...origin, size }, screen.getDisplayNearestPoint({ x: Math.round(origin.x + size / 2), y: Math.round(origin.y + size / 2) }).workArea);
 
     const moving = this.motion.gliding || this.motion.held || this.motion.heading !== 0 || this.toy.busy || sinceHearts < 1;
     if (this.brain.asleep && this.brain.level <= 1 && !moving) return 'asleep';

@@ -2,8 +2,8 @@
 export type AgentState = 'working' | 'done' | 'needs-you' | 'ended';
 export const AGENT_STATES: readonly AgentState[] = ['working', 'done', 'needs-you', 'ended'];
 
-/** A session without news for this long may have crashed. */
-const FORGET = 5 * 60_000;
+/** A session without news for this long may have crashed. Claude Code often works for many minutes without any. */
+const FORGET = 30 * 60_000;
 const ASKING = 30_000;
 
 /** Keeps track of all Claude Code sessions. Times are in milliseconds. */

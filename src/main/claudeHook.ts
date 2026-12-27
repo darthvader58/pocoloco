@@ -21,7 +21,7 @@ const isRecord = (v: unknown): v is Loose => typeof v === 'object' && v !== null
  * add that to the conversation, and it does nothing once Poco's folder is gone.
  */
 const command = (state: AgentState, windows: boolean): string => (windows
-  ? `$i=[Console]::In.ReadToEnd(); $d=Join-Path $HOME '${MARK}'; if (($i -match '"session_id"\\s*:\\s*"([A-Za-z0-9-]{1,100})"') -and (Test-Path $d)) { Set-Content -Path (Join-Path $d $Matches[1]) -Value '${state}' -ErrorAction SilentlyContinue }`
+  ? `$i=[Console]::In.ReadToEnd(); $d=Join-Path $env:USERPROFILE '${MARK}'; if (($i -match '"session_id"\\s*:\\s*"([A-Za-z0-9-]{1,100})"') -and (Test-Path $d)) { Set-Content -Path (Join-Path $d $Matches[1]) -Value '${state}' -ErrorAction SilentlyContinue }`
   : `{ id=$(sed -n 's/.*"session_id" *: *"\\([A-Za-z0-9-]\\{1,100\\}\\)".*/\\1/p' | head -n 1); d="$HOME/${MARK}"; if [ -n "$id" ] && [ -d "$d" ]; then echo ${state} > "$d/$id"; fi; } 2>/dev/null; exit 0`);
 
 /** The hook groups of one event, or an error if the file holds something else there. */

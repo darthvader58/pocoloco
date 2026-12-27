@@ -255,7 +255,7 @@ function everyday(): HTMLElement[] {
     choices('Size', ([['1', 'Small'], ['2', 'Medium'], ['3', 'Large']] as const).map(([id, name]) => ({ id, name })), s => String(s.scale) as '1', id => ({ scale: Number(id) as 1 })),
     section('Sound', slider('Volume', [0, 1, 0.05], v => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`), s => s.volume, volume => ({ volume }))),
     section('Keyboard',
-      toggle('Shortcuts', s => s.shortcuts, shortcuts => ({ shortcuts }), 'They work in every app.'),
+      toggle('Shortcuts', s => s.shortcuts, shortcuts => ({ shortcuts }), 'They work in every app. Other apps do not get these keys, unless you share them below.'),
       toggle('React to typing, and share keys with other apps', s => s.typing, typing => ({ typing }), 'Poco counts taps, and only looks at which key it was while the shortcut keys are held.'),
       wait,
       make('dl', { className: 'keys' }, ...SHORTCUTS.map(s => make('div', {}, make('dt', {}, s.name), make('dd', {}, keys(s.letter)))))),

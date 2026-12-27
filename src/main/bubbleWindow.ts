@@ -4,15 +4,18 @@ import { placeBubble } from '../core/bubble.ts';
 import type { Area } from '../core/motion.ts';
 import type { Point } from '../core/pixels.ts';
 import { SAFE_PAGE } from './petWindow.ts';
+import { reviveAfterCrash } from './revive.ts';
 
 /** Poco's speech bubble. Its own window, so that it always fits on the screen, wherever Poco is. */
 export class BubbleWindow {
   readonly window: BrowserWindow;
-  readonly ready: Promise<void>;
+  ready: Promise<void>;
   private readonly onClick: () => void;
   private text: string | null = null;
   private size: { width: number; height: number } | null = null;
   private at = '';
+  /** Whether there is something to click away. Otherwise clicks go to the app below. */
+  clickable = false;
 
   constructor(o: { overFullscreen: boolean; onClick: () => void }) {
     this.onClick = o.onClick;
@@ -25,10 +28,14 @@ export class BubbleWindow {
     });
     this.window.setAlwaysOnTop(true, 'screen-saver');
     this.setOverFullscreen(o.overFullscreen);
+    this.window.setIgnoreMouseEvents(true);
     ipcMain.on('bubble:size', this.onSize);
     ipcMain.on('bubble:click', this.clicked);
-    this.ready = this.window.loadFile(join(import.meta.dirname, 'bubble.html'));
+    this.ready = this.load();
+    reviveAfterCrash(this.window, () => { this.text = this.size = null; this.at = ''; this.ready = this.load(); });
   }
+
+  private load(): Promise<void> { return this.window.loadFile(join(import.meta.dirname, 'bubble.html')); }
 
   private onSize = (e: IpcMainEvent, width: number, height: number): void => {
     if (this.window.isDestroyed() || e.sender !== this.window.webContents || this.text === null) return;
@@ -41,8 +48,9 @@ export class BubbleWindow {
   get visible(): boolean { return !this.window.isDestroyed() && this.window.isVisible(); }
 
   /** Shows text beside Poco, or hides the bubble when there is none. Call on every step. */
-  say(text: string | null, poco: Point & { size: number }, area: Area): void {
-    if (this.window.isDestroyed()) return;
+  say(text: string | null, clickable: boolean, poco: Point & { size: number }, area: Area): void {
+    if (this.window.isDestroyed() || this.window.webContents.isCrashed()) return;
+    if (clickable !== this.clickable) { this.clickable = clickable; this.window.setIgnoreMouseEvents(!clickable); }
     if (text !== this.text) {
       this.text = text;
       if (text === null) { this.size = null; this.window.hide(); return; }

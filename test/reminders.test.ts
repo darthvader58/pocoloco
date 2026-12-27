@@ -100,3 +100,16 @@ test('a name of only spaces is no name', () => {
   const { r } = make({ ...OFF, waterEvery: 5, name: '   ' }, T('09:00'));
   expect(run(r, T('09:00'), 6 * MIN)[0]!.due.text).toMatch(/^[A-Z]/);
 });
+
+test('messages from while Poco was not running arrive at the next start', () => {
+  const settings = parseSettings({ ...OFF, messages: [at('15:00', 'Call the dentist', false), at('14:00', 'Seen before')] });
+  const late = new Reminders({ settings: () => settings, now: T('15:05'), since: T('14:58') });
+  expect(late.tick(T('15:05'))).toEqual([{ kind: 'message', id: 'Call-the-dentist', text: 'While you were away: Call the dentist' }]);
+  expect(late.tick(T('15:06'))).toEqual([]);
+  const quick = new Reminders({ settings: () => settings, now: T('15:00'), since: T('15:00') - 5000 });
+  expect(quick.tick(T('15:00') + 1000).map(d => d.text)).toEqual(['Call the dentist']);
+});
+test('a first start, or a clock that went back, brings no old messages', () => {
+  const settings = parseSettings({ ...OFF, messages: [at('15:00', 'A')] });
+  for (const since of [null, T('15:00', 3)]) expect(new Reminders({ settings: () => settings, now: T('15:05'), since }).tick(T('15:06'))).toEqual([]);
+});

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { cleanPatch, parseSettings, type Settings } from '../core/settings.ts';
+import { cleanPatch, DEFAULTS, parseSettings, type Settings } from '../core/settings.ts';
 
 const WAIT = 300;
 
@@ -11,14 +11,18 @@ export class Store {
   private readonly file: string;
   private readonly report: (problem: string) => void;
   private settings: Settings;
+  private readonly defaults: Settings;
   private unsaved = false;
+  /** True when there is a file that cannot be read right now. It is left alone until the next start. */
+  private locked = false;
   private timer: NodeJS.Timeout | undefined;
   private saving: Promise<void> = Promise.resolve();
 
-  constructor(dir: string, report: (problem: string) => void = () => {}) {
+  constructor(dir: string, report: (problem: string) => void = () => {}, defaults = DEFAULTS) {
     this.dir = dir;
     this.file = join(dir, 'settings.json');
     this.report = report;
+    this.defaults = defaults;
     this.settings = this.load();
   }
 
@@ -26,11 +30,16 @@ export class Store {
     let saved: string;
     try {
       saved = readFileSync(this.file, 'utf8');
-    } catch {
-      return parseSettings({}); // the first run
+    } catch (e) {
+      // Without a file this is the first run.
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') {
+        this.locked = true;
+        this.report(`could not read the settings, so changes will not be saved: ${String(e)}`);
+      }
+      return parseSettings({}, this.defaults);
     }
     try {
-      return parseSettings(JSON.parse(saved));
+      return parseSettings(JSON.parse(saved), this.defaults);
     } catch {
       try {
         mkdirSync(this.dir, { recursive: true });
@@ -38,7 +47,7 @@ export class Store {
       } catch (e) {
         this.report(`could not set aside the broken settings file: ${String(e)}`);
       }
-      return parseSettings({});
+      return parseSettings({}, this.defaults);
     }
   }
 
@@ -58,7 +67,7 @@ export class Store {
   flush(): Promise<void> {
     clearTimeout(this.timer);
     this.saving = this.saving.then(async () => {
-      if (!this.unsaved) return;
+      if (!this.unsaved || this.locked) return;
       this.unsaved = false;
       try {
         await mkdir(this.dir, { recursive: true });

@@ -26,9 +26,10 @@ export class Reminders {
   private relaxFrom: number | null = null;
   private focusFrom: number | null = null;
 
-  constructor(o: { settings: () => Settings; now: number }) {
+  /** `since` is when the messages were last looked after, if Poco ran before. */
+  constructor(o: { settings: () => Settings; now: number; since?: number | null }) {
     this.settings = o.settings;
-    this.at = o.now;
+    this.at = Math.min(o.since ?? o.now, o.now);
     const timer = (kind: keyof typeof WORDS) => ({ every: this.every(kind), last: o.now, said: 0 });
     this.timers = { relax: timer('relax'), stretch: timer('stretch'), water: timer('water') };
   }

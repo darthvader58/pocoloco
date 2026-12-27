@@ -7,6 +7,8 @@ directories:
 files:
   - dist/**
   - LICENSE
+  - THIRD-PARTY.md
+  - licenses/**
   - "!node_modules/uiohook-napi/{src,libuiohook,binding.gyp}"
   - "!node_modules/uiohook-napi/prebuilds/!(${platform}-*)/**"
   - "!**/*.map"
@@ -33,6 +35,10 @@ mac:
   # Signed without a paid Apple certificate.
   identity: "-"
   notarize: false
+  # Windows and Linux packages get these from electron-builder itself.
+  extraResources:
+    - { from: node_modules/electron/dist/LICENSE, to: LICENSE.electron.txt }
+    - { from: node_modules/electron/dist/LICENSES.chromium.html, to: LICENSES.chromium.html }
   extendInfo:
     LSUIElement: true
     # Electron mentions these by default, but Poco never uses them.
@@ -59,5 +65,5 @@ linux:
   category: Game
   synopsis: A tiny pixel puppy god who lives on your desktop
   maintainer: darthvader58 <65155843+darthvader58@users.noreply.github.com>
-  # Wayland does not let apps place their own windows.
+  # Wayland does not let apps place their own windows. Without this, Poco has to start twice.
   executableArgs: ["--ozone-platform=x11"]

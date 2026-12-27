@@ -15,6 +15,7 @@ jobs:
   build:
     needs: draft
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -30,4 +31,4 @@ jobs:
       - run: npm run package
       - run: |
           shopt -s nullglob
-          gh release upload "${{ github.ref_name }}" release/*.dmg release/*.zip release/*.exe release/*.AppImage release/*.deb
+          gh release upload --clobber "${{ github.ref_name }}" release/*.dmg release/*.zip release/*.exe release/*.AppImage release/*.deb

@@ -1,4 +1,5 @@
 import { app, Menu, session, Tray } from 'electron';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import type { Point } from '../core/pixels.ts';
 import { AgentWatch } from './agentWatch.ts';
@@ -10,13 +11,18 @@ import { goOffline } from './offline.ts';
 import { SettingsWindow } from './settingsWindow.ts';
 import { smoke } from './smoke.ts';
 import { Store } from './store.ts';
+import { defaultsFor } from '../core/settings.ts';
 import { pawIcon } from './tray.ts';
+import { needsX11 } from './x11.ts';
 
 /** The start-up test. `--smoke` runs all of it, `--smoke=clips` and so on run one part. */
 const SMOKE = process.argv.find(a => a === '--smoke' || a.startsWith('--smoke='));
-const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'touch', 'words', 'settings', 'time'];
+const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'touch', 'words', 'settings', 'time', 'recover'];
 let errors = 0;
+/** Faults that the start-up test causes on purpose. */
+const forgiven: string[] = [];
 const report = (message: string): void => {
+  if (forgiven.some(f => message.includes(f))) return;
   errors++;
   console.error(`[poco] ${message}`);
 };
@@ -26,7 +32,12 @@ process.on('unhandledRejection', e => report(e instanceof Error ? e.stack ?? e.m
 app.commandLine.appendSwitch('disable-background-networking');
 // The start-up test uses its own empty folder, so it never touches real settings.
 if (SMOKE) app.setPath('userData', join(app.getPath('temp'), `pocoloco-smoke-${process.pid}`));
-if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();
+const X11 = '--ozone-platform=x11';
+if (needsX11(process.platform, process.env, app.commandLine.hasSwitch('ozone-platform'))) {
+  // An AppImage has to be started as a whole, because its contents disappear when this copy ends.
+  spawn(process.env['APPIMAGE'] ?? process.execPath, [...process.argv.slice(1), X11], { detached: true, stdio: 'inherit' }).unref();
+  app.exit(0);
+} else if (!SMOKE && !app.requestSingleInstanceLock()) app.quit();
 else void app.whenReady().then(start);
 app.on('window-all-closed', () => { /* Poco stays until you quit */ });
 
@@ -34,7 +45,7 @@ async function start(): Promise<void> {
   if (process.platform === 'darwin') app.dock?.hide();
   const network = goOffline(session.defaultSession);
   const clips = loadClips(join(import.meta.dirname, 'clips'), report);
-  const store = new Store(app.getPath('userData'), report);
+  const store = new Store(app.getPath('userData'), report, defaultsFor(process.platform));
   const cursor: Point = { x: 5, y: 5 }, person = { idle: 0 };
   const login = (on: boolean): void => startAtLogin(on, {
     platform: process.platform, packaged: app.isPackaged && !SMOKE, config: process.env['XDG_CONFIG_HOME'] || join(app.getPath('home'), '.config'),
@@ -44,7 +55,7 @@ async function start(): Promise<void> {
   const home = app.getPath(SMOKE ? 'userData' : 'home');
   const claude = { watch: new AgentWatch(join(home, '.pocoloco', 'agents')), connect: (on: boolean) => (on ? installHook(home, process.platform) : uninstallHook(home)) };
   const poco = new Companion({
-    claude,
+    claude, report,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
     ...(SMOKE ? { pretend: true, readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
@@ -61,8 +72,8 @@ async function start(): Promise<void> {
   if (SMOKE) {
     // Never leave a stuck copy behind.
     setTimeout(() => { report('the start-up test took too long'); app.exit(1); }, 90_000);
-    const napCpu = await smoke({ poco, clips, cursor, person, settings, store, parts: PARTS, report }).catch((e: Error) => { report(e.stack ?? e.message); return null; });
-    console.log(JSON.stringify({ clips: clips.size, errors, blocked: network.blocked(), ...(napCpu === null ? {} : { napCpu }) }));
+    const napCpu = await smoke({ poco, clips, cursor, person, settings, store, parts: PARTS, report, forgive: f => forgiven.push(f) }).catch((e: Error) => { report(e.stack ?? e.message); return null; });
+    console.log(JSON.stringify({ clips: clips.size, errors, blocked: network.blocked(), display: app.commandLine.getSwitchValue('ozone-platform') || 'default', ...(napCpu === null ? {} : { napCpu }) }));
     app.exit(errors || network.blocked() ? 1 : 0);
     return;
   }
@@ -74,7 +85,12 @@ async function start(): Promise<void> {
   // Built on each click, so that its labels always match what Poco is doing.
   const open = (): void => tray.popUpContextMenu(poco.menu());
   if (process.platform === 'linux') {
-    const refresh = (): void => tray.setContextMenu(Menu.buildFromTemplate(poco.menuItems()));
+    let shown = '';
+    const refresh = (): void => {
+      // A new menu closes the one that you may be reading.
+      const items = poco.menuItems(), now = JSON.stringify(items);
+      if (now !== shown) { shown = now; tray.setContextMenu(Menu.buildFromTemplate(items)); }
+    };
     refresh();
     setInterval(refresh, 5000);
   } else {

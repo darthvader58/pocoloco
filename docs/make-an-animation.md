@@ -82,7 +82,7 @@ To jump instead of gliding, add `"ease": "snap"` to a key. Poco then holds that 
 }
 ```
 
-That is a finished trick. Add a line about it to the README, run `npm test`, and [open a pull request](../CONTRIBUTING.md).
+That is a finished trick. Add a line such as `- **Sneaky look**: left, right, wink.` to the list in the README, run `npm test`, and [open a pull request](../CONTRIBUTING.md).
 
 ## Everything a pose can change
 

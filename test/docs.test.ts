@@ -7,9 +7,8 @@ import { loadClips } from '../src/main/clips.ts';
 const readme = readFileSync('README.md', 'utf8'), guide = readFileSync('docs/make-an-animation.md', 'utf8');
 const clips = [...loadClips('clips', m => { throw new Error(m); }).values()];
 
-test('the README names every trick, their number and every shortcut', () => {
+test('the README names every trick and every shortcut', () => {
   for (const c of clips) expect(readme, c.id).toContain(`**${c.name}**`);
-  expect(readme).toContain(`${clips.length} animations`);
   for (const s of SHORTCUTS) expect(readme, s.name).toContain(`| ${s.letter} | ${s.name} |`);
 });
 test('the animations in the guide work', () => {

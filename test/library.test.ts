@@ -35,7 +35,8 @@ const pixelsChanged = (a: Uint8ClampedArray, b: Uint8ClampedArray): number => {
 
 test('every animation is present and valid', () => {
   expect(failures).toEqual([]);
-  expect(clips.map(c => c.id).sort()).toEqual([...EXPECTED].sort());
+  // New ones are welcome. None of these may get lost.
+  expect(clips.map(c => c.id)).toEqual(expect.arrayContaining(EXPECTED));
 });
 test.each(clips)('$id draws at every moment and never leaves the grid', c => {
   for (let i = 0; i <= 40; i++) expect(edgeTouched(frameOf(pocoOnly(c), (c.seconds * i) / 40)), `at ${i}/40`).toBe(false);

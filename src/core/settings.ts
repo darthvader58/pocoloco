@@ -30,6 +30,8 @@ export interface Settings {
   /** Whether Poco comes by now and then to say something. */
   talk: boolean;
   claudeCode: boolean;
+  /** Until when all of your messages have been dealt with. Later ones are still due, even after a restart. */
+  lastSeen: number | null;
 }
 
 export const DEFAULTS: Settings = {
@@ -53,7 +55,11 @@ export const DEFAULTS: Settings = {
   shortcuts: true,
   talk: true,
   claudeCode: false,
+  lastSeen: null,
 };
+
+/** Shortcuts take their keys away from other apps. On a Mac those keys are rarely used, but elsewhere editors need them. */
+export const defaultsFor = (platform: string): Settings => ({ ...DEFAULTS, shortcuts: platform === 'darwin' });
 
 type Loose = Record<string, unknown>;
 const loose = (v: unknown): Loose => (typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Loose : {});
@@ -151,12 +157,13 @@ function repair(raw: unknown, or: Settings): Settings {
     shortcuts: flag(s['shortcuts'], or.shortcuts),
     talk: flag(s['talk'], or.talk),
     claudeCode: flag(s['claudeCode'], or.claudeCode),
+    lastSeen: typeof s['lastSeen'] === 'number' && Number.isFinite(s['lastSeen']) ? s['lastSeen'] : or.lastSeen,
   };
 }
 
 /** Reads saved settings. Never throws: anything missing or broken becomes its default. */
-export function parseSettings(raw: unknown): Settings {
-  return repair(raw, DEFAULTS);
+export function parseSettings(raw: unknown, defaults = DEFAULTS): Settings {
+  return repair(raw, defaults);
 }
 
 /** Applies a change from the settings window. Anything that makes no sense keeps its current value. */

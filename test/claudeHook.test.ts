@@ -120,12 +120,17 @@ test('your own formatting is kept, and a file without Poco in it is not touched'
   await installHook(home, 'darwin');
   expect(read()).toContain('\n\t"model"');
 });
+test('the Windows command uses the folder that Poco watches, also when the home drive is somewhere else', () => {
+  const command = hooksOf(addHooks({}, 'win32'))['Stop']![0]!.hooks[0]!['command'] as string;
+  expect(command).toContain('$env:USERPROFILE');
+  expect(command).not.toMatch(/\$HOME\b/i);
+});
 test.runIf(!posix)('on Windows the real command saves only the state and prints nothing', async () => {
   const { home } = homeWith(original), agents = join(home, '.pocoloco', 'agents');
   await installHook(home, 'win32');
   const command = hooksOf(addHooks({}, 'win32'))['Stop']![0]!.hooks[0]!['command'] as string;
   const out = await new Promise<string>((done, fail) => {
-    const env = { ...process.env, USERPROFILE: home, HOMEDRIVE: home.slice(0, 2), HOMEPATH: home.slice(2) };
+    const env = { ...process.env, USERPROFILE: home, HOMEDRIVE: 'C:', HOMEPATH: '\\' };
     const child = execFile('powershell', ['-NoProfile', '-Command', command], { env }, (e, o, err) => { if (e) fail(e); else done(o + err); });
     child.stdin!.end(JSON.stringify({ session_id: 'abc-1', prompt: 'SECRET "session_id": "wrong"' }));
   });

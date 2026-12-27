@@ -2,7 +2,7 @@
 
 # Pocoloco
 
-Meet **Poco**, a tiny puppy god who lives on your desktop. Poco watches your cursor, answers when you pet them, brings you messages, reminds you to rest, and gets up to 51 animations of nonsense in between.
+Meet **Poco**, a tiny puppy god who lives on your desktop. Poco watches your cursor, answers when you pet them, brings you messages, reminds you to rest, and gets up to more than 50 kinds of nonsense in between.
 
 Free, open source, and completely offline. For Mac, Windows and Linux.
 
@@ -44,6 +44,8 @@ Poco appears in the bottom right corner. A paw in the menu bar (or the tray) ope
 ### Shortcuts
 
 They work in every app. Hold **Control + Option** on a Mac, or **Alt + Shift** on Windows and Linux, and press a letter.
+
+Other apps do not get these keys while Poco uses them. On a Mac hardly any app needs them. On Windows and Linux many editors do, so the shortcuts are off there until you switch them on under **Keyboard shortcuts** in the menu. If you also switch on **React to typing, and share keys with other apps**, both Poco and the app you are in get them.
 
 | Letter | What Poco does | Letter | What Poco does |
 |---|---|---|---|
@@ -140,13 +142,15 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 
 ## Privacy
 
-Poco never goes online. There is no account, no tracking, no update check and no server. Every network request is blocked in the app itself, and tests check that. Your settings are one file on your computer.
+Poco never goes online. There is no account, no tracking, no update check and no server. Every network request is blocked in the app itself, and tests check that. Your settings are one file on your computer, `settings.json` in Poco's folder.
 
-Poco only notices typing if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Nothing is stored.
+Poco only notices typing, scrolling and clicks in other apps if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Of a click, Poco only uses the place, right after you clicked Poco. Nothing of this is stored.
+
+With Claude Code switched on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or Claude write is kept. Switch this off before you delete Poco, so that the hooks are removed as well.
 
 ## Good to know
 
-- Tested by hand on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues) what is odd.
+- Tried out on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues) what is odd.
 - On Linux with Wayland, Poco runs through XWayland. Following the cursor may be patchy there.
 - Poco uses about 2% of one processor core while napping.
 
@@ -169,4 +173,4 @@ Poco was inspired by [Comnyang](https://comnyang.com), a lovely desktop cat. The
 
 ## License
 
-The code, animations and drawings are free under the [AGPL-3.0](LICENSE). The names Poco and Pocoloco are not part of that license, so please give your own version a different name.
+The code, animations and drawings are free under the [AGPL-3.0](LICENSE). The names Poco and Pocoloco are not part of that license, so please give your own version a different name. The software inside Poco has [its own licenses](THIRD-PARTY.md).

@@ -27,3 +27,9 @@ jobs:
       - run: npm run package -- --dir
       - name: Start the packaged app
         run: ${{ matrix.screen }} npm run smoke -- --app=${{ matrix.app }}
+      - name: Start on a Wayland desktop, the way a double-click does
+        if: runner.os == 'Linux'
+        env: { XDG_SESSION_TYPE: wayland }
+        run: |
+          ${{ matrix.screen }} bash -c '${{ matrix.app }} --no-sandbox --smoke=clips | tee out.txt'
+          grep '"errors":0' out.txt | grep '"display":"x11"'

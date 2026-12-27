@@ -17,8 +17,8 @@ test('one session finishing does not hide another still working', () => {
 test('a crashed session is forgotten', () => {
   const a = new Agents();
   a.report('1', 'working', 0);
-  expect(a.current(5 * MIN - 1)).toBe('working');
-  expect(a.current(5 * MIN + 1)).toBeNull();
+  expect(a.current(30 * MIN - 1)).toBe('working');
+  expect(a.current(30 * MIN + 1)).toBeNull();
 });
 test('a question counts for half a minute, because nothing tells Poco that you answered it', () => {
   const a = new Agents();

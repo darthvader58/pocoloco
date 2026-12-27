@@ -6,6 +6,7 @@ import { DEFAULT_LOOK } from '../core/look.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { GRID } from '../core/poco.ts';
 import { drawClip } from '../core/scene.ts';
+import { Reminders } from '../core/reminders.ts';
 import { DEFAULTS } from '../core/settings.ts';
 import { accelerator, SHORTCUTS } from '../core/shortcuts.ts';
 import type { Companion } from './companion.ts';
@@ -13,7 +14,7 @@ import type { SettingsWindow } from './settingsWindow.ts';
 import { Store } from './store.ts';
 
 /** The start-up test: it runs the real app with a pretend person, in a folder of its own. */
-interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; person: { idle: number }; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void }
+interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; person: { idle: number }; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void; forgive: (problem: string) => void }
 let report: Setup['report'] = () => {};
 const realNow = Date.now;
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
@@ -30,13 +31,14 @@ export async function smoke(o: Setup): Promise<number | null> {
   if (PARTS.includes('settings')) await settings(o);
   if (PARTS.includes('touch')) await touch(o);
   if (PARTS.includes('time')) await time(o);
+  if (PARTS.includes('recover')) await recover(o);
   const napCpu = PARTS.includes('nap') ? await nap(o) : null;
   if (poco.pet.shown === 0) report('no frame was ever shown');
   return napCpu;
 }
 
 const settle = async (poco: Companion, ms: number, until?: () => boolean): Promise<boolean> => {
-  for (const end = Date.now() + ms; Date.now() < end;) {
+  for (const end = realNow() + ms; realNow() < end;) {
     poco.tick();
     if (until?.()) return true;
     await wait(10);
@@ -258,9 +260,14 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
     const w = bubble.window.getBounds();
     expectThat(w.x >= a.x && w.y >= a.y && w.x + w.width <= a.x + a.width && w.y + w.height <= a.y + a.height, 'the bubble should be on the screen');
   }
+  expectThat(bubble.clickable, 'you should be able to click away what Poco says');
   poco.say('', 0);
   await settle(poco, 100);
   expectThat(!bubble.visible, 'the bubble should go away');
+  poco.change({ note: 'Buy milk' });
+  expectThat(await settle(poco, 2000, () => bubble.visible), 'a pinned note should show');
+  expectThat(!bubble.clickable, 'a pinned note should not catch clicks that are meant for the app below');
+  poco.change({ note: '' });
 
   poco.stroll('anywhere', 'Just checking on you.');
   await settle(poco, 1500, () => poco.brain.current === 'run');
@@ -306,9 +313,13 @@ async function nap({ poco, person }: Setup): Promise<number | null> {
 }
 
 let ahead = 0;
-/** Takes over the clock. The result moves it on in small steps, and stops early when `until` is true. */
+/**
+ * Takes over the clock, which then stands still on its own, so that a busy computer changes nothing.
+ * The result moves it on in small steps, and stops early when `until` is true.
+ */
 function clockwork(poco: Companion): (seconds: number, until?: () => boolean, step?: number) => Promise<boolean> {
-  if (Date.now === realNow) Date.now = () => realNow() + ahead;
+  const began = realNow();
+  if (Date.now === realNow) Date.now = () => began + ahead;
   return async (seconds, until, step = 40) => {
     for (let t = 0, i = 0; t < seconds * 1000; t += step) {
       ahead += step;
@@ -433,6 +444,33 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
   await rest();
 }
 
+/** Breaks things on purpose, to see whether Poco carries on. */
+async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
+  const until = async (ms: number, ok: () => boolean): Promise<boolean> => { for (const end = realNow() + ms; realNow() < end;) { if (ok()) return true; await wait(50); } return ok(); };
+  const alive = async (): Promise<boolean> => { const before = poco.pet.shown; return await until(6000, () => poco.pet.shown > before + 5); };
+  Object.assign(cursor, middleOf(poco));
+  poco.start();
+  expectThat(await alive(), 'Poco should move');
+  const { tick } = poco;
+  let faults = 0;
+  forgive('a pretend fault');
+  poco.tick = () => { if (faults++ < 2) throw new Error('a pretend fault'); return tick.call(poco); };
+  await until(4000, () => faults > 2);
+  expectThat(await alive(), 'Poco should carry on after a fault');
+  forgive('a window crashed');
+  poco.pet.window.webContents.forcefullyCrashRenderer();
+  await wait(300);
+  expectThat(await alive(), 'Poco should come back when the page crashes');
+  poco.say('Still here', 20);
+  await until(3000, () => poco.bubble.visible);
+  poco.bubble.window.webContents.forcefullyCrashRenderer();
+  await wait(300);
+  const words = async (): Promise<string> => await Promise.race([poco.bubble.window.webContents.executeJavaScript(`document.querySelector('#text')?.textContent ?? ''`) as Promise<string>, wait(500).then(() => '')]).catch(() => '');
+  let said = '';
+  for (let i = 0; i < 12 && said !== 'Still here'; i++) { await wait(300); said = await words(); }
+  expectThat(said === 'Still here' && poco.bubble.visible, 'the words should come back when their page crashes');
+}
+
 /** Lives through hours of reminders, naps and focus rounds in a few seconds, by moving the clock ahead. */
 async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   const key = (letter: string): void => poco.act(SHORTCUTS.find(s => s.letter === letter)!);
@@ -483,14 +521,20 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   person.idle = 300;
   leave('alone');
   expectThat(await pass(125, says('alone')), 'a message should also show while the mouse rests');
-  await pass(70);
+  await pass(130);
   expectThat(!says('alone')() && store.get().messages.length === 1, 'a message that nobody saw should be kept');
+  const restarted = (): string[] => new Reminders({ settings: () => store.get(), now: Date.now(), since: store.get().lastSeen }).tick(Date.now() + 1000).map(d => d.text);
+  expectThat(restarted().join() === 'While you were away: alone', `a message that nobody saw should survive a restart, not "${restarted().join()}"`);
   person.idle = 0;
   expectThat(await pass(5, says('alone')), 'a message that nobody saw should come back when you do');
   click();
   await pass(1);
   expectThat(store.get().messages.length === 0, 'a message that was read after all should be gone');
   await calmDown();
+  poco.change({ messages: [{ id: 'daily', text: 'daily', at: '00:01', daily: true }] });
+  await pass(3);
+  expectThat(restarted().length === 0 && store.get().lastSeen !== null, 'a restart should not repeat what was seen');
+  poco.change({ messages: [] });
 
   key('R');
   await pass(4, says('Breathe'));

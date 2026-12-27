@@ -2,6 +2,7 @@ import { BrowserWindow, ipcMain, type IpcMainEvent } from 'electron';
 import { join } from 'node:path';
 import type { SoundId } from '../core/clip.ts';
 import type { Point } from '../core/pixels.ts';
+import { reviveAfterCrash } from './revive.ts';
 
 export type Scale = 1 | 2 | 3;
 export interface Frame {
@@ -9,7 +10,6 @@ export interface Frame {
   sound: { id: SoundId; volume: number } | null;
 }
 type PointerKind = 'press' | 'release' | 'menu';
-
 
 export const SAFE_PAGE = { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } as const;
 
@@ -42,10 +42,15 @@ export class PetWindow {
     this.window.setIgnoreMouseEvents(true);
     ipcMain.on('pet:pointer', this.onPointer);
     ipcMain.on('pet:shown', this.onShown);
-    this.ready = this.window.loadFile(join(import.meta.dirname, 'pet.html')).then(() => {
-      this.window.webContents.send('pet:size', this.grid, this.scale);
-      this.window.showInactive();
-    });
+    this.ready = this.load();
+    reviveAfterCrash(this.window, () => void this.load());
+  }
+
+  private async load(): Promise<void> {
+    await this.window.loadFile(join(import.meta.dirname, 'pet.html'));
+    this.last = '';
+    this.window.webContents.send('pet:size', this.grid, this.scale);
+    this.window.showInactive();
   }
 
   private onPointer = (e: IpcMainEvent, kind: PointerKind): void => {
@@ -70,12 +75,14 @@ export class PetWindow {
   }
 
   show(frame: Frame): void {
+    // A page that crashed gets the whole picture once it is back.
+    if (this.window.isDestroyed() || this.window.webContents.isCrashed()) return;
     const p = frame.pixels;
     // Comparing the picture is cheaper than sending and painting one that has not changed.
     const same = Buffer.from(p.buffer, p.byteOffset, p.byteLength).toString('latin1');
     if (same === this.last && !frame.sound) return;
     this.last = same;
-    if (!this.window.isDestroyed()) this.window.webContents.send('pet:frame', frame);
+    this.window.webContents.send('pet:frame', frame);
   }
 
   /** Puts the top left corner of the picture at a point on the screen. */
