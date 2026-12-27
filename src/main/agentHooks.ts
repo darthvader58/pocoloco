@@ -32,7 +32,7 @@ const KITS: Record<Exclude<AgentId, 'other' | 'opencode'>, Kit> = {
   },
   codex: {
     folder: ['.codex'], file: ['hooks.json'], events: [['UserPromptSubmit', 'working'], ['Stop', 'done'], ['PermissionRequest', 'needs-you'], ['SessionEnd', 'ended']],
-    hook: ({ here }, event) => ({ type: 'command', command: here, timeout: event === 'SessionEnd' ? 3 : 5 }),
+    hook: ({ here }, event) => ({ type: 'command', command: here, timeout: event === 'SessionEnd' ? 3 : 5, statusMessage: 'Telling Poco' }),
   },
   grok: { folder: ['.grok'], file: ['hooks', 'pocoloco.json'], alone: true, events: [['UserPromptSubmit', 'working'], ['Stop', 'done'], ['StopFailure', 'failed'], ['Notification', 'needs-you'], ['SessionEnd', 'ended']], hook: usual },
   cursor: { folder: ['.cursor'], file: ['hooks.json'], plain: true, version: 1, events: [['beforeSubmitPrompt', 'working'], ['stop', 'done'], ['sessionEnd', 'ended']], hook: ({ here }) => ({ command: here, timeout: 5 }) },
@@ -219,7 +219,7 @@ async function rewrite(file: string, change: (settings: unknown) => Loose): Prom
       const settings: unknown = before === null ? {} : JSON.parse(before), changed = change(settings);
       if (JSON.stringify(changed) === JSON.stringify(settings)) return { ok: true };
       mine = JSON.stringify(removeHooks(settings)) === JSON.stringify(settings);
-      after = `${JSON.stringify(changed, null, /\n([ \t]+)"/.exec(before ?? '')?.[1] ?? 2)}\n`;
+      after = `${JSON.stringify(changed, null, /\n([ \t]+)"/.exec(before ?? '')?.[1] ?? 2)}${before && !before.endsWith('\n') ? '' : '\n'}`;
     } catch {
       return { ok: false, reason: `Poco could not understand ${file}, so nothing was changed.` };
     }

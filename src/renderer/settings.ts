@@ -240,7 +240,7 @@ function breaks(): HTMLElement[] {
 
 /** What some agents need besides the switch. */
 const AGENT_HELP: Partial<Record<AgentId, string>> = {
-  codex: 'Then type /hooks in Codex once, and allow the new ones.',
+  codex: 'The next time you start Codex, it asks about 4 new hooks called “Telling Poco”. Allow them.',
   cursor: 'It tells Poco when it is done, but not when it has a question.',
   opencode: 'Needs version 1.18.29 or newer.',
 };
