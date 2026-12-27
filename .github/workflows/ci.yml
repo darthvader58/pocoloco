@@ -1,0 +1,29 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, app: release/mac-arm64/Pocoloco.app/Contents/MacOS/Pocoloco }
+          - { os: windows-latest, app: release/win-unpacked/Pocoloco.exe }
+          - { os: ubuntu-latest, app: release/linux-unpacked/pocoloco, screen: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: ${{ matrix.screen }} npm run smoke
+      - run: npm run package -- --dir
+      - name: Start the packaged app
+        run: ${{ matrix.screen }} npm run smoke -- --app=${{ matrix.app }}

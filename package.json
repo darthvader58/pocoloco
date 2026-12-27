@@ -2,6 +2,11 @@
   "name": "pocoloco",
   "version": "1.0.0",
   "description": "Poco, a tiny pixel puppy god who lives on your desktop.",
+  "homepage": "https://github.com/darthvader58/pocoloco",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/darthvader58/pocoloco.git"
+  },
   "license": "AGPL-3.0-only",
   "author": "darthvader58",
   "type": "module",
@@ -15,9 +20,11 @@
     "build": "node build.mjs",
     "test": "vitest run",
     "check": "tsc --noEmit",
-    "sheet": "node tools/sheet.ts"
+    "sheet": "node tools/sheet.ts",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
     "@types/node": "24.10.1",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",

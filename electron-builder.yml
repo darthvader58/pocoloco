@@ -1,0 +1,63 @@
+appId: io.github.darthvader58.pocoloco
+productName: Pocoloco
+copyright: Copyright © 2026 darthvader58
+directories:
+  output: release
+# Do not add `files` to a single system below: electron-builder would then pack the whole folder.
+files:
+  - dist/**
+  - LICENSE
+  - "!node_modules/uiohook-napi/{src,libuiohook,binding.gyp}"
+  - "!node_modules/uiohook-napi/prebuilds/!(${platform}-*)/**"
+  - "!**/*.map"
+# The names carry no version, so that links to the newest download never change.
+artifactName: Pocoloco-${os}-${arch}.${ext}
+electronLanguages: [en, en-US]
+# The key library comes ready-made for every system.
+npmRebuild: false
+# Poco never updates itself, so no update files are needed.
+publish: null
+# Closes doors that Poco never uses.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+
+mac:
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+    - { target: zip, arch: [arm64, x64] }
+  category: public.app-category.entertainment
+  # Signed without a paid Apple certificate.
+  identity: "-"
+  notarize: false
+  extendInfo:
+    LSUIElement: true
+    # Electron mentions these by default, but Poco never uses them.
+    NSAudioCaptureUsageDescription: null
+    NSBluetoothAlwaysUsageDescription: null
+    NSBluetoothPeripheralUsageDescription: null
+    NSCameraUsageDescription: null
+    NSMicrophoneUsageDescription: null
+dmg:
+  title: Pocoloco
+  writeUpdateInfo: false
+
+win:
+  target:
+    - { target: nsis, arch: [x64] }
+nsis:
+  oneClick: true
+  perMachine: false
+
+linux:
+  target:
+    - { target: AppImage, arch: [x64] }
+    - { target: deb, arch: [x64] }
+  category: Game
+  synopsis: A tiny pixel puppy god who lives on your desktop
+  maintainer: darthvader58 <65155843+darthvader58@users.noreply.github.com>
+  # Wayland does not let apps place their own windows.
+  executableArgs: ["--ozone-platform=x11"]

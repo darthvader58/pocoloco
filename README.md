@@ -1,0 +1,172 @@
+<p align="center"><img src="docs/hero.gif" width="1000" alt="Poco, a small pixel puppy with a halo, gives a high five, runs zoomies, digs up a crown, stomps on two big keys and howls at the moon"></p>
+
+# Pocoloco
+
+Meet **Poco**, a tiny puppy god who lives on your desktop. Poco watches your cursor, answers when you pet them, brings you messages, reminds you to rest, and gets up to 51 animations of nonsense in between.
+
+Free, open source, and completely offline. For Mac, Windows and Linux.
+
+## Get Poco
+
+| | |
+|---|---|
+| **Mac** (Apple chip) | [Pocoloco-mac-arm64.dmg](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-mac-arm64.dmg) |
+| **Mac** (Intel) | [Pocoloco-mac-x64.dmg](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-mac-x64.dmg) |
+| **Windows** | [Pocoloco-win-x64.exe](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-win-x64.exe) |
+| **Linux** (Ubuntu, Debian) | [Pocoloco-linux-amd64.deb](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-linux-amd64.deb) |
+| **Linux** (others) | [Pocoloco-linux-x86_64.AppImage](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-linux-x86_64.AppImage) |
+
+Poco needs macOS 13, Windows 10 or a recent Linux.
+
+### Opening Poco for the first time
+
+Certificates that make these warnings go away cost money every year, and Poco is free. So your computer asks once whether you are sure.
+
+**Mac**
+1. Open the downloaded file and drag Pocoloco into Applications.
+2. Open Pocoloco. The Mac says that it could not verify it. Choose **Done**.
+3. Open **System Settings**, then **Privacy & Security**. Scroll down to Pocoloco and choose **Open Anyway**.
+
+**Windows:** when a blue window appears, choose **More info**, then **Run anyway**.
+
+**Linux:** install the `.deb`, or make the AppImage executable and open it. AppImages need `libfuse2`.
+
+Poco appears in the bottom right corner. A paw in the menu bar (or the tray) opens the menu.
+
+## Play with Poco
+
+- **Pet** Poco by moving the cursor back and forth over the head. Keep going and a back leg starts to thump.
+- **Click** the nose for a boop. **Drag** Poco anywhere. In the air, a cloud appears. **Throw** Poco, and the ears become wings.
+- **Click Poco, then click somewhere else.** Poco runs there, stays for a few seconds, and goes home.
+- **Throw a ball** from the menu. Poco brings it back. Usually.
+- **Work.** Now and then Poco strolls over to check on you, and tells you when it is time to stretch, drink or breathe.
+
+### Shortcuts
+
+They work in every app. Hold **Control + Option** on a Mac, or **Alt + Shift** on Windows and Linux, and press a letter.
+
+| Letter | What Poco does | Letter | What Poco does |
+|---|---|---|---|
+| C | Come here | P | Puppy eyes |
+| T | Talk to me | F | High five |
+| R | Relax with me | O | Roll over |
+| B | Throw a ball | S | Shake off |
+| Z | Zoomies | W | Happy wiggle |
+| H | Howl | Y | Big yawn |
+| D | Dig | X | Tail chase |
+| K | Key stomp | G | Golden blessing |
+
+## Make Poco yours
+
+<p align="center"><img src="docs/settings.png" width="760" alt="The settings window: Poco sits in a meadow at night, next to a choice of coats and colors"></p>
+
+- **Coat:** eight coats, or your own colors for fur, ears, belly and collar. Eye patch, spots or socks. Halo on or off.
+- **Black and white:** exactly two colors, nothing else. It can be swapped for dark desktops.
+- **Tail:** short, curly or long. It wags gently, happily or like a helicopter, as fast and as far as you like.
+- **Tricks:** switch each one off, or choose how often Poco has the idea.
+- **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
+- **Everyday:** size, sound (off by default), calm mode, shortcuts, and starting at login.
+
+### Claude Code
+
+Switch it on in the settings, and Poco thinks along while [Claude Code](https://claude.com/claude-code) works, dances when it is done, and calls you when it has a question. This adds four small hooks to `~/.claude/settings.json`. Your own hooks stay, a backup is made first, and switching it off takes them out again.
+
+## Everything Poco can do
+
+<p align="center"><img src="docs/tricks.gif" alt="All of Poco's animations playing at once"></p>
+
+**With you**
+
+- **Eye follow**: the eyes follow your cursor, and then the whole head.
+- **Head tilt**: left, then right, when your cursor stops nearby.
+- **Puppy eyes**: huge and shiny, when you have ignored Poco for too long.
+- **Pounce**: wiggles, then leaps at a fast cursor.
+- **Head pats**: leans into your cursor with closed eyes and hearts.
+- **Leg thump**: you found the spot.
+- **Belly rub**: flops over.
+- **Boop**: click the nose, and Poco sneezes a tiny lightning bolt.
+- **Scruff carry**: dangles while you carry them.
+- **Dizzy**: stars, after too much shaking.
+- **Ear glide**: spreads both ears and sails down.
+- **Paw typing**: types along on a tiny keyboard.
+- **Key stomp**: stomps on two very big keys.
+- **Overheat**: you are typing too fast.
+- **Tug-of-war**: pulls back when you scroll.
+- **Fetch**: runs after the ball.
+- **Welcome home**: a wiggle from nose to tail when you return.
+
+**On their own**
+
+- **Zoomies**: no reason needed.
+- **Dig**: a real hole, with dirt flying.
+- **Buried treasure**: a bone, a sock, a lost key or a tiny crown.
+- **Howl**: a small moon rises. More likely at night.
+- **Tail chase**: catches it, and does not know what to do next.
+- **Butt scoot**: with a blank expression.
+- **Play bow**: front down, tail up.
+- **Roll over**: then checks whether you saw it.
+- **Ear scratch**: the halo is in the way.
+- **Shake off**: travels from nose to tail.
+- **Big yawn**: with a curled tongue.
+- **Nap circles**: three turns, then sleep.
+- **Dream run**: paws twitching under a dream.
+- **Sploot**: flat, with the back legs out.
+- **Sniff trail**: follows a scent along the floor.
+- **Bone chew**: settles in with a bone.
+- **Slipper thief**: trots past and looks guilty.
+- **Stick too wide**: the stick does not fit past the edge of the screen.
+- **Butterfly snap**: it lands on Poco's nose.
+- **Bark at nothing**: then acts as if nothing happened.
+- **Hiccups**: each one lifts Poco off the ground.
+- **High five**: click the paw.
+- **Peekaboo**: looks in from the edge of the screen.
+
+**Small miracles**
+
+- **Halo slip**: falls over the eyes, and is nudged back.
+- **Cloud ride**: across the whole screen.
+- **Golden blessing**: a glowing paw print on your screen.
+- **Personal raincloud**: rains until you drink some water.
+
+**Helping out**
+
+- **Breathe with me**: the belly rises and falls at your pace.
+- **Downward dog**: stretch along.
+- **Guard dog**: sits at attention while you focus.
+- **Sign holder**: brings you a message.
+- **Thinking tilt**: Claude Code is working.
+- **Done dance**: Claude Code is done.
+- **Paw on the glass**: Claude Code has a question.
+
+## Privacy
+
+Poco never goes online. There is no account, no tracking, no update check and no server. Every network request is blocked in the app itself, and tests check that. Your settings are one file on your computer.
+
+Poco only notices typing if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Nothing is stored.
+
+## Good to know
+
+- Tested by hand on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues) what is odd.
+- On Linux with Wayland, Poco runs through XWayland. Following the cursor may be patchy there.
+- Poco uses about 2% of one processor core while napping.
+
+## Make your own animation
+
+Every trick is a small text file, and no programming is needed. The [guide](docs/make-an-animation.md) builds one from start to finish. New tricks are welcome: see [CONTRIBUTING](CONTRIBUTING.md).
+
+To run Poco from the source code, you need [Node.js](https://nodejs.org) 24:
+
+```sh
+git clone https://github.com/darthvader58/pocoloco.git
+cd pocoloco
+npm install
+npm start
+```
+
+## Thanks
+
+Poco was inspired by [Comnyang](https://comnyang.com), a lovely desktop cat. The two projects are not affiliated, and Poco shares no code or art with it. Keys are heard through [uiohook-napi](https://github.com/SnosMe/uiohook-napi).
+
+## License
+
+The code, animations and drawings are free under the [AGPL-3.0](LICENSE). The names Poco and Pocoloco are not part of that license, so please give your own version a different name.

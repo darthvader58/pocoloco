@@ -120,3 +120,16 @@ test('your own formatting is kept, and a file without Poco in it is not touched'
   await installHook(home, 'darwin');
   expect(read()).toContain('\n\t"model"');
 });
+test.runIf(!posix)('on Windows the real command saves only the state and prints nothing', async () => {
+  const { home } = homeWith(original), agents = join(home, '.pocoloco', 'agents');
+  await installHook(home, 'win32');
+  const command = hooksOf(addHooks({}, 'win32'))['Stop']![0]!.hooks[0]!['command'] as string;
+  const out = await new Promise<string>((done, fail) => {
+    const env = { ...process.env, USERPROFILE: home, HOMEDRIVE: home.slice(0, 2), HOMEPATH: home.slice(2) };
+    const child = execFile('powershell', ['-NoProfile', '-Command', command], { env }, (e, o, err) => { if (e) fail(e); else done(o + err); });
+    child.stdin!.end(JSON.stringify({ session_id: 'abc-1', prompt: 'SECRET "session_id": "wrong"' }));
+  });
+  expect(out.trim()).toBe('');
+  expect(readdirSync(agents)).toEqual(['abc-1']);
+  expect(readFileSync(join(agents, 'abc-1'), 'utf8').trim()).toBe('done');
+}, 30_000);
