@@ -65,6 +65,8 @@ export class Companion {
   readonly motion: Motion;
   readonly reminders: Reminders;
   readonly toy: Toy;
+  /** The screens as Poco last saw them. */
+  private known = JSON.stringify(screens());
   readonly keys: Keys;
   private readonly wander: Wander;
   private readonly store: Store;
@@ -148,8 +150,18 @@ export class Companion {
     this.pet.on('release', () => this.letGo());
     this.pet.on('menu', () => this.menu().popup());
     for (const change of ['display-added', 'display-removed', 'display-metrics-changed'] as const) {
-      screen.on(change as 'display-added', () => { this.setPeek(false); this.motion.setAreas(screens()); this.toy.putAway(); });
+      screen.on(change as 'display-added', () => this.lookAtScreens());
     }
+  }
+
+  /** Finds a new place when the screens have changed. The system often says so when nothing has, and then the game goes on. */
+  lookAtScreens(areas = screens()): void {
+    const found = JSON.stringify(areas);
+    if (found === this.known) return;
+    this.known = found;
+    this.setPeek(false);
+    this.motion.setAreas(areas);
+    this.toy.setAreas(areas);
   }
 
   /** The user's settings, plus calm mode when the system asks for less motion. */

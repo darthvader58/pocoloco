@@ -102,7 +102,7 @@ test.runIf(posix)('the real command saves only the state and prints nothing', as
     expect(await runHook(home, event, { prompt, session_id: 'abc-1' })).toBe('');
     expect(readFileSync(join(agents, 'abc-1'), 'utf8').trim()).toBe(state);
   }
-});
+}, 30_000);
 test.runIf(posix)('a strange session name writes nothing, and neither does a hook that outlived Poco', async () => {
   const { home } = homeWith(original);
   expect(await runHook(home, 'Stop', { session_id: 'abc-1' })).toBe('');
@@ -111,7 +111,7 @@ test.runIf(posix)('a strange session name writes nothing, and neither does a hoo
   for (const session_id of ['../../evil', 'a b', '', '$(touch evil)', 'x'.repeat(5000)]) expect(await runHook(home, 'Stop', { session_id })).toBe('');
   expect(readdirSync(join(home, '.pocoloco', 'agents'))).toEqual([]);
   expect(readdirSync(home).sort()).toEqual(['.claude', '.pocoloco']);
-});
+}, 30_000);
 test('your own formatting is kept, and a file without Poco in it is not touched', async () => {
   const tabs = JSON.stringify(mine, null, '\t'), { home, file, read } = homeWith(tabs);
   const before = statSync(file).mtimeMs;

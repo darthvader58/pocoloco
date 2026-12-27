@@ -66,6 +66,14 @@ export class Toy {
     this.giveUp();
   }
 
+  /** The screens changed. The ball stays in the game, and Poco goes after it again if that was going on. */
+  setAreas(areas: Area[]): void {
+    if (!this.ball) return;
+    if (this.fetchFrom !== null) this.ball.thrown = true;
+    this.giveUp();
+    this.ball.body.setAreas(areas);
+  }
+
   /** Ends a fetch whose ball has gone somewhere else. */
   private giveUp(): void {
     if (this.fetchFrom !== null) this.o.brain.stop('fetch');

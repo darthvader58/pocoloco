@@ -285,7 +285,7 @@ export class Motion {
 
 /** A ball to play with. Positions are its center. */
 export class Ball {
-  private readonly areas: Area[];
+  private areas: Area[];
   private readonly r: number;
   private v: Point = { x: 0, y: 0 };
   at: Point;
@@ -296,6 +296,13 @@ export class Ball {
     this.areas = areas;
     this.r = r;
     this.at = { ...at };
+  }
+
+  /** The screens changed. The ball rolls on from where it is, or back onto the nearest screen. */
+  setAreas(areas: Area[]): void {
+    if (areas.length === 0) return;
+    this.areas = areas;
+    this.still = false;
   }
 
   hold(cursor: Point): void {

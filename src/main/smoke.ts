@@ -174,6 +174,9 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
   Object.assign(cursor, { x: 5, y: 5 });
 }
 
+/** The screens as they would be with a taller Dock or taskbar. */
+const lowerScreens = () => screen.getAllDisplays().map(({ workArea: a }) => ({ ...a, height: a.height - 40 }));
+
 async function playFetch(poco: Companion, cursor: Point): Promise<void> {
   poco.toy.throw();
   const start = { window: poco.toy.window!, at: poco.toy.at! };
@@ -185,8 +188,17 @@ async function playFetch(poco: Companion, cursor: Point): Promise<void> {
     return poco.brain.current === 'fetch';
   });
   expectThat(alone, `Poco should fetch a ball thrown from the menu, which moved ${Math.round(furthest)} px`);
+  await settle(poco, 600);
+  poco.lookAtScreens(lowerScreens());
+  await settle(poco, 60);
+  expectThat(await settle(poco, 9000, () => poco.brain.current === 'fetch'), 'Poco should go after the ball again when the screen has changed');
   await settle(poco, 6000, () => poco.brain.current !== 'fetch');
   expectThat(await settle(poco, 15_000, () => !poco.toy.busy), 'the ball should come to rest');
+  // The system says this for many reasons, for example when the Dock or the taskbar changes.
+  for (const look of [() => poco.lookAtScreens(), () => { screen.emit('display-metrics-changed'); }]) {
+    look();
+    expectThat(await settle(poco, 3000, () => poco.toy.out && !poco.toy.busy), 'the ball should still be there when something about the screen changes');
+  }
   Object.assign(cursor, poco.toy.at!);
   await settle(poco, 60);
   const { window } = start.window;
@@ -585,7 +597,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(await pass(70, says('later')), 'a message should wait until the kind word is over');
   click();
   await calmDown();
-  for (const [what, disturb] of [['the screen changes', () => { screen.emit('display-metrics-changed'); }], ['Poco is picked up', () => { poco.motion.grab(cursor); poco.motion.drop(); }]] as const) {
+  for (const [what, disturb] of [['the screen changes', () => poco.lookAtScreens(lowerScreens())], ['Poco is picked up', () => { poco.motion.grab(cursor); poco.motion.drop(); }]] as const) {
     Object.assign(cursor, { x: 200, y: 200 });
     key('R');
     await pass(0.3);
@@ -636,7 +648,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   // Peeking and screens
   poco.setPeek(true);
   await pass(1);
-  screen.emit('display-metrics-changed');
+  poco.lookAtScreens();
   expectThat(poco.menuItems().some(i => i.label === 'Peek from the edge'), 'the menu should know that Poco is home after a screen change');
   await calmDown();
 

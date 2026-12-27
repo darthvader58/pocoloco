@@ -289,3 +289,15 @@ test('an interrupted Poco runs home at a speed that you can follow', () => {
   for (const p of run(m, 3)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(1500); last = p; }
   expect(last).toEqual(m.home);
 });
+
+test('the ball stays in the game when the screen changes', () => {
+  const ball = new Ball([{ x: 0, y: 0, width: 1000, height: 800 }], { x: 900, y: 700 }, 15);
+  ball.toss({ x: 0, y: 0 });
+  for (let i = 0; i < 300; i++) ball.step(1 / 60);
+  expect(ball).toMatchObject({ still: true, at: { x: 900, y: 785 } });
+  ball.setAreas([{ x: 0, y: 0, width: 800, height: 600 }]);
+  for (let i = 0; i < 300; i++) ball.step(1 / 60);
+  expect(ball.still).toBe(true);
+  expect(ball.at.y).toBe(585);
+  expect(ball.at.x).toBeLessThanOrEqual(785);
+});
