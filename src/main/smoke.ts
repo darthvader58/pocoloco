@@ -23,6 +23,10 @@ const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 export async function smoke(o: Setup): Promise<number | null> {
   const { poco, clips, cursor, parts: PARTS } = o;
   report = o.report;
+  // Not a fault, but good to know when something else goes wrong.
+  screen.on('display-metrics-changed', (_e, display, what) => {
+    if (display) console.error(`[screen] ${what.join(', ')} changed after ${process.uptime().toFixed(1)} s, now ${JSON.stringify(display.workArea)}`);
+  });
   if (PARTS.includes('clips')) await playAll(poco, clips);
   if (PARTS.includes('small')) { await handle(poco, cursor, 1); await playFetch(poco, cursor); }
   if (PARTS.includes('large')) await handle(poco, cursor, 3);
@@ -245,9 +249,14 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   expectThat(gap < 90, `Poco should stop beside the cursor, but was ${Math.round(gap)} px away`);
   Object.assign(cursor, away);
   const arrived = Date.now();
+  await settle(poco, 500);
+  // A menu bar comes and goes. That is no reason to leave.
+  poco.lookAtScreens(screen.getAllDisplays().map(({ workArea: w }) => ({ ...w, y: w.y + 24, height: w.height - 24 })));
+  await settle(poco, 500);
+  poco.lookAtScreens();
   await settle(poco, 12_000, () => poco.motion.visiting !== 'stay');
   const stayed = (Date.now() - arrived) / 1000;
-  expectThat(stayed > 4.8 && stayed < 10.3, `Poco should stay 5 to 10 seconds, not ${stayed.toFixed(1)}`);
+  expectThat(stayed > 4.8 && stayed < 10.3, `Poco should stay 5 to 10 seconds, not ${stayed.toFixed(1)} (then: ${poco.motion.visiting}, ${poco.brain.current || 'nothing'}, "${poco.words() ?? ''}")`);
   expectThat(await settle(poco, 4000, () => poco.motion.visiting === null), 'Poco should go home');
   expectThat(poco.motion.step(0).x === home.x && poco.motion.step(0).y === home.y, 'home should be where it was');
 }

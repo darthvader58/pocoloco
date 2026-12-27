@@ -39,6 +39,61 @@ test('unplugging the screen in the middle of a throw or a run brings Poco back',
   }
 });
 
+/** The same screen with a menu bar above, or a taller Dock below. */
+const menuBar: Area = { ...left, y: left.y + 24, height: left.height - 24 }, dock: Area = { ...left, height: left.height - 60 };
+
+test('a visit goes on when only the menu bar or the Dock changes', () => {
+  for (const [after, target] of [[menuBar, { x: 300, y: 400 }], [dock, { x: 300, y: 800 }]] as const) {
+    const m = motion([left], null);
+    m.visit(target, 6);
+    run(m, 1);
+    m.setAreas([after]);
+    expect(m.visiting).toBe('go');
+    run(m, 3);
+    expect(m.visiting).toBe('stay');
+    m.setAreas([left]);
+    m.setAreas([after]);
+    expect(m.visiting).toBe('stay');
+    expect(inside(m.step(0), after)).toBe(true);
+    run(m, 9);
+    expect(m.visiting).toBe(null);
+    expect(m.step(0)).toEqual(m.home);
+  }
+});
+
+test('a run or a throw goes on when only the menu bar changes', () => {
+  for (const start of [(m: Motion) => m.roam('dash', 4), (m: Motion) => m.toss({ x: -900, y: -500 })]) {
+    const m = motion([left], null);
+    start(m);
+    const before = run(m, 0.3).at(-1)!;
+    m.setAreas([menuBar]);
+    expect(m.step(0)).toEqual(before);
+    expect(m.away || m.gliding).toBe(true);
+    expect(inside(run(m, 6).at(-1)!, menuBar)).toBe(true);
+  }
+});
+
+test('a visit to a screen that is unplugged ends at home', () => {
+  const m = motion([left, right], HOME);
+  m.visit({ x: 2800, y: 500 }, 6);
+  run(m, 4);
+  m.setAreas([left]);
+  expect(m.visiting).toBe(null);
+  expect(m.step(0)).toEqual(HOME);
+});
+
+test('on the ground Poco stays on the ground when the Dock grows and shrinks, and in the air Poco stays in the air', () => {
+  const low = motion([left], null), high = motion([left], { x: 600, y: 100 });
+  for (const area of [dock, left]) {
+    low.setAreas([area]);
+    high.setAreas([area]);
+    expect(low.home.y).toBeCloseTo(floorOf(area));
+    expect(low.step(0).y).toBeCloseTo(floorOf(area));
+    expect(low.onCloud).toBe(false);
+    expect(high.home).toEqual({ x: 600, y: 100 });
+  }
+});
+
 test('a saved home on a missing screen is moved', () => {
   expect(inside(motion([left], { x: 9000, y: 9000 }).home, left)).toBe(true);
   expect(inside(motion([left], { x: -9000, y: -9000 }).home, left)).toBe(true);

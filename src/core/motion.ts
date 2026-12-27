@@ -118,11 +118,24 @@ export class Motion {
     this.mode = { kind: 'home' };
   }
 
+  /** The screens changed. A trip goes on while there is still room for it. Otherwise Poco is home at once. */
   setAreas(areas: Area[]): void {
     if (areas.length === 0) return;
+    const ground = (p: Point) => this.bounds(areaAt(this.areas, this.middle(p))).y1;
+    const before = this.home, low = ground(before) - before.y < 8;
     this.areas = areas;
-    this.home = this.fit(this.home);
-    if (this.mode.kind === 'held') return;
+    this.home = this.fit(before);
+    // Who sat on the ground still does when the Dock or the taskbar has moved it.
+    if (low) this.home.y = ground(this.home);
+    const m = this.mode, near = (p: Point) => { const f = this.fit(p); return Math.hypot(f.x - p.x, f.y - p.y) < this.size; };
+    if (m.kind === 'held' || m.kind === 'returning') return;
+    if (m.kind === 'glide' && near(this.at)) return;
+    if (m.kind === 'visit' && near(this.at) && near(m.to)) {
+      m.to = m.phase === 'back' ? { ...this.home } : this.fit(m.to);
+      if (m.phase === 'stay') this.at = this.fit(this.at);
+      return;
+    }
+    if (m.kind === 'path' && m.stops.every(near) && this.home.x === before.x && this.home.y === before.y) return;
     this.settle(this.home);
   }
 

@@ -66,11 +66,10 @@ export class Toy {
     this.giveUp();
   }
 
-  /** The screens changed. The ball stays in the game, and Poco goes after it again if that was going on. */
+  /** The screens changed. The ball stays in the game. If Poco had to give up the run for it, Poco starts again. */
   setAreas(areas: Area[]): void {
     if (!this.ball) return;
-    if (this.fetchFrom !== null) this.ball.thrown = true;
-    this.giveUp();
+    if (this.fetchFrom !== null && !this.o.motion.away) { this.ball.thrown = true; this.giveUp(); }
     this.ball.body.setAreas(areas);
   }
 
