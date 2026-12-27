@@ -5,6 +5,8 @@ import type { Point } from '../core/pixels.ts';
 import { loadClips } from './clips.ts';
 import { Companion } from './companion.ts';
 import { startAtLogin } from './login.ts';
+import { dockerSockets, DockerWatch } from './docker.ts';
+import { kubectl, KubeWatch } from './kubernetes.ts';
 import { goOffline } from './offline.ts';
 import { processList } from './processes.ts';
 import { SettingsWindow } from './settingsWindow.ts';
@@ -52,14 +54,15 @@ async function start(): Promise<void> {
   });
   // The start-up test has a pretend home folder, so it never touches the real settings of your agents.
   const home = app.getPath(SMOKE ? 'userData' : 'home');
-  const watching = new Watching({ home, platform: process.platform, processes: SMOKE ? { read: async () => structuredClone(pretendPrograms), stop() {}, every: 10_000 } : processList(process.platform) });
+  const { platform } = process, docker = new DockerWatch(() => (SMOKE ? [] : dockerSockets(home, platform))), kubernetes = new KubeWatch(SMOKE ? { run: async () => null, changedAt: () => null } : kubectl(home, platform));
+  const watching = new Watching({ home, platform, docker, kubernetes, processes: SMOKE ? { read: async () => structuredClone(pretendPrograms), stop() {}, every: 10_000 } : processList(platform) });
   const poco = new Companion({
     watching, report,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
     ...(SMOKE ? { pretend: true, readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
   const settings: SettingsWindow = new SettingsWindow({
-    state: () => ({ settings: store.get(), listening: poco.keys.listening, problem: watching.problem }), clips: () => [...clips.values()],
+    state: () => ({ settings: store.get(), listening: poco.keys.listening, problem: watching.problem, notes: watching.notes }), clips: () => [...clips.values()],
     change: raw => poco.change(raw), play: id => poco.trick(id), report,
   });
   for (const { webContents } of [poco.pet.window, poco.bubble.window]) {

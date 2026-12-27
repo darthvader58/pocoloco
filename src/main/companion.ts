@@ -126,6 +126,7 @@ export class Companion {
   /** The news in the bubble, and whether it stays there until you are back. */
   private told: { mood: Mood; text: string; at: number } | null = null;
   private holding = false;
+  private notes = '';
   private connecting: Promise<void> = Promise.resolve();
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard and the system's wishes alone. */
@@ -465,7 +466,8 @@ export class Companion {
   private tellNews(now: number, focusing: boolean): void {
     const { watching } = this, away = this.idleSeconds >= PATIENCE;
     watching.look(now, this.store.get());
-    const state = watching.state(now), news = watching.desk.look();
+    const state = watching.state(now), news = watching.desk.look(), notes = JSON.stringify(watching.notes);
+    if (notes !== this.notes) { this.notes = notes; this.changed(); }
     // It was there long enough, you clicked it away, or the question was answered.
     if (this.told && this.speech?.text === this.told.text && (this.holding ? !news : this.told.mood === 'question' && state !== 'needs-you')) this.speech = null;
     if (this.told && this.speech?.text !== this.told.text) { this.stopCalling(); this.told = null; this.holding = false; }

@@ -10,6 +10,7 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 - Coding agents: besides Claude Code, Poco now watches Codex, Grok Build, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode and Devin CLI, and says which one is done, has a question or ran into a problem. Warp and any other tool can tell Poco with one short command.
 - Long commands: Poco tells you when a command in a terminal ends after 5 minutes or more. You can change the time.
 - Busy programs: Poco pants when an app or a command has kept half of the processor cores busy for 10 minutes, and says when it has calmed down. You can change both numbers and leave out programs.
+- Docker and Kubernetes, if they run on this computer: Poco tells you when a container crashes, runs out of memory or finishes after a long time, when a job finishes or fails, and when a pod keeps crashing. Poco only asks and never changes anything there.
 
 ### Changed
 

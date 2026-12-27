@@ -24,7 +24,8 @@ export function firstCommand(p: Proc, procs: readonly Proc[]): Proc {
   return p;
 }
 
-function long(seconds: number): string {
+/** Writes a time as `2 hours 5 minutes`. */
+export function long(seconds: number): string {
   const all = Math.floor(seconds / 60), hours = Math.floor(all / 60), minutes = all % 60, some = (n: number, unit: string) => (n ? [`${n} ${unit}${n === 1 ? '' : 's'}`] : []);
   return [...some(hours, 'hour'), ...some(minutes, 'minute')].join(' ');
 }
