@@ -1,19 +1,101 @@
 {
-  "id": "cloud-ride", "name": "Cloud ride", "group": "god", "seconds": 8, "loop": false,
+  "id": "cloud-ride",
+  "name": "Cloud ride",
+  "group": "god",
+  "seconds": 8,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": {} },
-    { "at": 0.08, "pose": { "cloud": 1, "squash": 0.2 } },
-    { "at": 0.14, "pose": { "bodyY": -5, "squash": 0, "eyeOpen": -1, "mouth": 0.5, "earL": 0.4, "earR": 0.4, "wag": 1.6 } },
-    { "at": 0.9, "pose": { "cloud": 1, "bodyY": -5, "eyeOpen": -1, "mouth": 0.5 } },
-    { "at": 0.96, "pose": { "bodyY": 0, "eyeOpen": 1, "mouth": 0, "squash": 0.3, "earL": 0, "earR": 0 } },
-    { "at": 1, "pose": { "cloud": 0, "squash": 0, "wag": 1 } }
+    {
+      "at": 0,
+      "pose": {}
+    },
+    {
+      "at": 0.08,
+      "pose": {
+        "cloud": 1,
+        "squash": 0.2
+      }
+    },
+    {
+      "at": 0.14,
+      "pose": {
+        "bodyY": -5,
+        "squash": 0,
+        "eyeOpen": -1,
+        "mouth": 0.5,
+        "earL": 0.4,
+        "earR": 0.4,
+        "wag": 1.6
+      }
+    },
+    {
+      "at": 0.9,
+      "pose": {
+        "cloud": 1,
+        "bodyY": -5,
+        "eyeOpen": -1,
+        "mouth": 0.5
+      }
+    },
+    {
+      "at": 0.96,
+      "pose": {
+        "bodyY": 0,
+        "eyeOpen": 1,
+        "mouth": 0,
+        "squash": 0.3,
+        "earL": 0,
+        "earR": 0
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "cloud": 0,
+        "squash": 0,
+        "wag": 1
+      }
+    }
   ],
   "cycles": [
-    { "from": 0.16, "to": 0.88, "times": 4, "keys": [
-      { "at": 0, "pose": { "bodyY": -5, "lean": -0.3, "earL": 0.55, "earR": 0.25, "headTilt": -0.1 } },
-      { "at": 0.5, "pose": { "bodyY": -8, "lean": 0.3, "earL": 0.25, "earR": 0.55, "headTilt": 0.1 } },
-      { "at": 1, "pose": { "bodyY": -5, "lean": -0.3, "earL": 0.55, "earR": 0.25, "headTilt": -0.1 } }
-    ] }
+    {
+      "from": 0.16,
+      "to": 0.88,
+      "times": 4,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "bodyY": -5,
+            "lean": -0.3,
+            "earL": 0.55,
+            "earR": 0.25,
+            "headTilt": -0.1
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "bodyY": -8,
+            "lean": 0.3,
+            "earL": 0.25,
+            "earR": 0.55,
+            "headTilt": 0.1
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "bodyY": -5,
+            "lean": -0.3,
+            "earL": 0.55,
+            "earR": 0.25,
+            "headTilt": -0.1
+          }
+        }
+      ]
+    }
   ],
-  "cues": []
+  "cues": [],
+  "roam": "drift"
 }

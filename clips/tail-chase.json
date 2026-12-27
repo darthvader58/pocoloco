@@ -1,24 +1,166 @@
 {
-  "id": "tail-chase", "name": "Tail chase", "group": "alone", "seconds": 4, "loop": false,
+  "id": "tail-chase",
+  "name": "Tail chase",
+  "group": "alone",
+  "seconds": 4,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": {} },
-    { "at": 0.04, "pose": { "view": "side", "sit": 0, "wag": 2, "mouth": 0.5, "eyeSize": 1.1, "headY": 3 } },
-    { "at": 0.6, "pose": { "view": "side", "sit": 0, "mouth": 0.5 } },
-    { "at": 0.63, "pose": { "view": "curl", "mouth": 0, "headY": 1, "eyeSize": 1.25, "wag": 0 } },
-    { "at": 0.76, "pose": { "lookX": -1, "lookY": 0.6 } },
-    { "at": 0.8, "pose": { "view": "front", "sit": 1, "headY": 0, "lookX": 0, "lookY": 0, "facing": 1 } },
-    { "at": 0.86, "pose": { "headTilt": 0.9, "earL": 0.5 } },
-    { "at": 0.95, "pose": { "headTilt": 0.9 } },
-    { "at": 1, "pose": { "headTilt": 0, "earL": 0, "eyeSize": 1, "wag": 1 } }
+    {
+      "at": 0,
+      "pose": {}
+    },
+    {
+      "at": 0.04,
+      "pose": {
+        "view": "side",
+        "sit": 0,
+        "wag": 2,
+        "mouth": 0.5,
+        "eyeSize": 1.1,
+        "headY": 3,
+        "headX": -5,
+        "headTilt": -0.25,
+        "lookX": -0.3
+      }
+    },
+    {
+      "at": 0.6,
+      "pose": {
+        "view": "side",
+        "sit": 0,
+        "mouth": 0.5,
+        "headX": -5,
+        "headTilt": -0.25,
+        "lookX": -0.3
+      }
+    },
+    {
+      "at": 0.63,
+      "pose": {
+        "view": "curl",
+        "mouth": 0,
+        "headY": 1,
+        "eyeSize": 1.25,
+        "wag": 0,
+        "headX": 0,
+        "headTilt": 0
+      }
+    },
+    {
+      "at": 0.76,
+      "pose": {
+        "lookX": -1,
+        "lookY": 0.6
+      }
+    },
+    {
+      "at": 0.8,
+      "pose": {
+        "view": "front",
+        "sit": 1,
+        "headY": 0,
+        "lookX": 0,
+        "lookY": 0,
+        "facing": 1
+      }
+    },
+    {
+      "at": 0.86,
+      "pose": {
+        "headTilt": 0.9,
+        "earL": 0.5
+      }
+    },
+    {
+      "at": 0.95,
+      "pose": {
+        "headTilt": 0.9
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "headTilt": 0,
+        "earL": 0,
+        "eyeSize": 1,
+        "wag": 1
+      }
+    }
   ],
   "cycles": [
-    { "from": 0.05, "to": 0.6, "times": 5, "keys": [
-      { "at": 0, "pose": { "view": "side", "facing": 1, "sit": 0 } },
-      { "at": 0.3, "pose": { "view": "front", "facing": 1, "sit": 0 }, "ease": "snap" },
-      { "at": 0.5, "pose": { "view": "side", "facing": -1, "sit": 0 }, "ease": "snap" },
-      { "at": 0.8, "pose": { "view": "front", "facing": -1, "sit": 0 }, "ease": "snap" },
-      { "at": 1, "pose": { "view": "side", "facing": 1, "sit": 0 }, "ease": "snap" }
-    ] }
+    {
+      "from": 0.05,
+      "to": 0.6,
+      "times": 5,
+      "keys": [
+        {
+          "at": 0.0,
+          "pose": {
+            "view": "side",
+            "facing": 1,
+            "sit": 0,
+            "headX": -5,
+            "headTilt": -0.25,
+            "lookX": -0.3
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "view": "back",
+            "facing": 1,
+            "sit": 0,
+            "headX": 0,
+            "headTilt": 0,
+            "lookX": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "view": "side",
+            "facing": -1,
+            "sit": 0,
+            "headX": -5,
+            "headTilt": -0.25,
+            "lookX": -0.3
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "view": "front",
+            "facing": 1,
+            "sit": 0,
+            "headX": 0,
+            "headTilt": 0,
+            "lookX": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 1,
+          "pose": {
+            "view": "side",
+            "facing": 1,
+            "sit": 0,
+            "headX": -5,
+            "headTilt": -0.25,
+            "lookX": -0.3
+          }
+        }
+      ]
+    }
   ],
-  "cues": [{ "kind": "dust", "from": 0.05, "to": 0.6, "anchor": "floor" }]
+  "cues": [
+    {
+      "kind": "dust",
+      "from": 0.05,
+      "to": 0.6,
+      "anchor": "floor"
+    }
+  ]
 }

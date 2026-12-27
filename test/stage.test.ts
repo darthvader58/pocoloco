@@ -89,3 +89,11 @@ test('Poco perks up when you hover or call', () => {
   expect(keen.wag).toBeGreaterThan(calm.wag + 0.5);
   expect(keen.eyeSize).toBeGreaterThan(calm.eyeSize);
 });
+
+test('the whole body rises and sinks with the breath', () => {
+  const at = (breath: number, now: number) => settle(new Stage(), { playing: playing(breathe, 0), breath }, now, 1000);
+  for (const now of [0, 2500, 5100]) {
+    expect(at(1, now).bodyY).toBeLessThan(at(0, now).bodyY - 1);
+    expect(at(1, now).earL).toBeGreaterThan(at(0, now).earL);
+  }
+});

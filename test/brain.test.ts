@@ -109,12 +109,13 @@ test('touch reactions and reminders are never random ideas, but small miracles a
   expect(played).toContain('halo-slip');
 });
 
-test('treasure only ever follows digging, about a third of the time', () => {
+test('about a third of all digging finds a treasure', () => {
   const played = playedFor(make(), 30 * HOUR);
   const digs = played.filter(id => id === 'dig').length, finds = played.filter(id => id === 'treasure').length;
-  played.forEach((id, i) => { if (id === 'treasure') expect(played[i - 1]).toBe('dig'); });
-  expect(finds / digs).toBeGreaterThan(0.2);
-  expect(finds / digs).toBeLessThan(0.47);
+  expect(finds / (digs + finds)).toBeGreaterThan(0.2);
+  expect(finds / (digs + finds)).toBeLessThan(0.47);
+  expect(playedFor(make({ animations: { treasure: { on: false, often: 'normal' } } }), 5 * HOUR)).not.toContain('treasure');
+  expect(playedFor(make({ animations: { dig: { on: false, often: 'normal' } } }), 5 * HOUR)).not.toContain('treasure');
 });
 
 test('Poco shakes off after the rain', () => {

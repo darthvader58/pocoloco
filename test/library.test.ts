@@ -105,3 +105,54 @@ test('both paws stand on the keys, never in the air below them or inside them', 
     }
   }
 });
+
+test('a pounce goes somewhere', () => { expect(byId('pounce').roam).toBe('pounce'); });
+test.each(clips)('$id: the head never snaps to another place', c => {
+  let last = samplePose(c, 0);
+  for (let i = 1; i <= c.seconds * 60; i++) {
+    const p = samplePose(c, i / 60);
+    if (p.view === last.view && p.facing === last.facing) expect(Math.hypot(p.headX - last.headX, p.headY - last.headY), `at ${(i / 60).toFixed(2)} s`).toBeLessThan(3.5);
+    last = p;
+  }
+});
+test('the paws type on the keyboard, not behind it', () => {
+  const c = byId('paw-typing');
+  for (let i = 0; i < 20; i++) {
+    const at = (c.seconds * i) / 20, poco = frameOf(poseOnly(c), at), all = frameOf(c, at);
+    let covered = 0;
+    for (let p = 0; p < poco.length; p += 4) if (poco[p + 3] === 255 && (poco[p] !== all[p] || poco[p + 1] !== all[p + 1])) covered++;
+    expect(covered).toBe(0);
+  }
+});
+test.each(['on', 'inverted'] as const)('the big keys and the ball can be read in black and white (%s)', ink => {
+  const share = (kind: 'bigkeys' | 'ball') => {
+    const c = byId(kind === 'ball' ? 'fetch' : 'key-stomp'), at = kind === 'ball' ? c.seconds * 0.7 : 0;
+    const poco = frameOf(poseOnly(c), at, { ...DEFAULT_LOOK, ink }), all = frameOf({ ...c, cues: c.cues.filter(q => q.kind === kind) }, at, { ...DEFAULT_LOOK, ink });
+    let light = 0, total = 0;
+    for (let p = 0; p < all.length; p += 4) if (all[p + 3] && (!poco[p + 3] || poco[p] !== all[p])) { total++; if (all[p] === 255) light++; }
+    return light / total;
+  };
+  for (const kind of ['bigkeys', 'ball'] as const) {
+    expect(share(kind), kind).toBeGreaterThan(0.15);
+    expect(share(kind), kind).toBeLessThan(0.85);
+  }
+});
+
+test.each(['tail-chase', 'nap-circles'])('%s goes round: every side of Poco shows, for equally long', id => {
+  const c = byId(id), { from, to } = c.cycles![0]!, seen = new Map<string, number>();
+  for (let i = 0; i < 1200; i++) {
+    const { view, facing } = samplePose(c, c.seconds * (from + ((to - from) * (i + 0.5)) / 1200)), side = view === 'side' ? `side ${facing}` : view;
+    seen.set(side, (seen.get(side) ?? 0) + 1);
+  }
+  expect([...seen.keys()].sort()).toEqual(['back', 'front', 'side -1', 'side 1']);
+  for (const n of seen.values()) expect(n / 1200).toBeCloseTo(0.25, 1);
+});
+test('sniffing brings the nose down to the ground', () => {
+  const c = byId('sniff-trail'), b = new PixelBuffer(GRID, GRID);
+  expect(drawClip(b, c, c.seconds * 0.3, DEFAULT_LOOK, 1).nose.y).toBeGreaterThan(70);
+});
+test('the treasure story starts with digging, like any other dig', () => {
+  const [dig, find] = [byId('dig'), byId('treasure')];
+  for (const s of [0.3, 0.7, 1.2]) expect(samplePose(find, s).lean).toBeCloseTo(samplePose(dig, s).lean, 1);
+  expect(find.cues.find(q => q.kind === 'treasure')!.from * find.seconds).toBeGreaterThan(1.5);
+});

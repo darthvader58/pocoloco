@@ -1,29 +1,172 @@
 {
-  "id": "done-dance", "name": "Done dance", "group": "helper", "seconds": 4.5, "loop": false,
+  "id": "done-dance",
+  "name": "Done dance",
+  "group": "helper",
+  "seconds": 4.5,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": {} },
-    { "at": 0.05, "pose": { "sit": 0, "eyeOpen": -1, "mouth": 0.7, "wag": 2.5, "bodyY": -4 } },
-    { "at": 0.38, "pose": { "view": "side", "facing": 1, "bodyY": 0 } },
-    { "at": 0.44, "pose": { "view": "side", "sit": 1, "mouth": 0, "eyeOpen": 0 } },
-    { "at": 0.52, "pose": { "headTilt": -1.2, "headY": -5, "headX": -3, "mouth": 0.9, "squash": -0.3, "earL": -0.6, "earR": -0.6 } },
-    { "at": 0.72, "pose": { "headTilt": -1.1 } },
-    { "at": 0.8, "pose": { "view": "front", "headTilt": 0, "headY": 0, "headX": 0, "squash": 0, "eyeOpen": -1, "mouth": 0.8, "earL": 0, "earR": 0, "blush": 0.7 } },
-    { "at": 1, "pose": { "eyeOpen": 1, "mouth": 0, "blush": 0, "wag": 1.4 } }
+    {
+      "at": 0,
+      "pose": {}
+    },
+    {
+      "at": 0.05,
+      "pose": {
+        "sit": 0,
+        "eyeOpen": -1,
+        "mouth": 0.7,
+        "wag": 2.5,
+        "bodyY": -4
+      }
+    },
+    {
+      "at": 0.38,
+      "pose": {
+        "view": "side",
+        "facing": 1,
+        "bodyY": 0
+      }
+    },
+    {
+      "at": 0.44,
+      "pose": {
+        "view": "side",
+        "sit": 1,
+        "mouth": 0,
+        "eyeOpen": 0
+      }
+    },
+    {
+      "at": 0.52,
+      "pose": {
+        "headTilt": -1.2,
+        "headY": -5,
+        "headX": -3,
+        "mouth": 0.9,
+        "squash": -0.3,
+        "earL": -0.6,
+        "earR": -0.6
+      }
+    },
+    {
+      "at": 0.72,
+      "pose": {
+        "headTilt": -1.1
+      }
+    },
+    {
+      "at": 0.8,
+      "pose": {
+        "view": "front",
+        "headTilt": 0,
+        "headY": 0,
+        "headX": 0,
+        "squash": 0,
+        "eyeOpen": -1,
+        "mouth": 0.8,
+        "earL": 0,
+        "earR": 0,
+        "blush": 0.7
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "eyeOpen": 1,
+        "mouth": 0,
+        "blush": 0,
+        "wag": 1.4
+      }
+    }
   ],
   "cycles": [
-    { "from": 0.06, "to": 0.38, "times": 3, "keys": [
-      { "at": 0, "pose": { "view": "side", "facing": 1, "sit": 0 } },
-      { "at": 0.3, "pose": { "view": "front", "facing": 1, "sit": 0 }, "ease": "snap" },
-      { "at": 0.5, "pose": { "view": "side", "facing": -1, "sit": 0 }, "ease": "snap" },
-      { "at": 0.8, "pose": { "view": "front", "facing": -1, "sit": 0 }, "ease": "snap" },
-      { "at": 1, "pose": { "view": "side", "facing": 1, "sit": 0 }, "ease": "snap" }
-    ] },
-    { "from": 0.06, "to": 0.38, "times": 6, "keys": [
-      { "at": 0, "pose": { "bodyY": 0 } },
-      { "at": 0.5, "pose": { "bodyY": -5 } },
-      { "at": 1, "pose": { "bodyY": 0 } }
-    ] }
+    {
+      "from": 0.06,
+      "to": 0.38,
+      "times": 3,
+      "keys": [
+        {
+          "at": 0.0,
+          "pose": {
+            "view": "side",
+            "facing": 1,
+            "sit": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "view": "back",
+            "facing": 1,
+            "sit": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "view": "side",
+            "facing": -1,
+            "sit": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "view": "front",
+            "facing": 1,
+            "sit": 0
+          },
+          "ease": "snap"
+        },
+        {
+          "at": 1,
+          "pose": {
+            "view": "side",
+            "facing": 1,
+            "sit": 0
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.06,
+      "to": 0.38,
+      "times": 6,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "bodyY": -5
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "bodyY": 0
+          }
+        }
+      ]
+    }
   ],
-  "cues": [{ "kind": "sparkle", "from": 0.05, "to": 0.98, "anchor": "head" }],
-  "sound": { "id": "howl", "at": 0.5 }
+  "cues": [
+    {
+      "kind": "sparkle",
+      "from": 0.05,
+      "to": 0.98,
+      "anchor": "head"
+    }
+  ],
+  "sound": {
+    "id": "howl",
+    "at": 0.5
+  }
 }

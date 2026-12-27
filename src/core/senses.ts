@@ -201,6 +201,9 @@ export class Senses {
     return [];
   }
 
+  /** Where the mouse was pressed on Poco, which is where Poco should be held. */
+  get grip(): Point | null { return this.held?.at ?? null; }
+
   release(now: number): Sense[] {
     const held = this.held;
     this.held = null;

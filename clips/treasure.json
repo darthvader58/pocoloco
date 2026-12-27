@@ -2,14 +2,19 @@
   "id": "treasure",
   "name": "Buried treasure",
   "group": "alone",
-  "seconds": 5,
+  "seconds": 6.8,
   "loop": false,
   "keys": [
     {
-      "at": 0,
+      "at": 0.0,
       "pose": {
         "view": "side",
-        "sit": 0,
+        "sit": 0
+      }
+    },
+    {
+      "at": 0.0676,
+      "pose": {
         "lean": 0.85,
         "headX": 2,
         "headTilt": 0.8,
@@ -19,41 +24,44 @@
         "lookX": 0.3,
         "lookY": 0.45,
         "eyeOpen": 0.85,
+        "headY": 8,
+        "pawL": 0.7,
+        "pawR": -0.7
+      }
+    },
+    {
+      "at": 0.3112,
+      "pose": {
+        "lean": 0.85,
         "headY": 8
       }
     },
     {
-      "at": 0.26,
+      "at": 0.3479,
       "pose": {
-        "headY": 9,
+        "headY": 11,
+        "squash": 0.4,
+        "eyeOpen": 0,
         "pawL": 0,
         "pawR": 0
       }
     },
     {
-      "at": 0.31,
-      "pose": {
-        "headY": 11,
-        "squash": 0.4,
-        "eyeOpen": 0
-      }
-    },
-    {
-      "at": 0.35,
+      "at": 0.3774,
       "pose": {
         "headY": 8,
         "squash": -0.1
       }
     },
     {
-      "at": 0.39,
+      "at": 0.4068,
       "pose": {
         "headY": 11,
         "squash": 0.4
       }
     },
     {
-      "at": 0.45,
+      "at": 0.4509,
       "pose": {
         "lean": -0.7,
         "headX": 0,
@@ -70,7 +78,7 @@
       }
     },
     {
-      "at": 0.51,
+      "at": 0.495,
       "pose": {
         "lean": 0,
         "headY": 0,
@@ -82,14 +90,14 @@
       }
     },
     {
-      "at": 0.6,
+      "at": 0.5612,
       "pose": {
         "headY": -3,
         "headTilt": -0.2
       }
     },
     {
-      "at": 0.66,
+      "at": 0.6053,
       "pose": {
         "view": "front",
         "sit": 1,
@@ -98,13 +106,13 @@
       }
     },
     {
-      "at": 0.78,
+      "at": 0.6935,
       "pose": {
         "headTilt": -0.35
       }
     },
     {
-      "at": 0.9,
+      "at": 0.7818,
       "pose": {
         "headTilt": 0
       }
@@ -120,9 +128,9 @@
   ],
   "cycles": [
     {
-      "from": 0,
-      "to": 0.26,
-      "times": 5,
+      "from": 0.0676,
+      "to": 0.3112,
+      "times": 8,
       "keys": [
         {
           "at": 0,
@@ -154,26 +162,26 @@
   "cues": [
     {
       "kind": "hole",
-      "from": 0,
-      "to": 0.98,
+      "from": 0.0541,
+      "to": 1,
       "anchor": "floor"
     },
     {
       "kind": "dirt",
-      "from": 0.03,
-      "to": 0.3,
+      "from": 0.0812,
+      "to": 0.3212,
       "anchor": "paws"
     },
     {
       "kind": "treasure",
-      "from": 0.4,
-      "to": 0.97,
+      "from": 0.4141,
+      "to": 0.98,
       "anchor": "mouth"
     },
     {
       "kind": "sparkle",
-      "from": 0.45,
-      "to": 0.93,
+      "from": 0.4541,
+      "to": 0.95,
       "anchor": "head"
     }
   ]

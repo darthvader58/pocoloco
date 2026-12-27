@@ -5,7 +5,7 @@ import { FLOOR, GRID } from './poco.ts';
 export interface Area { x: number; y: number; width: number; height: number }
 
 /** The part of the picture Poco's body fills, as fractions of its size. */
-export const BODY = { left: 18 / GRID, right: 78 / GRID, top: 20 / GRID, bottom: (FLOOR + 1) / GRID } as const;
+export const BODY = { left: 18 / GRID, right: 78 / GRID, top: 20 / GRID, bottom: (FLOOR + 1) / GRID, mouth: 68 / 96 } as const;
 
 const GRAVITY = 900;
 const FALL = 160;
@@ -15,7 +15,8 @@ const RUN_SPEED = 620;
 /** How far beside the cursor Poco stops, so as not to cover what you are looking at. */
 const BESIDE = 12;
 
-interface Stop extends Point { at: number }
+/** `backwards` keeps Poco facing the way it did. */
+interface Stop extends Point { at: number; backwards?: boolean }
 type Mode =
   | { kind: 'home' | 'returning' }
   | { kind: 'held'; grip: Point }
@@ -72,7 +73,10 @@ export class Motion {
   get away(): boolean { return this.mode.kind === 'path' || this.mode.kind === 'returning' || this.mode.kind === 'visit'; }
   get visiting(): 'go' | 'stay' | 'back' | null { return this.mode.kind === 'visit' ? this.mode.phase : null; }
   get onCloud(): boolean {
-    return (this.mode.kind === 'home' || this.mode.kind === 'visit') && this.bounds(areaAt(this.areas, this.middle(this.at))).y1 - this.at.y > 8;
+    if (this.mode.kind === 'held' || this.mode.kind === 'glide') return false;
+    const high = (p: Point) => this.bounds(areaAt(this.areas, this.middle(p))).y1 - p.y > 8;
+    // Leaping up from the ground is not floating.
+    return high(this.at) && (this.mode.kind === 'home' || this.mode.kind === 'visit' || high(this.home));
   }
   get roomy(): boolean { return areaAt(this.areas, this.middle(this.home)).width >= this.size * 3; }
 
@@ -127,18 +131,28 @@ export class Motion {
     const far = right ? b.x1 : b.x0, way = right ? 1 : -1, near = right ? b.x0 : b.x1;
     const px = (v: number) => clamp(v, b.x0, b.x1), py = (v: number) => clamp(v, b.y0, b.y1);
     const to = target ? { x: px(target.x - this.size / 2), y: py(target.y - this.size * 0.6) } : { x: far, y: floor };
-    const stop = (at: number, sx: number, sy: number): Stop => ({ at, x: sx, y: sy });
+    // Fetching puts the mouth over the ball, whichever way Poco came.
+    const bite = target ? px(target.x - this.size * (this.middle(this.home).x < target.x ? BODY.mouth : 1 - BODY.mouth)) : far;
+    const leap = clamp(to.x - x, -this.size * 1.6, this.size * 1.6);
+    // Runs back past home when there is room there, and otherwise turns early, so that no stretch is too short to see.
+    const turn = Math.abs(near - x) > this.size * 1.5 ? near : x + (far - x) * 0.3;
+    // The stick reaches further than Poco does, so it hits the edge first.
+    const wall = px(far - way * this.size * 0.16), bump = px(wall - way * this.size * 0.4);
+    const stop = (at: number, sx: number, sy: number, backwards = false): Stop => ({ at, x: sx, y: sy, backwards });
     const plans: Record<RoamId, Stop[]> = {
-      dash: [stop(0.1, x, floor), stop(0.34, far, floor), stop(0.38, far, floor), stop(0.66, near, floor), stop(0.7, near, floor), stop(0.9, x, floor)],
+      dash: [stop(0.1, x, floor), stop(0.34, far, floor), stop(0.38, far, floor), stop(0.66, turn, floor), stop(0.7, turn, floor), stop(0.9, x, floor)],
       sniff: [stop(0.12, x, floor), stop(0.45, px(x + way * 260), floor), stop(0.55, px(x + way * 260), floor), stop(0.88, x, floor)],
       trot: [stop(0.12, x, floor), stop(0.46, px(x + way * 480), floor), stop(0.54, px(x + way * 480), floor), stop(0.88, x, floor)],
-      drift: [stop(0.25, px(x + way * 160), py(y - 120)), stop(0.5, px(x + way * 380), py(y - 80)), stop(0.75, px(x + way * 160), py(y - 140))],
-      stick: [stop(0.12, x, floor), stop(0.36, far, floor), stop(0.42, px(far - way * 50), floor), stop(0.48, far, floor), stop(0.54, px(far - way * 50), floor), stop(0.6, far, floor), stop(0.68, far, floor), stop(0.9, x, floor)],
+      drift: [stop(0.1, x, y), stop(0.3, px(x + way * 160), py(y - 120)), stop(0.5, px(x + way * 380), py(y - 80)), stop(0.7, px(x + way * 160), py(y - 140)), stop(0.9, x, y)],
+      stick: [stop(0.12, x, floor), stop(0.36, wall, floor), stop(0.42, bump, floor, true), stop(0.48, wall, floor), stop(0.54, bump, floor, true), stop(0.6, wall, floor), stop(0.68, wall, floor), stop(0.9, x, floor)],
       peek: [stop(0.28, this.hidden(b, right), y), stop(0.72, this.hidden(b, right), y)],
-      pounce: [stop(0.35, x, y), stop(0.5, px(x + clamp(to.x - x, -110, 110)), py(y - 60)), stop(0.62, px(x + clamp(to.x - x, -150, 150)), y), stop(0.75, px(x + clamp(to.x - x, -150, 150)), y)],
-      fetch: [stop(0.08, x, floor), stop(0.42, to.x, floor), stop(0.52, to.x, floor), stop(0.88, x, floor)],
+      pounce: [stop(0.27, x, y), stop(0.38, px(x + leap * 0.7), py(y - this.size * 0.6)), stop(0.47, px(x + leap), y), stop(0.72, px(x + leap), y), stop(0.93, x, y)],
+      fetch: [stop(0.08, x, floor), stop(0.42, bite, floor), stop(0.52, bite, floor), stop(0.88, x, floor)],
     };
     this.mode = { kind: 'path', stops: [stop(0, this.at.x, this.at.y), ...plans[id], stop(1, x, y)], seconds, t: 0, stay: false };
+    // Looks where it is about to go, before it moves.
+    const first = plans[id].find(s => Math.abs(s.x - this.at.x) > 1);
+    if (first) this.heading = first.x < this.at.x ? -1 : 1;
   }
 
   /** Runs to a point on the screen, stays there for some seconds, and goes home again. */
@@ -203,7 +217,8 @@ export class Motion {
       if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
     }
     if (this.mode.kind === 'path' || this.mode.kind === 'returning' || (this.mode.kind === 'visit' && this.mode.phase !== 'stay')) {
-      if (Math.abs(this.at.x - before) > 0.4) this.heading = this.at.x > before ? 1 : -1;
+      const backwards = m.kind === 'path' && m.stops.find(s => s.at > m.t)?.backwards;
+      if (Math.abs(this.at.x - before) > 0.4 && !backwards) this.heading = this.at.x > before ? 1 : -1;
     } else this.heading = 0;
     return this.at;
   }

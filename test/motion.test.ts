@@ -188,3 +188,57 @@ test.each([[2000, -900], [-4000, -2000], [0, 0]])('a ball thrown at %i, %i bounc
   expect(ball.still).toBe(true);
   expect(ball.at.y).toBeCloseTo(left.y + left.height - 15);
 });
+
+test.each([['left', 100, -1], ['right', 1300, 1]] as const)('a pounce to the %s faces that way from the first moment and lands there', (_n, x, way) => {
+  const m = motion([left], HOME);
+  m.roam('pounce', 3.4, { x, y: 500 });
+  m.step(1 / 60);
+  expect(m.heading).toBe(way);
+  const path = run(m, 2.2);
+  expect((path.at(-1)!.x - HOME.x) * way).toBeGreaterThan(60);
+  run(m, 0.5);
+  expect(m.heading).toBe(-way); // walks home, looking where it goes
+  expect(run(m, 1).at(-1)).toEqual(HOME);
+});
+
+test.each([[200, -1], [1300, 1]] as const)('Poco picks up a ball at %i with the mouth, not the belly', (x, way) => {
+  const m = motion([left], HOME);
+  m.roam('fetch', 5, { x, y: 800 });
+  run(m, 5 * 0.47);
+  const p = m.step(0);
+  const mouth = p.x + SIZE * (way > 0 ? BODY.mouth : 1 - BODY.mouth);
+  expect(Math.abs(mouth - x)).toBeLessThan(6);
+});
+
+test.each(['dash', 'sniff', 'trot', 'stick', 'peek'] as const)('%s from a place in the air keeps the cloud until Poco lands', id => {
+  const m = motion([left], { x: 600, y: 200 });
+  m.roam(id, 4);
+  for (let i = 0; i < 234; i++) { const { y } = m.step(1 / 60); expect(m.onCloud).toBe(floorOf(left) - y > 8); }
+});
+test('a leap from the ground needs no cloud', () => {
+  const m = motion([left], { x: 600, y: floorOf(left) });
+  m.roam('pounce', 3.4, { x: 1200, y: 700 });
+  let highest = Infinity;
+  for (let i = 0; i < 200; i++) { highest = Math.min(highest, m.step(1 / 60).y); expect(m.onCloud).toBe(false); }
+  expect(highest).toBeLessThan(floorOf(left) - 60);
+});
+test('Poco keeps bumping into the edge with the stick instead of turning around', () => {
+  const m = motion([left], HOME), at = (s: number) => { while (t < s) { m.step(1 / 60); t += 1 / 60; } return m.heading; };
+  let t = 0;
+  m.roam('stick', 6);
+  const bumps = new Set([2.3, 2.6, 2.95, 3.3, 3.7, 4].map(at));
+  expect(bumps.size).toBe(1);
+  expect(at(4.8)).toBe(-[...bumps][0]!);
+});
+test.each([0, 1200])('zoomies never run on the spot (home at %i)', x => {
+  const m = new Motion({ areas: [left], home: { x, y: 9999 }, size: 96 });
+  m.roam('dash', 4);
+  const path = run(m, 4), moved = (a: number, b: number) => Math.abs(path[Math.round(b * 240) - 1]!.x - path[Math.round(a * 240)]!.x);
+  for (const [a, b] of [[0.12, 0.33], [0.4, 0.65], [0.72, 0.89]] as const) expect(moved(a, b)).toBeGreaterThan(100);
+});
+test('Poco looks where it is about to go from the start', () => {
+  const m = motion([left], { x: 1100, y: 9999 });
+  m.roam('trot', 6);
+  m.step(1 / 60);
+  expect(m.heading).toBe(-1);
+});

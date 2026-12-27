@@ -1,20 +1,108 @@
 {
-  "id": "dream-run", "name": "Dream run", "group": "alone", "seconds": 5, "loop": false,
+  "id": "dream-run",
+  "name": "Dream run",
+  "group": "alone",
+  "seconds": 5,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": { "view": "side", "sit": 0, "lie": 1, "eyeOpen": 0, "headY": 6, "wag": 0.2 } },
-    { "at": 1, "pose": {} }
+    {
+      "at": 0,
+      "pose": {
+        "view": "belly",
+        "eyeOpen": 0,
+        "wag": 0.2
+      }
+    },
+    {
+      "at": 1,
+      "pose": {}
+    }
   ],
   "cycles": [
-    { "from": 0.2, "to": 0.5, "times": 7, "keys": [
-      { "at": 0, "pose": { "pawL": 0, "pawR": 0.3, "hindL": 0.4, "hindR": 0, "earL": 0 } },
-      { "at": 0.5, "pose": { "pawL": 0.4, "pawR": 0, "hindL": 0, "hindR": 0.5, "earL": 0.25 } },
-      { "at": 1, "pose": { "pawL": 0, "pawR": 0.3, "hindL": 0.4, "hindR": 0, "earL": 0 } }
-    ] },
-    { "from": 0.62, "to": 0.85, "times": 6, "keys": [
-      { "at": 0, "pose": { "pawL": 0, "pawR": 0.3, "hindL": 0.4, "hindR": 0, "mouth": 0 } },
-      { "at": 0.5, "pose": { "pawL": 0.4, "pawR": 0, "hindL": 0, "hindR": 0.5, "mouth": 0.2 } },
-      { "at": 1, "pose": { "pawL": 0, "pawR": 0.3, "hindL": 0.4, "hindR": 0, "mouth": 0 } }
-    ] }
+    {
+      "from": 0.2,
+      "to": 0.5,
+      "times": 7,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "pawL": 0.9,
+            "pawR": -0.9,
+            "hindL": -0.9,
+            "hindR": 0.9,
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "pawL": -0.9,
+            "pawR": 0.9,
+            "hindL": 0.9,
+            "hindR": -0.9,
+            "bodyY": -1
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "pawL": 0.9,
+            "pawR": -0.9,
+            "hindL": -0.9,
+            "hindR": 0.9,
+            "bodyY": 0
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.62,
+      "to": 0.85,
+      "times": 6,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "pawL": 0.9,
+            "pawR": -0.9,
+            "hindL": -0.9,
+            "hindR": 0.9,
+            "bodyY": 0,
+            "mouth": 0
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "pawL": -0.9,
+            "pawR": 0.9,
+            "hindL": 0.9,
+            "hindR": -0.9,
+            "bodyY": -1,
+            "mouth": 0.25
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "pawL": 0.9,
+            "pawR": -0.9,
+            "hindL": -0.9,
+            "hindR": 0.9,
+            "bodyY": 0,
+            "mouth": 0
+          }
+        }
+      ]
+    }
   ],
-  "cues": [{ "kind": "dream", "from": 0.08, "to": 0.96, "anchor": "head" }]
+  "cues": [
+    {
+      "kind": "dream",
+      "from": 0.08,
+      "to": 0.96,
+      "anchor": "head"
+    }
+  ]
 }

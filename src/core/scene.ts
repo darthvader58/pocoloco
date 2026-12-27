@@ -7,7 +7,7 @@ import type { Pose } from './pose.ts';
 
 export interface ActiveCue { cue: Cue; progress: number }
 
-const BEHIND = new Set<string>(['moon', 'dust', 'sparkle', 'hole', 'dirt', 'bigkeys']);
+const BEHIND = new Set<string>(['moon', 'dust', 'sparkle', 'hole', 'dirt', 'bigkeys', 'keyboard', 'trail']);
 const poco = new PixelBuffer(GRID, GRID);
 
 export function cuesAt(clip: Clip, seconds: number): ActiveCue[] {
@@ -19,7 +19,7 @@ export function cuesAt(clip: Clip, seconds: number): ActiveCue[] {
 export function drawScene(buf: PixelBuffer, pose: Pose, cues: ActiveCue[], look: Look, seconds: number, seed: number): Anchors {
   poco.clear();
   const anchors = drawPoco(poco, pose, look, seconds);
-  const context = { seed, facing: pose.facing, ink: look.ink, seconds, steps: [pose.stepL, pose.stepR] as const };
+  const context = { seed, facing: pose.facing, ink: look.ink, seconds, steps: [pose.stepL + Math.max(0, pose.pawL), pose.stepR + Math.max(0, pose.pawR)] as const };
   const draw = (behind: boolean) => {
     for (const { cue, progress } of cues) if (BEHIND.has(cue.kind) === behind) drawCue(buf, cue, progress, anchors, context);
   };

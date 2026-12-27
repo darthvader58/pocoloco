@@ -33,7 +33,12 @@ const BONE = ['.w.......w.', 'www.....www', 'wwwwwwwwwww', 'www.....www', '.w...
 const SOCK = ['rrrr...', 'wwww...', 'rrrr...', 'wwww...', 'rrrrrr.', 'wwwwwww', '.rrrrr.'];
 const KEY = ['.ggg.......', 'gg.gg......', 'g...ggggggg', 'gg.gg..g.g.', '.ggg.......'];
 const CROWN = ['g...g...g', 'gg.ggg.gg', 'ggggggggg', 'grggbggrg', 'ggggggggg'];
-const SLIPPER = ['......ppp...', '..pppppppp..', '.ppppwwpppp.', 'pppppwwppppp', 'dddddddddddd'];
+const SLIPPER = ['.......pppp...', '......pppppp..', '.....pppwwppp.', 'llllllppwwpppp', 'llllllpppppppp', 'dddddddddddddd'];
+// What Poco digs up. Bigger than what Poco carries around, because it is the star of its story.
+const BONE_BIG = ['.ww.........ww.', 'wwww.......wwww', 'wwwwwwwwwwwwwww', '.wwwwwwwwwwwww.', 'wwwwwwwwwwwwwww', 'wwww.......wwww', '.ww.........ww.'];
+const SOCK_BIG = ['rrrrr.....', 'wwwww.....', 'rrrrr.....', 'wwwww.....', 'rrrrr.....', 'wwwwww....', 'rrrrrrrr..', 'wwwwwwwwww', 'rrrrrrrrrr', '.wwwwwwww.'];
+const KEY_BIG = ['.gggg..........', 'gg..gg.........', 'g....gggggggggg', 'g....gggggggggg', 'gg..gg...gg.gg.', '.gggg....gg.gg.'];
+const CROWN_BIG = ['g.....g.....g', 'gg...ggg...gg', 'ggg.ggggg.ggg', 'ggggggggggggg', 'ggrggbbbggrgg', 'ggggggggggggg', 'ggggggggggggg'];
 
 /** Draws a sprite centered on a point. */
 export function centered(b: PixelBuffer, rows: string[], key: Record<string, RGBA>, x: number, y: number, flip = false): void {
@@ -47,51 +52,75 @@ export function drawBone(out: Stamp, x: number, y: number): void {
 /** The ball's radius, where it sits from the mouth, and the size of the picture it needs on its own. */
 export const BALL = { r: 8, dx: 3, dy: 4, grid: 24 } as const;
 
-const TREASURES = ['bone', 'sock', 'key', 'crown'] as const;
+const LETTERS = [['###', '#.#', '###', '#..', '#..'], ['###', '#.#', '#.#', '#.#', '###']];
+const TREASURES: { rows: string[]; line: RGBA; colors: Record<string, RGBA> }[] = [
+  { rows: BONE_BIG, line: rgba('#574A3F'), colors: { w: WHITE } },
+  { rows: SOCK_BIG, line: rgba('#6E221A'), colors: { r: RED, w: WHITE } },
+  { rows: KEY_BIG, line: GOLD_DARK, colors: { g: GOLD } },
+  { rows: CROWN_BIG, line: GOLD_DARK, colors: { g: GOLD, r: RED, b: rgba('#2F63B8') } },
+];
 
 export const DRAW_PROP: Record<PropId, DrawCue> = {
   bone: (out, at, _k, c) => drawBone(out, at.x + c.facing * 2, at.y),
   sock: (out, at, _k, c) => out(rgba('#6E221A'), b => centered(b, SOCK, { r: RED, w: WHITE }, at.x + c.facing * 2, at.y + 3, c.facing < 0)),
   key: (out, at, _k, c) => out(GOLD_DARK, b => centered(b, KEY, { g: GOLD }, at.x + c.facing * 3, at.y, c.facing < 0)),
   crown: (out, at) => out(GOLD_DARK, b => centered(b, CROWN, { g: GOLD, r: RED, b: rgba('#2F63B8') }, at.x, at.y)),
-  treasure: (out, at, k, c) => DRAW_PROP[TREASURES[Math.abs(Math.floor(c.seed)) % 4]!](out, at, k, c),
+  treasure: (out, at, _k, c) => {
+    const { rows, line, colors } = TREASURES[Math.abs(Math.floor(c.seed)) % 4]!;
+    out(line, b => centered(b, rows, colors, at.x + c.facing * 3, at.y + 4, c.facing < 0));
+  },
   slipper: (out, at, _k, c) => out(rgba('#2F4470'), b =>
-    centered(b, SLIPPER, { p: rgba('#8DB1E3'), w: WHITE, d: DARK }, at.x + c.facing * 4, at.y + 1, c.facing < 0)),
-  stick: (out, at) => out(WOOD_DARK, b => {
-    b.capsule(at.x - 30, at.y + 1, at.x + 24, at.y, 1.5, WOOD);
-    b.capsule(at.x - 20, at.y, at.x - 25, at.y - 6, 1, WOOD);
-    b.capsule(at.x + 14, at.y, at.x + 18, at.y - 5, 1, WOOD);
+    centered(b, SLIPPER, { p: rgba('#8DB1E3'), w: WHITE, l: rgba('#F3D9C9'), d: DARK }, at.x + c.facing * 5, at.y + 2, c.facing < 0)),
+  stick: (out, at, _k, c) => out(WOOD_DARK, b => {
+    const f = c.facing;
+    b.capsule(at.x - f * 30, at.y + 1, at.x + f * 24, at.y, 1.5, WOOD);
+    b.capsule(at.x - f * 20, at.y, at.x - f * 25, at.y - 6, 1, WOOD);
+    b.capsule(at.x + f * 14, at.y, at.x + f * 18, at.y - 5, 1, WOOD);
   }),
-  rope: (out, at, k, c) => out(rgba('#6B4A22'), b => {
-    for (let y = 1; y <= at.y + 1; y++) {
-      // Slants away from the face, and swings a whole number of times so that it can loop.
-      const x = at.x + c.facing * (3 + (at.y - y) * 0.3) + Math.sin(y * 0.22 + k * Math.PI * 6) * 2.5 * (1 - y / (at.y + 1));
-      for (let dx = -1; dx <= 1; dx++) b.set(x + dx, y, (y + dx) % 4 === 0 ? WOOD_DARK : WOOD_LIGHT);
+  rope: (out, at, _k, c) => out(rgba('#6B4A22'), b => {
+    // Pulled tight, from the mouth to a knot that something out there will not let go of.
+    const end = c.facing > 0 ? 93 : 2, y1 = 62;
+    for (let i = 0, n = Math.abs(end - at.x) - 7; i <= n; i++) {
+      const x = at.x + c.facing * i, y = at.y + 1 + (y1 - at.y - 1) * (i / n);
+      for (let d = -1; d <= 1; d++) b.set(x, y + d, (Math.round(x) + d + 96) % 4 === 0 ? WOOD_DARK : WOOD_LIGHT);
     }
+    b.ellipse(end - c.facing * 7, y1, 2.6, 3, WOOD_LIGHT);
+    b.set(end - c.facing * 7, y1, WOOD_DARK);
+    for (const d of [-3, 0, 3]) b.capsule(end - c.facing * 4, y1, end, y1 + d, 0.5, WOOD_LIGHT);
   }),
   ball: (out, at, _k, c) => out(rgba('#6E1D14'), b => {
     const x = at.x + c.facing * BALL.dx, y = at.y + BALL.dy, r = BALL.r;
-    b.ellipse(x, y, r, r, RED);
+    // Red would turn black next to a black nose, so without colors the ball is white.
+    const [skin, band] = c.ink === 'off' ? [RED, WHITE] : [WHITE, DARK];
+    b.ellipse(x, y, r, r, skin);
     b.inside = true;
-    b.capsule(x - r, y + 2, x + r, y - 2, 1.4, WHITE);
-    b.ellipse(x - 3, y - 4.5, 1.6, 1.2, WHITE);
+    b.capsule(x - r, y + 2, x + r, y - 2, 1.4, band);
+    b.ellipse(x - 3, y - 4.5, 1.6, 1.2, band);
   }),
-  keyboard: (out, at, k) => out(rgba('#4B5262'), b => {
-    const x0 = Math.round(at.x) - 18, y0 = FLOOR_Y - 2, line = rgba('#6B7280');
-    for (let y = y0; y < y0 + 8; y++) for (let x = x0; x <= x0 + 36; x++) {
+  keyboard: (out, at, k, c) => out(rgba('#4B5262'), b => {
+    const x0 = Math.round(at.x) - 18, y0 = FLOOR_Y - 3, line = rgba('#6B7280');
+    for (let y = y0; y < y0 + 10; y++) for (let x = x0; x <= x0 + 36; x++) {
       const gap = (y - y0) % 3 === 0 || (x - x0) % 4 === 0;
-      const pressed = Math.floor((x - x0) / 4) === Math.floor(k * 40) % 9 && Math.floor((y - y0) / 3) === Math.floor(k * 13) % 2;
+      // The keys under a paw that is down, somewhere new each time.
+      const pressed = [-1, 1].some((side, i) => (c.steps?.[i] ?? 0) < 0.12 && Math.floor((x - x0) / 4) === 4 + side * 3 + (Math.floor(k * 8 + i) % 3) - 1 && Math.floor((y - y0) / 3) === 2 - (Math.floor(k * 8) % 2));
       b.set(x, y, gap || pressed ? line : rgba('#EEF1F6'));
     }
   }),
   bigkeys: (out, at, _k, c) => {
     [2, 24].forEach((dx, i) => {
       // As high as the paw on it, but a key neither follows a paw into the air nor sinks into the floor.
-      const x = at.x + c.facing * dx, top = FLOOR_Y - 10 * Math.min(0.95, Math.max(0.35, c.steps?.[i] ?? 1));
+      const x = Math.round(at.x + c.facing * dx), top = Math.round(FLOOR_Y - 10 * Math.min(0.95, Math.max(0.35, c.steps?.[i] ?? 1)));
+      const box = (b: PixelBuffer, y0: number, y1: number, half: number, color: RGBA) => {
+        for (let y = y0; y <= y1; y++) for (let d = -half; d <= half; d++) b.set(x + d, y, color);
+      };
       out(rgba('#3F4450'), b => {
-        for (let y = top; y <= FLOOR_Y + 3; y++) b.capsule(x - 6, y, x + 6, y, 3, rgba('#7C828D'));
-        b.capsule(x - 6, top, x + 6, top, 3, rgba('#E4E7EC'));
-        b.capsule(x - 5, top, x + 5, top, 1.8, rgba('#C3C8D0'));
+        box(b, top + 2, FLOOR_Y + 5, 9, rgba('#6B7280'));
+        box(b, top - 3, top + 1, 8, rgba('#E4E7EC'));
+        box(b, top - 2, top, 6, rgba('#C9CED6'));
+        // A letter on the front, which goes down with the key. P and O, for Poco.
+        LETTERS[i]!.forEach((row, dy) => [...row].forEach((dot, d) => {
+          if (dot === '#' && top + 4 + dy <= FLOOR_Y + 4) b.set(x - 1 + d, top + 4 + dy, WHITE);
+        }));
       });
     });
   },
@@ -108,8 +137,9 @@ export const DRAW_PROP: Record<PropId, DrawCue> = {
     b.capsule(x, y, x, y - 2.5, 0.6, DARK);
   }),
   sign: (out, at, _k, c) => {
-    const x = Math.round(at.x + c.facing * 25), top = Math.round(at.y) - 40;
-    out(WOOD_DARK, b => b.capsule(x, top + 8, x, at.y + 3, 1.2, WOOD));
+    // Held up high in the raised paw, clear of the ears.
+    const x = Math.round(at.x + c.facing * 24), top = Math.round(at.y) - 63;
+    out(WOOD_DARK, b => b.capsule(x, top + 8, x, at.y - 14, 1.2, WOOD));
     out(WOOD_DARK, b => {
       for (let y = top; y < top + 15; y++) for (let dx = -9; dx <= 9; dx++) b.set(x + dx, y, WOOD_LIGHT);
       b.capsule(x, top + 3, x, top + 8, 1, WOOD_DARK);

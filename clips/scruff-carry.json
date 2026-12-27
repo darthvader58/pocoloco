@@ -1,9 +1,50 @@
 {
-  "id": "scruff-carry", "name": "Scruff carry", "group": "touch", "seconds": 1.8, "loop": true,
+  "id": "scruff-carry",
+  "name": "Scruff carry",
+  "group": "touch",
+  "seconds": 1.8,
+  "loop": true,
   "keys": [
-    { "at": 0, "pose": { "sit": 0, "squash": -0.75, "bodyY": -3, "lean": -0.45, "headTilt": 0.3, "earL": 0.25, "earR": -0.1, "eyeSize": 1.15, "wag": 0.6, "hindL": 0.2, "hindR": 0 } },
-    { "at": 0.5, "pose": { "lean": 0.45, "headTilt": -0.3, "earL": -0.1, "earR": 0.25, "hindL": 0, "hindR": 0.2 } },
-    { "at": 1, "pose": { "lean": -0.45, "headTilt": 0.3, "earL": 0.25, "earR": -0.1, "hindL": 0.2, "hindR": 0 } }
+    {
+      "at": 0,
+      "pose": {
+        "sit": 0,
+        "squash": -0.75,
+        "bodyY": -5,
+        "lean": -0.45,
+        "headTilt": 0.3,
+        "earL": 0.25,
+        "earR": -0.1,
+        "eyeSize": 1.15,
+        "wag": 0.6,
+        "hindL": 0.2,
+        "hindR": 0,
+        "pawL": 0.38,
+        "pawR": 0.38
+      }
+    },
+    {
+      "at": 0.5,
+      "pose": {
+        "lean": 0.45,
+        "headTilt": -0.3,
+        "earL": -0.1,
+        "earR": 0.25,
+        "hindL": 0,
+        "hindR": 0.2
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "lean": -0.45,
+        "headTilt": 0.3,
+        "earL": 0.25,
+        "earR": -0.1,
+        "hindL": 0.2,
+        "hindR": 0
+      }
+    }
   ],
   "cues": []
 }

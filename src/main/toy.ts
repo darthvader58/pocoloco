@@ -75,8 +75,8 @@ export class Toy {
     if (this.fetchFrom !== null && now >= this.fetchFrom + FETCH_SECONDS * 1000) {
       this.fetchFrom = null;
       b.touchedAt = now;
-      b.body.at = { x: motion.home.x + GRID * scale * 0.1, y: motion.home.y + GRID * scale * 0.6 };
-      b.body.toss({ x: 0, y: 0 });
+      b.body.at = { x: motion.home.x + GRID * scale * 0.55, y: motion.home.y + GRID * scale * 0.66 };
+      b.body.toss({ x: (Math.random() < 0.5 ? -1 : 1) * 90 * scale, y: -150 * scale });
       if (Math.random() < 1 / 6) brain.play('play-bow', 4, now);
     } else if (this.fetchFrom === null && b.thrown && b.body.still) {
       b.thrown = false;

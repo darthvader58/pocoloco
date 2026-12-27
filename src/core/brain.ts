@@ -136,7 +136,11 @@ export class Brain {
       this.start(this.allowed('nap-circles')!, 1, now);
     } else if (now >= this.nextIdea) {
       const idea = this.think(c);
-      if (idea) { this.lastIdea = idea.id; this.start(idea, 1, now); } else this.planIdea(now);
+      if (idea) {
+        this.lastIdea = idea.id;
+        // A third of all digging finds something.
+        this.start((idea.id === 'dig' && this.random() < 1 / 3 && this.allowed('treasure')) || idea, 1, now);
+      } else this.planIdea(now);
     }
     return this.now;
   }
@@ -152,8 +156,7 @@ export class Brain {
       this.nextDream = now + this.between(40, 120);
       return;
     }
-    const next = clip.id === 'raincloud' ? 'shake-off' : clip.id === 'dig' && this.random() < 1 / 3 ? 'treasure' : null;
-    const follow = next && this.allowed(next);
+    const follow = clip.id === 'raincloud' && this.allowed('shake-off');
     if (follow) this.start(follow, 1, now);
   }
 

@@ -1,24 +1,161 @@
 {
-  "id": "hiccups", "name": "Hiccups", "group": "alone", "seconds": 4.6, "loop": false,
+  "id": "hiccups",
+  "name": "Hiccups",
+  "group": "alone",
+  "seconds": 4.6,
+  "loop": false,
   "keys": [
-    { "at": 0, "pose": {} },
-    { "at": 0.1, "pose": {} },
-    { "at": 0.13, "pose": { "bodyY": -10, "squash": -0.5, "eyeSize": 1.35, "earL": 0.8, "earR": 0.8, "mouth": 0.45 } },
-    { "at": 0.18, "pose": { "bodyY": 0, "squash": 0.5, "earL": 0, "earR": 0, "mouth": 0 } },
-    { "at": 0.24000000000000002, "pose": { "squash": 0, "eyeSize": 1.1 } },
-    { "at": 0.32, "pose": { "lookX": -0.8 } },
-    { "at": 0.38, "pose": {} },
-    { "at": 0.41000000000000003, "pose": { "bodyY": -10, "squash": -0.5, "eyeSize": 1.35, "earL": 0.8, "earR": 0.8, "mouth": 0.45 } },
-    { "at": 0.46, "pose": { "bodyY": 0, "squash": 0.5, "earL": 0, "earR": 0, "mouth": 0 } },
-    { "at": 0.52, "pose": { "squash": 0, "eyeSize": 1.1 } },
-    { "at": 0.6, "pose": { "lookX": 0.8 } },
-    { "at": 0.66, "pose": {} },
-    { "at": 0.6900000000000001, "pose": { "bodyY": -10, "squash": -0.5, "eyeSize": 1.35, "earL": 0.8, "earR": 0.8, "mouth": 0.45 } },
-    { "at": 0.74, "pose": { "bodyY": 0, "squash": 0.5, "earL": 0, "earR": 0, "mouth": 0 } },
-    { "at": 0.8, "pose": { "squash": 0, "eyeSize": 1.1 } },
-    { "at": 0.86, "pose": { "lookX": 0, "headTilt": 0.35, "blush": 0.7 } },
-    { "at": 1, "pose": { "headTilt": 0, "blush": 0, "eyeSize": 1 } }
+    {
+      "at": 0,
+      "pose": {}
+    },
+    {
+      "at": 0.1,
+      "pose": {}
+    },
+    {
+      "at": 0.13,
+      "pose": {
+        "bodyY": -10,
+        "squash": -0.5,
+        "eyeSize": 1.35,
+        "earL": 0.8,
+        "earR": 0.8,
+        "mouth": 0.45
+      }
+    },
+    {
+      "at": 0.18,
+      "pose": {
+        "bodyY": 0,
+        "squash": 0.5,
+        "earL": 0,
+        "earR": 0,
+        "mouth": 0
+      }
+    },
+    {
+      "at": 0.24000000000000002,
+      "pose": {
+        "squash": 0,
+        "eyeSize": 1.1
+      }
+    },
+    {
+      "at": 0.32,
+      "pose": {
+        "lookX": -0.8
+      }
+    },
+    {
+      "at": 0.38,
+      "pose": {}
+    },
+    {
+      "at": 0.41000000000000003,
+      "pose": {
+        "bodyY": -10,
+        "squash": -0.5,
+        "eyeSize": 1.35,
+        "earL": 0.8,
+        "earR": 0.8,
+        "mouth": 0.45
+      }
+    },
+    {
+      "at": 0.46,
+      "pose": {
+        "bodyY": 0,
+        "squash": 0.5,
+        "earL": 0,
+        "earR": 0,
+        "mouth": 0
+      }
+    },
+    {
+      "at": 0.52,
+      "pose": {
+        "squash": 0,
+        "eyeSize": 1.1
+      }
+    },
+    {
+      "at": 0.6,
+      "pose": {
+        "lookX": 0.8
+      }
+    },
+    {
+      "at": 0.66,
+      "pose": {}
+    },
+    {
+      "at": 0.6900000000000001,
+      "pose": {
+        "bodyY": -10,
+        "squash": -0.5,
+        "eyeSize": 1.35,
+        "earL": 0.8,
+        "earR": 0.8,
+        "mouth": 0.45
+      }
+    },
+    {
+      "at": 0.74,
+      "pose": {
+        "bodyY": 0,
+        "squash": 0.5,
+        "earL": 0,
+        "earR": 0,
+        "mouth": 0
+      }
+    },
+    {
+      "at": 0.8,
+      "pose": {
+        "squash": 0,
+        "eyeSize": 1.1
+      }
+    },
+    {
+      "at": 0.86,
+      "pose": {
+        "lookX": 0,
+        "headTilt": 0.35,
+        "blush": 0.7
+      }
+    },
+    {
+      "at": 1,
+      "pose": {
+        "headTilt": 0,
+        "blush": 0,
+        "eyeSize": 1
+      }
+    }
   ],
-  "cues": [],
-  "sound": { "id": "squeak", "at": 0.11 }
+  "cues": [
+    {
+      "kind": "hic",
+      "from": 0.11,
+      "to": 0.24,
+      "anchor": "head"
+    },
+    {
+      "kind": "hic",
+      "from": 0.39,
+      "to": 0.52,
+      "anchor": "head"
+    },
+    {
+      "kind": "hic",
+      "from": 0.67,
+      "to": 0.8,
+      "anchor": "head"
+    }
+  ],
+  "sound": {
+    "id": "squeak",
+    "at": 0.11
+  }
 }

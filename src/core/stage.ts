@@ -59,6 +59,8 @@ export class Stage {
       if (clip.id === 'breathe' && i.breath !== null) {
         pose.squash = 0.35 - 0.85 * i.breath;
         pose.headY = 1 - 3 * i.breath;
+        pose.bodyY = -4 - 2 * i.breath;
+        pose.earL = pose.earR = 0.3 * i.breath - 0.2;
       }
     } else {
       pose = this.resting(i, steps);

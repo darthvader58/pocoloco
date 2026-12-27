@@ -1,15 +1,69 @@
 {
-  "id": "overheat", "name": "Overheat", "group": "touch", "seconds": 1.6, "loop": true,
+  "id": "overheat",
+  "name": "Overheat",
+  "group": "touch",
+  "seconds": 1.6,
+  "loop": true,
   "keys": [
-    { "at": 0, "pose": { "heat": 1, "tongue": 1, "mouth": 0.7, "eyeOpen": 0.5, "wag": 0.3, "earL": -0.5, "earR": -0.5 } },
-    { "at": 1, "pose": {} }
+    {
+      "at": 0,
+      "pose": {
+        "heat": 1,
+        "tongue": 1,
+        "mouth": 0.7,
+        "eyeOpen": 0,
+        "wag": 0.3,
+        "earL": -0.5,
+        "earR": -0.5
+      }
+    },
+    {
+      "at": 1,
+      "pose": {}
+    }
   ],
   "cycles": [
-    { "from": 0, "to": 1, "times": 4, "keys": [
-      { "at": 0, "pose": { "squash": 0, "headY": 0 } },
-      { "at": 0.5, "pose": { "squash": 0.35, "headY": 2 } },
-      { "at": 1, "pose": { "squash": 0, "headY": 0 } }
-    ] }
+    {
+      "from": 0,
+      "to": 1,
+      "times": 4,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "squash": 0,
+            "headY": 0
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "squash": 0.35,
+            "headY": 2
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "squash": 0,
+            "headY": 0
+          }
+        }
+      ]
+    }
   ],
-  "cues": [{ "kind": "storm", "from": 0, "to": 1, "anchor": "crown" }, { "kind": "sweat", "from": 0, "to": 1, "anchor": "head" }]
+  "cues": [
+    {
+      "kind": "storm",
+      "from": 0,
+      "to": 1,
+      "anchor": "crown"
+    },
+    {
+      "kind": "sweat",
+      "from": 0,
+      "to": 1,
+      "anchor": "head"
+    }
+  ]
 }

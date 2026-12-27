@@ -1,4 +1,4 @@
-export type View = 'front' | 'side' | 'curl' | 'belly';
+export type View = 'front' | 'side' | 'curl' | 'belly' | 'back';
 
 /**
  * Everything that can move. Offsets (X, Y) are in pixels, where negative Y is up.

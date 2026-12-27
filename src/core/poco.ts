@@ -155,18 +155,21 @@ function drawEye(b: PixelBuffer, x: number, y: number, p: Pose, fur: string, nar
   if (rim !== fur) b.ellipse(x, y, rx + 0.75, ry + 0.75, pale);
   b.ellipse(x, y, rx, ry, dark);
   const gx = x + p.lookX * 1.3, gy = y + p.lookY * 1.3;
+  // The small glint stays inside the eye, however far Poco looks.
+  const sx = gx + rx * 0.45 - x, sy = gy + ry * 0.4 - y, out = Math.max(1, Math.hypot(sx / rx, sy / ry) / 0.7);
+  const small = { x: x + sx / out, y: y + sy / out };
   if (p.eyeOpen > 0.45) {
-    const shine = p.eyeSize > 1.2 ? 2 : 1.5;
+    const shine = Math.min(p.eyeSize > 1.2 ? 2 : 1.5, ry * 0.4); // smaller in a half-closed eye, or Poco looks sly
     b.ellipse(gx - rx * 0.35, gy - ry * 0.4, shine, shine, WHITE);
-    b.set(gx + rx * 0.45, gy + ry * 0.4, WHITE);
+    b.set(small.x, small.y, WHITE);
     if (p.eyeSize > 1.2) {
-      b.set(gx + rx * 0.45 - 1, gy + ry * 0.4, WHITE);
+      b.set(small.x - 1, small.y, WHITE);
       for (let i = -1; i <= 1; i++) b.set(x + i, y + ry - 1.5, rgba('#7FA9E0'));
     }
   }
 }
 
-interface HeadAt { x: number; y: number; quarter: boolean; size: number }
+interface HeadAt { x: number; y: number; quarter: boolean; size: number; back?: boolean }
 
 /** Draws the head and returns where its parts ended up. */
 function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt): Pick<Anchors, 'head' | 'nose' | 'mouth' | 'crown'> {
@@ -207,6 +210,7 @@ function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt):
       const top = Math.round(skull.y - 16 * s), bottom = top + p.heat * 13 * s;
       for (let y = top; y < bottom; y++) for (let x = Math.round(skull.x - 20 * s); x < skull.x + 20 * s; x++) if ((x + y) % 2 === 0) b.set(x, y, c.line);
     }
+    if (at.back) return;
     b.ellipse(muzzle.x, muzzle.y, 7.6 * s, 5.4 * s, c.belly);
 
     const glow = rgba('#F48A8A', Math.round(255 * clamp01(0.42 + p.blush * 0.5)));
@@ -268,7 +272,7 @@ function bodySpots(b: PixelBuffer, look: Look, c: Colors, x: number, y: number):
   b.ellipse(x + 9, y + 3, 2.8, 3, c.ears);
 }
 
-function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anchors {
+function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number, back = false): Anchors {
   const floor = FLOOR + p.bodyY, wide = 1 + p.squash * 0.22, tall = 1 - p.squash * 0.22;
   const sit = clamp01(p.sit), lie = clamp01(p.lie);
   const sway = p.lean * 6;
@@ -276,7 +280,7 @@ function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
   const rx = lerp(lerp(12, 13.5, sit), 17, lie) * wide, ry = lerp(lerp(10.5, 12, sit), 7.5, lie) * tall;
   const headX = MID + sway + p.headX, headY = floor - lerp(lerp(40, 35, sit), 19, lie) * tall + p.headY;
 
-  drawTail(out, c, look, MID + rx - 3, bodyY + 3, 0.75, tailAngle(t, look.tail, p.wag));
+  if (!back) drawTail(out, c, look, MID + rx - 3, bodyY + 3, 0.75, tailAngle(t, look.tail, p.wag));
   for (const side of [-1, 1] as const) {
     const v = side < 0 ? p.hindL : p.hindR;
     const footX = MID + side * lerp(9, 12, sit), footY = floor - 2 - Math.max(0, v) * 9;
@@ -288,7 +292,7 @@ function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
     b.inside = true;
     b.ellipse(MID + sway * 0.3, bodyY + ry, rx, ry * 0.45, c.shade);
     bodySpots(b, look, c, MID, bodyY);
-    b.ellipse(MID + sway * 0.3, bodyY + 1, rx * 0.58, ry * 0.78, c.belly);
+    if (!back) b.ellipse(MID + sway * 0.3, bodyY + 1, rx * 0.58, ry * 0.78, c.belly);
   });
   const paw = (side: -1 | 1) => {
     const v = side < 0 ? p.pawL : p.pawR, up = Math.max(0, v);
@@ -304,16 +308,19 @@ function front(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
       });
     }
   };
-  if (p.pawL <= 0.4) paw(-1);
-  if (p.pawR <= 0.4) paw(1);
+  if (!back && p.pawL <= 0.4) paw(-1);
+  if (!back && p.pawR <= 0.4) paw(1);
   const collarY = headY + 17.5;
   if (lie < 0.6) part(out, c.line, b => {
     b.capsule(MID + sway * 0.7 - 7.5, collarY, MID + sway * 0.7 + 7.5, collarY, 1.5, c.collar);
-    b.ellipse(MID + sway * 0.7, collarY + 3.4, 2.2, 2.2, GOLD);
+    if (!back) b.ellipse(MID + sway * 0.7, collarY + 3.4, 2.2, 2.2, GOLD);
   });
-  const face = drawHead(out, p, c, look, { x: headX, y: headY, quarter: false, size: 1 });
-  if (p.pawL > 0.4) paw(-1);
-  if (p.pawR > 0.4) paw(1);
+  const face = drawHead(out, p, c, look, { x: headX, y: headY, quarter: false, size: 1, back });
+  if (back) drawTail(out, c, look, MID, bodyY + 3, Math.PI / 2, tailAngle(t, look.tail, p.wag));
+  else {
+    if (p.pawL > 0.4) paw(-1);
+    if (p.pawR > 0.4) paw(1);
+  }
   return { ...face, belly: { x: MID, y: bodyY + 1, r: 10 }, paws: { x: MID, y: floor - 3 }, floor: { x: MID, y: FLOOR } };
 }
 
@@ -366,7 +373,11 @@ function side(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anch
   const face = drawHead(out, p, c, look, { x: headX, y: headY, quarter: true, size: 0.88 });
   if (lifted) {
     part(out, c.line, b => b.ellipse(hip.x + 2, hip.y + 2, 7, 6.5, c.body));
-    leg(out, c, hip.x + 4, hip.y, hip.x + 9.5 - (p.hindL - 0.5) * 9, floor - 2 - p.hindL * 14 - (p.hindL - 0.5) * 24, 3.2);
+    const x = hip.x + 9.5 - (p.hindL - 0.5) * 9, y = floor - 2 - p.hindL * 14 - (p.hindL - 0.5) * 24;
+    part(out, c.line, b => { // in its darker shade, because it is fur on fur
+      b.capsule(hip.x + 4, hip.y, x, y, 3.2, c.shade);
+      b.ellipse(x + 1, y, 4.6, 3.6, c.socks ?? c.shade);
+    });
   }
   return {
     ...face, belly: { x: (hip.x + chest.x) / 2, y: (hip.y + chest.y) / 2 + 4, r: 9 },
@@ -412,7 +423,10 @@ function belly(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
   return { ...face, belly: { x: 40, y: y - 2, r: 12 }, paws: { x: 48, y: y - 14 }, floor: { x: MID, y: FLOOR } };
 }
 
-const VIEWS = { front, side, curl, belly };
+const VIEWS = {
+  front, side, curl, belly,
+  back: (out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anchors => front(out, p, c, look, t, true),
+};
 
 /** Draws Poco and reports where the clickable and decoratable parts are. */
 export function drawPoco(buf: PixelBuffer, pose: Pose, look: Look, t: number): Anchors {

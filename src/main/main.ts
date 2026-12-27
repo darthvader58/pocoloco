@@ -150,14 +150,16 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
   await settle(poco, 60);
   await hand(poco, cursor, 'mouseDown');
   await settle(poco, 40);
-  await glideTo(poco, cursor, { x: cursor.x + way * 300, y: cursor.y - 200 }, 400);
+  // A quick hand has already moved far by the first look.
+  Object.assign(cursor, { x: cursor.x + way * 60, y: cursor.y - 40 });
+  await glideTo(poco, cursor, { x: cursor.x + way * 240, y: cursor.y - 160 }, 400);
   expectThat(poco.motion.held, 'Poco should be in hand while dragged');
   expectThat(poco.brain.current === 'scruff-carry', 'Poco should dangle while carried');
   await settle(poco, 200);
   await hand(poco, cursor, 'mouseUp');
   await settle(poco, 60);
   const second = { ...poco.motion.home };
-  expectThat(Math.abs(second.x - first.x - way * 300) < 12 && Math.abs(first.y - second.y - 200) < 12, 'Poco should stay where it is dropped');
+  expectThat(Math.abs(second.x - first.x - way * 300) < 12 && Math.abs(first.y - second.y - 200) < 12, `Poco should stay where it is dropped, but is off by ${Math.round(second.x - first.x - way * 300)}, ${Math.round(second.y - first.y + 200)} px`);
   expectThat(poco.motion.onCloud, 'Poco should rest on the cloud in the air');
 
   await hand(poco, cursor, 'mouseDown');
@@ -304,7 +306,7 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
   for (const s of SHORTCUTS) if (s.trick) {
     poco.act(s);
     await settle(poco, 60);
-    expectThat(poco.brain.current === s.trick, `${s.letter} should start ${s.trick}`);
+    expectThat(poco.brain.current === s.trick || (s.trick === 'dig' && poco.brain.current === 'treasure'), `${s.letter} should start ${s.trick}`);
   }
 }
 

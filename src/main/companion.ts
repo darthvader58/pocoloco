@@ -174,7 +174,7 @@ export class Companion {
     for (const s of what) {
       for (const id of ENDS[s] ?? []) this.brain.stop(id);
       if (ENDS[s]) this.brain.tick(now, this.surroundings());
-      if (s === 'grab') { this.setPeek(false); this.motion.grab(this.readCursor()); }
+      if (s === 'grab') { this.setPeek(false); this.motion.grab(this.senses.grip ?? this.readCursor()); }
       if (s === 'shake') this.dizzyNext = true;
       if (s === 'drop' && this.dizzyNext) { this.dizzyNext = false; this.brain.play('dizzy', 4, now); }
       if (s === 'come') { this.come(); continue; }
@@ -208,7 +208,7 @@ export class Companion {
 
   act(shortcut: Shortcut): void {
     this.setPeek(false);
-    if (shortcut.trick) this.brain.preview(shortcut.trick, Date.now());
+    if (shortcut.trick) this.trick(shortcut.trick);
     else if (shortcut.action === 'come') this.come();
     else if (shortcut.action === 'ball') this.toy.throw();
     else if (shortcut.action === 'relax') { if (this.relaxing) this.endRelax(false); else this.relax(); }
@@ -216,6 +216,14 @@ export class Companion {
       this.say(this.wander.line(new Date().getHours()), 7);
       this.brain.play('head-tilt', 2, Date.now());
     }
+  }
+
+  /** Shows one trick. Fetching needs a real ball. */
+  private trick(id: string): void {
+    this.setPeek(false);
+    const lucky = id === 'dig' && Math.random() < 1 / 3 && this.settings().animations['treasure']?.on !== false;
+    if (id === 'fetch') this.toy.throw();
+    else this.brain.preview(lucky ? 'treasure' : id, Date.now());
   }
 
   // Going places
@@ -400,7 +408,7 @@ export class Companion {
     if (key === this.roamKey) return;
     if (this.roamKey && !this.peeking) this.motion.cancelRoam();
     this.roamKey = key;
-    if (!clip?.roam || this.peeking) return;
+    if (!clip?.roam || this.peeking || (clip.roam === 'pounce' && this.motion.visiting)) return;
     this.motion.roam(clip.roam, clip.seconds, clip.roam === 'fetch' ? this.toy.at ?? cursor : cursor);
   }
 
@@ -431,7 +439,7 @@ export class Companion {
     const action = (name: Shortcut['action']) => item(SHORTCUTS.find(x => x.action === name)!);
     const trick = (c: Clip): MenuItemConstructorOptions => {
       const letter = SHORTCUTS.find(x => x.trick === c.id)?.letter;
-      return { label: c.name, ...(letter ? hint(letter) : {}), click: () => { this.setPeek(false); this.brain.preview(c.id, Date.now()); } };
+      return { label: c.name, ...(letter ? hint(letter) : {}), click: () => this.trick(c.id) };
     };
     return [
       action('come'),
@@ -447,7 +455,7 @@ export class Companion {
           ...SHORTCUTS.map(item),
           { type: 'separator' },
           { label: 'Use shortcuts', type: 'checkbox', checked: s.shortcuts, click: () => this.change({ shortcuts: !s.shortcuts }) },
-          { label: 'Other apps get the keys too', type: 'checkbox', checked: s.typing, click: () => this.shareKeys(!s.typing) },
+          { label: 'React to typing, and share keys with other apps', type: 'checkbox', checked: s.typing, click: () => this.shareKeys(!s.typing) },
           ...(s.typing && !this.keys.listening ? [{ label: 'Waiting for permission in System Settings', enabled: false }] : []),
         ],
       },

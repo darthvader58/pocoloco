@@ -15,7 +15,7 @@ const eyeContrast = (coat: { body: string; ears: string; belly: string }) => {
   return Math.max(contrast(eye, coat.body), contrast(rim, coat.body));
 };
 
-test.each(['front', 'side', 'curl', 'belly'] as const)('%s view fits the grid with room to move', view => {
+test.each(['front', 'side', 'curl', 'belly', 'back'] as const)('%s view fits the grid with room to move', view => {
   const box = opaqueBox(draw({ view }).b);
   expect(box.width).toBeGreaterThanOrEqual(36);
   expect(box.width).toBeLessThanOrEqual(64);
@@ -88,4 +88,19 @@ test('a raised back leg reaches the ear', () => {
   let changed = 0;
   for (let y = 0; y < 62; y++) for (let x = 0; x < GRID; x++) if (down[(y * GRID + x) * 4] !== up[(y * GRID + x) * 4]) changed++;
   expect(changed).toBeGreaterThan(15);
+});
+
+test('from behind Poco has no face, and the tail is in front', () => {
+  const eyes = (view: 'front' | 'back') => {
+    const { b, anchors: { head } } = draw({ view });
+    let n = 0;
+    for (let y = head.y - 6; y < head.y + 12; y++) for (let x = head.x - 13; x < head.x + 13; x++) {
+      const i = (Math.round(y) * GRID + Math.round(x)) * 4;
+      if (b.data[i]! + b.data[i + 1]! + b.data[i + 2]! < 180) n++;
+    }
+    return n;
+  };
+  expect(eyes('front')).toBeGreaterThan(40);
+  expect(eyes('back')).toBe(0);
+  expect(draw({ view: 'back' }).b.data).not.toEqual(draw({ view: 'back' }, DEFAULT_LOOK, 0.1).b.data);
 });
