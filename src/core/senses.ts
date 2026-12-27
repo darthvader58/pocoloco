@@ -250,7 +250,7 @@ export class Senses {
     if (!held) return [];
     this.touchedAt = now;
     if (held.grabbed) {
-      const v = this.velocity(now);
+      const v = this.velocity();
       return [Math.hypot(v.x, v.y) >= THROW_SPEED ? 'throw' : 'drop'];
     }
     this.calledUntil = now + CALL.ms;
@@ -258,8 +258,9 @@ export class Senses {
   }
 
   /** How fast the cursor has been moving, in pixels per second. */
-  velocity(now: number): Point {
-    const recent = this.trail.filter(s => s.t >= now - 100), a = recent[0], b = recent.at(-1);
+  velocity(): Point {
+    // Counted from the last look and not from now, because a busy computer may have skipped a few.
+    const b = this.trail.at(-1), a = b && (this.trail.find(s => s.t >= b.t - 100 && s !== b) ?? this.trail.at(-2));
     if (!a || !b || b.t === a.t) return { x: 0, y: 0 };
     const seconds = (b.t - a.t) / 1000;
     return { x: (b.p.x - a.p.x) / seconds, y: (b.p.y - a.p.y) / seconds };

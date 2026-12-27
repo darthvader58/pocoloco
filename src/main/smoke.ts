@@ -1,5 +1,5 @@
 import { app, globalShortcut, nativeTheme, screen } from 'electron';
-import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clip } from '../core/clip.ts';
 import { DEFAULT_LOOK } from '../core/look.ts';
@@ -60,10 +60,30 @@ const glideTo = async (poco: Companion, cursor: Point, to: Point, ms: number): P
     await wait(8);
   }
 };
-/** Presses or lets go of the button on Poco, and waits until Poco has felt it. */
+/** Waits until the page has drawn the picture where the cursor is. On a slow computer the first time takes a while. */
+const painted = async (poco: Companion, cursor: Point, window: Companion['pet']['window']): Promise<boolean> => {
+  const { x, y } = window.getBounds(), at = `${Math.round(cursor.x - x)}, ${Math.round(cursor.y - y)}`;
+  let there = false, asking = false;
+  return await settle(poco, 15_000, () => {
+    if (!asking) {
+      asking = true;
+      void (window.webContents.executeJavaScript(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(document.elementFromPoint(${at})?.id === 'poco'))))`) as Promise<boolean>)
+        .then(ok => { there = ok; asking = false; }, () => { asking = false; });
+    }
+    return there;
+  });
+};
+/** Presses or lets go of the button on Poco, and waits until Poco has felt it. Meanwhile the cursor moves on by `drift` pixels a second. */
 const hand = async (poco: Companion, cursor: Point, type: 'mouseDown' | 'mouseUp', drift = 0, on = { window: poco.pet.window, down: () => poco.pressed }): Promise<void> => {
+  if (type === 'mouseDown') expectThat(await painted(poco, cursor, on.window), 'the picture should be under the cursor, at its full size');
   click(on.window, cursor, type);
-  const felt = await settle(poco, 3000, () => { cursor.x += drift; return on.down() === (type === 'mouseDown'); });
+  let last = Date.now();
+  const felt = await settle(poco, 3000, () => {
+    const now = Date.now();
+    cursor.x += (drift * (now - last)) / 1000;
+    last = now;
+    return on.down() === (type === 'mouseDown');
+  });
   expectThat(felt, `Poco should feel ${type}`);
 };
 const middleOf = (poco: Companion): Point => {
@@ -115,7 +135,7 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
   await hand(poco, cursor, 'mouseDown');
   await settle(poco, 40);
   await glideTo(poco, cursor, { x: cursor.x + way * 260, y: cursor.y - 60 }, 130);
-  await hand(poco, cursor, 'mouseUp', way * 14);
+  await hand(poco, cursor, 'mouseUp', way * 1400);
   await settle(poco, 40);
   expectThat(poco.motion.gliding && poco.brain.current === 'ear-glide', 'a fast release should be a throw');
   const landed = await settle(poco, 9000, () => !poco.motion.gliding);
@@ -154,7 +174,7 @@ async function playFetch(poco: Companion, cursor: Point): Promise<void> {
   });
   expectThat(alone, `Poco should fetch a ball thrown from the menu, which moved ${Math.round(furthest)} px`);
   await settle(poco, 6000, () => poco.brain.current !== 'fetch');
-  await settle(poco, 1500);
+  expectThat(await settle(poco, 15_000, () => !poco.toy.busy), 'the ball should come to rest');
   Object.assign(cursor, poco.toy.at!);
   await settle(poco, 60);
   const { window } = start.window;
@@ -163,7 +183,7 @@ async function playFetch(poco: Companion, cursor: Point): Promise<void> {
   await settle(poco, 40);
   const { workArea } = screen.getPrimaryDisplay(), way = cursor.x > workArea.x + workArea.width / 2 ? -1 : 1;
   await glideTo(poco, cursor, { x: cursor.x + way * 120, y: cursor.y - 80 }, 150);
-  await hand(poco, cursor, 'mouseUp', way * 12, ballHand);
+  await hand(poco, cursor, 'mouseUp', way * 1200, ballHand);
   Object.assign(cursor, { x: 5, y: 5 });
   expectThat(await settle(poco, 9000, () => poco.brain.current === 'fetch'), 'Poco should go after the ball');
   const ball = poco.toy.at!;
@@ -447,7 +467,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
 /** Breaks things on purpose, to see whether Poco carries on. */
 async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   const until = async (ms: number, ok: () => boolean): Promise<boolean> => { for (const end = realNow() + ms; realNow() < end;) { if (ok()) return true; await wait(50); } return ok(); };
-  const alive = async (): Promise<boolean> => { const before = poco.pet.shown; return await until(6000, () => poco.pet.shown > before + 5); };
+  const alive = async (): Promise<boolean> => { const before = poco.pet.shown; return await until(15_000, () => poco.pet.shown > before + 5); };
   Object.assign(cursor, middleOf(poco));
   poco.start();
   expectThat(await alive(), 'Poco should move');
@@ -467,7 +487,7 @@ async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   await wait(300);
   const words = async (): Promise<string> => await Promise.race([poco.bubble.window.webContents.executeJavaScript(`document.querySelector('#text')?.textContent ?? ''`) as Promise<string>, wait(500).then(() => '')]).catch(() => '');
   let said = '';
-  for (let i = 0; i < 12 && said !== 'Still here'; i++) { await wait(300); said = await words(); }
+  for (let i = 0; i < 40 && said !== 'Still here'; i++) { await wait(300); said = await words(); }
   expectThat(said === 'Still here' && poco.bubble.visible, 'the words should come back when their page crashes');
 }
 
@@ -653,6 +673,11 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
   poco.pet.window.webContents.setAudioMuted(true);
   await settings.open(false);
   const window = settings.window!, page = <T>(code: string) => window.webContents.executeJavaScript(code) as Promise<T>;
+  /** Waits until the page answers `want`, because a slow computer takes its time. */
+  const answers = async (code: string, want: unknown): Promise<boolean> => {
+    for (let i = 0; i < 60; i++) { if (await page<unknown>(code) === want) return true; await settle(poco, 80); }
+    return false;
+  };
   // Hidden pages do not draw, so the window is shown, but it cannot be seen or clicked.
   window.setOpacity(0);
   window.setIgnoreMouseEvents(true);
@@ -662,8 +687,8 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
   // Without Claude Code the switch goes back and says why.
   const file = join(app.getPath('userData'), '.claude', 'settings.json');
   poco.change({ claudeCode: true });
-  expectThat(await settle(poco, 2000, () => !poco.settings().claudeCode), 'connecting should fail without Claude Code');
-  expectThat(await page<string>(`document.querySelector('[role=status]').textContent`) === 'Claude Code was not found on this computer.', 'the window should say why');
+  expectThat(await settle(poco, 5000, () => !poco.settings().claudeCode), 'connecting should fail without Claude Code');
+  expectThat(await answers(`document.querySelector('[role=status]').textContent`, 'Claude Code was not found on this computer.'), 'the window should say why');
   mkdirSync(join(file, '..'), { recursive: true });
 
   // Sharing keys is left out, because it asks the person at the computer for permission.
@@ -690,43 +715,44 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
     if (kind === 'radio' && checked) continue;
     const before = now();
     await use(i, true);
-    const saved = await settle(poco, 1000, () => now() !== before);
+    const saved = await settle(poco, shown ? 5000 : 300, () => now() !== before);
     expectThat(saved || !shown, `the control "${name}" should change something`);
   }
 
   await page(`(() => { const [text, time] = document.querySelectorAll('.add input'); text.value = 'Tea time'; time.value = '16:30'; document.querySelector('.add button').click(); })()`);
-  expectThat(await settle(poco, 1000, () => poco.settings().messages.some(m => m.text === 'Tea time' && m.at === '16:30')), 'a new message should be saved');
-  await settle(poco, 300);
-  expectThat(poco.settings().claudeCode && readFileSync(file, 'utf8').includes('.pocoloco/agents'), 'Claude Code should be connected');
+  expectThat(await settle(poco, 5000, () => poco.settings().messages.some(m => m.text === 'Tea time' && m.at === '16:30')), 'a new message should be saved');
+  expectThat(await settle(poco, 5000, () => poco.settings().claudeCode && existsSync(file) && readFileSync(file, 'utf8').includes('.pocoloco/agents')), 'Claude Code should be connected');
   await store.flush();
   expectThat(JSON.stringify(new Store(store.dir).get()) === JSON.stringify(store.get()), 'everything should still be there after a restart');
   await page(`document.querySelector('.messages button').click()`);
-  expectThat(await settle(poco, 1000, () => poco.settings().messages.length === 0), 'a message can be removed');
+  expectThat(await settle(poco, 5000, () => poco.settings().messages.length === 0), 'a message can be removed');
 
   // The window follows changes that are made in the menu.
   const calm = `window.controls.find(c => c.name === 'Calm mode').el.checked`, was = await page<boolean>(calm);
   poco.change({ calm: !was });
-  await settle(poco, 200);
-  expectThat(await page<boolean>(calm) === !was, 'the window should follow the menu');
+  expectThat(await answers(calm, !was), 'the window should follow the menu');
   poco.change({ calm: false, animations: { howl: { on: true, often: 'normal' } } });
   await page(`document.querySelector('[aria-label="Play Howl"]').click()`);
-  expectThat(await settle(poco, 1000, () => poco.brain.current === 'howl'), 'playing a trick should play it on the desktop too');
+  expectThat(await settle(poco, 5000, () => poco.brain.current === 'howl'), 'playing a trick should play it on the desktop too');
 
   // Clicking an ear on the big Poco leads to the ear color.
   poco.change({ look: DEFAULTS.look, animations: Object.fromEntries(Object.keys(poco.settings().animations).map(id => [id, { on: true, often: 'normal' }])) });
   await page(`document.querySelectorAll('[role=tab]')[0].click()`);
-  await settle(poco, 300);
-  const picked = await page<string>(`(() => {
-    HTMLInputElement.prototype.showPicker = () => {};
-    const poco = document.querySelector('#poco'), box = poco.getBoundingClientRect(), { data } = poco.getContext('2d').getImageData(0, 0, 96, 96);
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] !== 0xc9 || data[i + 1] !== 0x8a || data[i + 2] !== 0x4b) continue;
-      const at = { clientX: box.x + (i / 4 % 96 + 0.5) * 3, clientY: box.y + (Math.floor(i / 4 / 96) + 0.5) * 3, bubbles: true };
-      poco.dispatchEvent(new MouseEvent('click', at));
-      return document.activeElement.labels?.[0]?.textContent ?? 'nothing';
-    }
-    return 'no ear';
-  })()`);
+  let picked = 'no ear';
+  for (let i = 0; i < 30 && picked === 'no ear'; i++) {
+    await settle(poco, 300);
+    picked = await page<string>(`(() => {
+      HTMLInputElement.prototype.showPicker = () => {};
+      const poco = document.querySelector('#poco'), box = poco.getBoundingClientRect(), { data } = poco.getContext('2d').getImageData(0, 0, 96, 96);
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] !== 0xc9 || data[i + 1] !== 0x8a || data[i + 2] !== 0x4b) continue;
+        const at = { clientX: box.x + (i / 4 % 96 + 0.5) * 3, clientY: box.y + (Math.floor(i / 4 / 96) + 0.5) * 3, bubbles: true };
+        poco.dispatchEvent(new MouseEvent('click', at));
+        return document.activeElement.labels?.[0]?.textContent ?? 'nothing';
+      }
+      return 'no ear';
+    })()`);
+  }
   expectThat(picked === 'Ears and markings', `clicking an ear should lead to its color, not to ${picked}`);
   await pictures(poco, window);
 }

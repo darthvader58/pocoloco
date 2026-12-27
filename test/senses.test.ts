@@ -105,7 +105,7 @@ test('shake: small swings or empty hands do not count', () => {
 test.each([[800, 'drop'], [1000, 'throw']] as const)('letting go at %i px/s is a %s', (speed, expected) => {
   hold();
   move(20, 320, ms => ({ x: HEAD.x + (ms / 1000) * speed, y: HEAD.y }));
-  expect(s.velocity(321).x).toBeCloseTo(speed, -2);
+  expect(s.velocity().x).toBeCloseTo(speed, -2);
   expect(s.release(321)).toEqual([expected]);
 });
 test('holding still before letting go is a drop, however fast it was before', () => {
@@ -342,5 +342,23 @@ describe('ordinary hands', () => {
       s.cursor(HEAD, 0, pet); s.press(HEAD, 0); s.release(100);
       expect(s.clicked(onScreen({ x: 48, y }), 500), `y ${y}`).toEqual([]);
     }
+  });
+});
+
+describe('a hiccup of the computer does not turn a throw into a drop', () => {
+  const at = (ms: number): Point => ({ x: HEAD.x + ms * 1.5, y: HEAD.y });
+  test.each([['just before the last look', 480, 485], ['just before letting go', 320, 480]])('%s', (_when, last, release) => {
+    hold();
+    move(20, 320, at);
+    s.cursor(at(last - 20), last, pet);
+    expect(s.velocity().x).toBeCloseTo(1500, -2);
+    expect(s.release(release)).toEqual(['throw']);
+  });
+  test('but a hand that rested is still a drop', () => {
+    hold();
+    move(20, 320, at);
+    s.cursor(at(300), 480, pet);
+    s.cursor(at(300), 600, pet);
+    expect(s.release(605)).toEqual(['drop']);
   });
 });

@@ -86,6 +86,7 @@ export class Companion {
   private idleSeconds = 0;
   private idleAt = 0;
   private lessMotion = false;
+  private readonly pretend: boolean;
   /** Whether the mouse button is down on Poco. */
   pressed = false;
   private playingKey = '';
@@ -114,10 +115,11 @@ export class Companion {
   claudeProblem = '';
   private connecting: Promise<void> = Promise.resolve();
 
-  /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard alone. */
+  /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard and the system's wishes alone. */
   constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; report: (problem: string) => void; claude: Companion['claude']; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
+    this.pretend = o.pretend ?? false;
     this.store = o.store;
     this.clips = o.clips;
     this.quit = o.quit;
@@ -133,7 +135,7 @@ export class Companion {
     this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * s.scale });
     this.reminders = new Reminders({ settings, now, since: s.lastSeen });
     this.wander = new Wander({ settings, random: Math.random, now });
-    this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(Date.now()), motion: this.motion, brain: this.brain });
+    this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(), motion: this.motion, brain: this.brain });
     this.keys = new Keys({
       settings, pretend: o.pretend ?? false, run: shortcut => this.act(shortcut),
       key: () => this.sense(this.senses.key(Date.now())),
@@ -211,7 +213,7 @@ export class Companion {
   letGo(): void {
     if (!this.pressed) return;
     this.pressed = false;
-    const now = Date.now(), v = this.senses.velocity(now), what = this.senses.release(now);
+    const now = Date.now(), v = this.senses.velocity(), what = this.senses.release(now);
     if (what.includes('throw')) { this.motion.toss(v); this.flying = true; }
     if (what.includes('drop')) this.motion.drop();
     this.sense(what);
@@ -446,7 +448,7 @@ export class Companion {
   /** Everything that happens by the clock. Runs about once a second. */
   private everySecond(now: number): void {
     this.idleSeconds = this.readIdle();
-    this.lessMotion = systemPreferences.getAnimationSettings().prefersReducedMotion;
+    this.lessMotion = !this.pretend && systemPreferences.getAnimationSettings().prefersReducedMotion;
     this.sense(this.senses.idle(this.idleSeconds, now));
     if (this.idleSeconds > 300) this.reminders.away(now);
     this.waiting.push(...this.reminders.tick(now));

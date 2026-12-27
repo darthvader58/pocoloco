@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import electron from 'electron';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--app='));
@@ -11,11 +12,12 @@ if (!app) await import('../build.mjs');
 const options = process.platform === 'linux' ? ['--ozone-platform=x11'] : [];
 if (process.env['CI'] && process.platform === 'linux') options.push('--no-sandbox');
 
-/** Runs the app and gives back its exit code and what it printed. */
-const run = (args, quiet) => new Promise(done => {
+/** Runs the app and gives back its exit code and what it printed. Problems are shown with the name of the part. */
+const run = (args, part) => new Promise(done => {
   let text = '';
-  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...args], { stdio: ['inherit', quiet ? 'pipe' : 'inherit', 'inherit'] });
+  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...args], { stdio: part ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
   child.stdout?.on('data', d => { text += d; });
+  if (child.stderr) createInterface(child.stderr).on('line', line => console.error(`${part}: ${line}`));
   child.on('close', status => {
     // The start-up test keeps its settings in a folder of its own, which nobody needs afterwards.
     rmSync(join(tmpdir(), `pocoloco-smoke-${child.pid}`), { recursive: true, force: true, maxRetries: 5 });
@@ -24,11 +26,13 @@ const run = (args, quiet) => new Promise(done => {
 });
 
 if (args.length === 1 && args[0] === '--smoke') {
-  // The parts do not depend on each other, so they run at the same time.
-  const parts = await Promise.all(['clips', 'small', 'large', 'nap', 'visit', 'touch', 'words', 'settings', 'time', 'recover'].map(p => run([`--smoke=${p}`], true)));
+  // The parts do not depend on each other, so they run at the same time. GitHub's small computers manage two.
+  const names = ['clips', 'small', 'large', 'nap', 'visit', 'touch', 'words', 'settings', 'time', 'recover'], parts = [], left = [...names.entries()];
+  const lane = async () => { for (let next; (next = left.shift());) parts[next[0]] = await run([`--smoke=${next[1]}`], next[1]); };
+  await Promise.all(Array.from({ length: process.env['CI'] ? 2 : names.length }, lane));
   const results = parts.map(p => JSON.parse(p.text.trim().split('\n').at(-1) || '{"errors":1}'));
   const sum = key => results.reduce((n, r) => n + (r[key] ?? 0), 0);
   console.log(JSON.stringify({ clips: results[0].clips, errors: sum('errors'), blocked: sum('blocked'), napCpu: results[3].napCpu }));
   process.exit(parts.every(p => p.status === 0) ? 0 : 1);
 }
-process.exit((await run(args, false)).status);
+process.exit((await run(args)).status);
