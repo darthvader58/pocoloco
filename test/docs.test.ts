@@ -43,14 +43,6 @@ test('everything that helps people to take part is there', () => {
   for (const f of ['CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'CHANGELOG.md', 'CLA.md', 'LICENSE', '.github/pull_request_template.md']) expect(existsSync(f), f).toBe(true);
   expect(readFileSync('CODE_OF_CONDUCT.md', 'utf8')).not.toContain('INSERT');
 });
-test('the pull request template asks for the agreement, and nobody has agreed yet', () => {
-  const template = readFileSync('.github/pull_request_template.md', 'utf8'), check = readFileSync('.github/workflows/agreement.yml', 'utf8');
-  const asked = new RegExp(/grep -qE '([^']+)'/.exec(check)![1]!.replaceAll('[[:space:]]', '\\s'), 'm');
-  expect(asked.test(template)).toBe(false);
-  expect(asked.test(template.replace(/- \[ \] (I agree)/, '- [x] $1'))).toBe(true);
-  expect(asked.test('- [x] I agree to the contributor agreement (CLA.md)')).toBe(true);
-  for (const other of ['- [x] Fix CLA.md formatting', '- [x] I do not agree to the contributor agreement (CLA.md)', '- [ ] I agree to the contributor agreement (CLA.md)']) expect(asked.test(other), other).toBe(false);
-});
 test('no check uses pull_request_target, which GitHub does not start in public projects', () => {
   for (const f of readdirSync('.github/workflows')) expect(readFileSync(`.github/workflows/${f}`, 'utf8'), f).not.toMatch(/^\s*pull_request_target:/m);
 });

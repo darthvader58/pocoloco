@@ -47,13 +47,23 @@ You need [Node.js](https://nodejs.org) 24 and a Mac, Windows or Linux computer.
 
    `npm run smoke` shows a few Pocos running around on your screen. That is normal.
 
-5. Open a pull request against `main`, and tick the box about the [contributor agreement](CLA.md).
+5. Read the [contributor agreement](CLA.md). If you agree, add a file called `agreements/your-name.md` to your branch, with the name of your GitHub account in small letters. It says exactly this, with the name of your account and the date:
+
+   ```md
+   I, your-name, agree to version 1.1 of the contributor agreement of Pocoloco, for everything I contribute.
+
+   Date: YYYY-MM-DD
+   ```
+
+   You only do this once. If you skip it, the check in your pull request gives you a link with everything filled in.
+
+6. Open a pull request against `main`. The description comes with a short form and a checklist. Delete what does not fit.
 
 ### What GitHub checks
 
 | Check | What it does | Takes about |
 |---|---|---|
-| **Contributor agreement** | looks for the ticked box | a few seconds |
+| **Contributor agreement** | looks whether everybody whose work is in the pull request has agreed. If not, you find a ready-made link under **Details**, **Summary** | a few seconds |
 | **Types and quick tests** | the same as `npm run check` and `npm test`. If you made or changed a trick, it also draws pictures of it, which you find under **Details**, **Summary** | a minute |
 | **Real app** | starts Poco on Mac, Windows and Linux, with a pretend person, before and after packaging | three minutes |
 
@@ -90,11 +100,13 @@ The maintainer decides what goes in. If something does not fit, you will hear wh
 
 ## License of your work
 
-You keep the copyright of what you contribute. The [contributor agreement](CLA.md) explains what you allow, and you accept it by ticking a box in your pull request. In short:
+You keep the copyright of what you contribute. The [contributor agreement](CLA.md) explains what you allow, and you accept it once, as described in [your first change](#your-first-change). In short:
 
-- Your work is released under the [AGPL-3.0](LICENSE), like the rest of Pocoloco, and that version stays free and open source.
-- The maintainer may also release it under other licenses, including ones that are not open source.
-- It is your own work, or you have the right to pass it on under these terms.
+- Once your work is part of Pocoloco, it is released under the [AGPL-3.0](LICENSE) like everything else, and that version stays free and open source.
+- The maintainer may also use it in other ways, including in products that are not open source and cost money.
+- It is your own work, or you have the right to offer it on these terms.
+
+Please put code and drawings into a pull request instead of an issue or a comment, so that it is clear who made them. If several people worked on something, each of them agrees in a pull request of their own. Use an email address for your commits that belongs to your GitHub account, because the check needs to know whose work it is.
 
 ## Releasing a new version
 

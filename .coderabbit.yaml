@@ -5,7 +5,7 @@ tone_instructions: Be kind, brief and concrete. For many people this is their fi
 reviews:
   profile: chill
   auto_approvals: { enabled: false }
-  # The description of a pull request holds the contributor agreement, so the summary goes into the comment instead.
+  # The description belongs to the person who opened the pull request, so the summary goes into the comment instead.
   high_level_summary: true
   high_level_summary_in_walkthrough: true
   suggested_reviewers: false
@@ -36,6 +36,8 @@ reviews:
       instructions: A fix needs a test that fails without it. Flag tests that depend on fixed waiting times or on the speed of the computer.
     - path: ".github/workflows/**"
       instructions: Flag more permissions than needed, text from a pull request used inside a script, and any use of pull_request_target. Point out clearly if agreement.yml changes, because a pull request is checked by its own version of it.
+    - path: "{CLA.md,tools/agreement.ts,agreements/**}"
+      instructions: Point out clearly if somebody other than the maintainer changes CLA.md or tools/agreement.ts, or adds or changes an agreement that is not their own.
 issue_enrichment:
   planning: { enabled: false }
 knowledge_base:
