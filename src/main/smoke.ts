@@ -176,7 +176,8 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
   expectThat(poco.brain.current === 'boop', `a tap on the nose should be a boop, not ${poco.brain.current || 'nothing'}`);
 
   poco.brain.preview('high-five', Date.now());
-  Object.assign(cursor, middleOf(poco));
+  // On the head: from the belly, the hand can end up on the paws when the ground moves, and that starts another high five.
+  Object.assign(cursor, poco.onScreen({ x: 48, y: 45 }));
   await settle(poco, 700);
   await hand(poco, cursor, 'mouseDown');
   await settle(poco, 40);
