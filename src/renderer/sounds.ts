@@ -11,6 +11,9 @@ export function playSound(id: SoundId, volume: number): void {
   source.buffer = buffer;
   gain.gain.value = Math.min(1, volume) * 0.5;
   source.connect(gain).connect(audio.destination);
-  source.onended = () => void audio.close();
+  const letGo = (): void => { clearTimeout(late); if (audio.state !== 'closed') void audio.close(); };
+  // While the computer is locked or half asleep it may never play the sound, and then the sound never ends.
+  const late = setTimeout(letGo, buffer.duration * 1000 + 2000);
+  source.onended = letGo;
   source.start();
 }
