@@ -70,6 +70,10 @@ export class Companion {
   private readonly stage = new Stage();
   private readonly picture = new PixelBuffer(GRID, GRID);
   private readonly quit: () => void;
+  private readonly login: (on: boolean) => void;
+  private readonly openSettings: () => void;
+  /** Called after every change, so that the settings window can follow. */
+  private readonly changed: () => void;
   private readonly readCursor: () => Point;
   private readonly readIdle: () => number;
   private anchors: Anchors;
@@ -95,12 +99,15 @@ export class Companion {
   private relaxing = false;
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; readCursor?: () => Point; readIdle?: () => number }) {
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.store = o.store;
     this.clips = o.clips;
     this.quit = o.quit;
+    this.login = o.login;
+    this.openSettings = o.openSettings;
+    this.changed = o.changed;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
     this.pet = new PetWindow({ grid: GRID, scale: s.scale, overFullscreen: s.overFullscreen });
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
@@ -114,7 +121,7 @@ export class Companion {
       key: () => this.sense(this.senses.key(Date.now())),
       wheel: () => this.sense(this.senses.wheel(Date.now())),
       click: () => this.sense(this.senses.clicked(this.readCursor(), Date.now())),
-      changed: listening => { this.senses.seesClicks = listening; },
+      changed: listening => { this.senses.seesClicks = listening; this.changed(); },
     });
     this.anchors = drawPoco(this.picture, REST, s.look, 0);
     this.pet.on('press', () => { this.pressed = true; this.sense(this.senses.press(this.readCursor(), Date.now())); });
@@ -148,15 +155,22 @@ export class Companion {
     this.pet.close();
   }
 
-  /** Saves new settings and puts them to work at once. */
-  change(patch: Partial<Settings>): void {
-    this.store.patch(patch);
-    const s = this.settings();
-    this.pet.setScale(s.scale);
-    this.pet.setOverFullscreen(s.overFullscreen);
-    this.bubble.setOverFullscreen(s.overFullscreen);
-    if (patch.scale) this.motion.resize(GRID * s.scale);
+  /** Saves new settings and puts them to work at once. Anything that makes no sense is ignored. */
+  change(patch: unknown): void {
+    const before = this.store.get(), after = this.store.patch(patch);
+    this.pet.setOverFullscreen(after.overFullscreen);
+    this.bubble.setOverFullscreen(after.overFullscreen);
+    if (after.scale !== before.scale) {
+      this.setPeek(false);
+      this.toy.putAway();
+      this.pet.setScale(after.scale);
+      this.motion.resize(GRID * after.scale);
+    }
+    if (after.startAtLogin !== before.startAtLogin) this.login(after.startAtLogin);
+    // Turning this on is the only thing that makes the system ask for permission.
+    if (after.typing && !before.typing) this.keys.askPermission();
     void this.keys.update();
+    this.changed();
   }
 
   // What you do to Poco
@@ -221,7 +235,7 @@ export class Companion {
   }
 
   /** Shows one trick. Fetching needs a real ball. */
-  private trick(id: string): void {
+  trick(id: string): void {
     this.setPeek(false);
     const lucky = id === 'dig' && Math.random() < 1 / 3 && this.settings().animations['treasure']?.on !== false;
     if (id === 'fetch') this.toy.throw();
@@ -317,7 +331,7 @@ export class Companion {
     if (this.idleSeconds > 300) this.reminders.away(now);
     this.waiting.push(...this.reminders.tick(now));
     const spent = this.reminders.spent(), { messages } = this.store.get();
-    if (messages.some(m => spent.includes(m.id))) this.store.patch({ messages: messages.filter(m => !spent.includes(m.id)) });
+    if (messages.some(m => spent.includes(m.id))) this.change({ messages: messages.filter(m => !spent.includes(m.id)) });
     if (this.relaxing && this.reminders.breath(now) === null) this.endRelax(true);
     if (!this.reminder && !this.relaxing && this.waiting.length) this.remind(this.waiting.shift()!);
 
@@ -416,22 +430,10 @@ export class Companion {
 
   // The menu
 
-  setSize(scale: Settings['scale']): void {
-    this.setPeek(false);
-    this.toy.putAway();
-    this.change({ scale });
-  }
-
   setPeek(on: boolean): void {
     if (on === this.peeking) return;
     this.peeking = on;
     this.motion.peek(on);
-  }
-
-  /** Turning this on is the only thing that makes the system ask for permission. */
-  private shareKeys(on: boolean): void {
-    if (on) this.keys.askPermission();
-    this.change({ typing: on });
   }
 
   menuItems(): MenuItemConstructorOptions[] {
@@ -457,7 +459,7 @@ export class Companion {
           ...SHORTCUTS.map(item),
           { type: 'separator' },
           { label: 'Use shortcuts', type: 'checkbox', checked: s.shortcuts, click: () => this.change({ shortcuts: !s.shortcuts }) },
-          { label: 'React to typing, and share keys with other apps', type: 'checkbox', checked: s.typing, click: () => this.shareKeys(!s.typing) },
+          { label: 'React to typing, and share keys with other apps', type: 'checkbox', checked: s.typing, click: () => this.change({ typing: !s.typing }) },
           ...(s.typing && !this.keys.listening ? [{ label: 'Waiting for permission in System Settings', enabled: false }] : []),
         ],
       },
@@ -474,8 +476,9 @@ export class Companion {
           click: () => { this.change({ volume }); if (volume) this.trick('play-bow'); },
         })),
       },
-      { label: 'Size', submenu: SIZES.map(([label, scale]) => ({ label, type: 'radio', checked: s.scale === scale, click: () => this.setSize(scale) })) },
+      { label: 'Size', submenu: SIZES.map(([label, scale]) => ({ label, type: 'radio', checked: s.scale === scale, click: () => this.change({ scale }) })) },
       { type: 'separator' },
+      { label: 'Settings…', click: () => this.openSettings() },
       { label: 'Quit Pocoloco', click: () => this.sayGoodbye() },
     ];
   }

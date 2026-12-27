@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+    <meta name="viewport" content="width=device-width">
+    <title>Poco</title>
+    <link rel="stylesheet" href="settings.css">
+  </head>
+  <body>
+    <aside>
+      <canvas id="yard" aria-hidden="true"></canvas>
+      <canvas id="poco" width="96" height="96" role="img" aria-label="Poco, as Poco looks on your desktop"></canvas>
+      <p id="hint"></p>
+    </aside>
+    <main>
+      <div id="tabs" role="tablist" aria-label="Settings"></div>
+      <div id="panels"></div>
+    </main>
+    <script src="settings.js"></script>
+  </body>
+</html>

@@ -7,7 +7,7 @@ const WAIT = 300;
 
 /** Keeps the settings in one file and saves changes shortly after they happen. */
 export class Store {
-  private readonly dir: string;
+  readonly dir: string;
   private readonly file: string;
   private readonly report: (problem: string) => void;
   private settings: Settings;

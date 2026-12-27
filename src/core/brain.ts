@@ -41,6 +41,9 @@ const WEIGHT: Record<Often, number> = { rare: 0.3, normal: 1, often: 3 };
 const NAP_AFTER = 300;
 const AWAKE = 5;
 
+/** Whether Poco may do this without being asked. Only these can be made rare or frequent. */
+export const isIdea = (clip: Clip): boolean => !clip.loop && (clip.group === 'alone' ? !NOT_IDEAS.has(clip.id) : GOD_IDEAS.has(clip.id));
+
 /** Decides what Poco does. Times are in milliseconds. */
 export class Brain {
   private readonly clips: Map<string, Clip>;
@@ -164,7 +167,7 @@ export class Brain {
     const { animations, calm } = this.settings();
     const night = c.hour >= 21 || c.hour < 5;
     let ideas = [...this.clips.values()].filter(clip =>
-      this.allowed(clip.id) && !clip.loop && (clip.group === 'alone' ? !NOT_IDEAS.has(clip.id) : GOD_IDEAS.has(clip.id))
+      this.allowed(clip.id) && isIdea(clip)
       && (!clip.roam || (c.canRoam && !calm)));
     if (ideas.length > 1) ideas = ideas.filter(clip => clip.id !== this.lastIdea);
     const weights = ideas.map(clip => WEIGHT[animations[clip.id]?.often ?? 'normal'] * (clip.id === 'howl' && night ? 3 : 1));
