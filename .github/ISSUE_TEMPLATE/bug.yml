@@ -31,7 +31,7 @@ body:
     attributes:
       label: Version of Poco
       description: The number of the release that you downloaded.
-      placeholder: 1.0.1
+      placeholder: 1.1.0
     validations: { required: true }
   - type: textarea
     id: more
