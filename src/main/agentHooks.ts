@@ -65,8 +65,8 @@ ${ABOUT}
 exec 2>/dev/null
 LC_ALL=C; export LC_ALL
 dir="\${0%/*}/agents"
-[ -d "$dir" ] || exit 0
 input=$(cat)
+[ -d "$dir" ] || exit 0
 key='session_?[iI]d|conversation_id'
 if [ "$1" = claude ]; then
   [ -z "$DEVIN_PROJECT_DIR" ] || exit 0
@@ -133,11 +133,11 @@ export default {
 };
 `;
 
-/** What an agent runs when something happens. It does nothing once Poco's folder is gone. */
+/** What an agent runs when something happens. Once Poco's folder is gone it only reads what the agent sends, because some agents take it for a failure if nobody does. */
 function commandFor(id: AgentId, state: AgentState, home: string, platform: Platform): { here: string; posix: string; windows: string } {
-  const posix = `sh -c '[ ! -f "$0" ] || exec sh "$0" ${id} ${state}' "$HOME/.pocoloco/note.sh"`;
+  const posix = `sh -c '[ ! -f "$0" ] || exec sh "$0" ${id} ${state}; cat >/dev/null' "$HOME/.pocoloco/note.sh"`;
   // Windows often forbids scripts, but not reading one and running its text.
-  const script = `'${`${home}\\.pocoloco\\note.ps1`.replaceAll("'", "''")}'`, text = `if (Test-Path ${script}) { & ([scriptblock]::Create((Get-Content -Raw ${script}))) ${id} ${state} }`;
+  const script = `'${`${home}\\.pocoloco\\note.ps1`.replaceAll("'", "''")}'`, text = `if (Test-Path ${script}) { & ([scriptblock]::Create((Get-Content -Raw ${script}))) ${id} ${state} } else { [void][Console]::In.ReadToEnd() }`;
   // Claude Code starts PowerShell by itself. The others may use any shell.
   const windows = id === 'claude' ? text : `powershell -NoProfile -NonInteractive -Command "${text}"`;
   return { here: platform === 'win32' ? windows : posix, posix, windows };
