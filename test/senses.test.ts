@@ -262,3 +262,85 @@ describe('click Poco, then somewhere else', () => {
     expect(s.listening(200)).toBe(false);
   });
 });
+
+describe('ordinary hands', () => {
+  const place = (scale: number) => ({ origin, scale, anchors });
+  const at = (scale: number, x: number, y: number): Point => ({ x: origin.x + x * scale, y: origin.y + y * scale });
+  /** Strokes from one place in the picture to another and back, `rate` times a second. */
+  const rub = (scale: number, a: [number, number], b: [number, number], rate: number, ms = 5000): Sense[] => {
+    const out: Sense[] = [];
+    for (let t = 0; t < ms; t += 1000 / 60) {
+      const k = 0.5 - Math.cos((t / 1000) * Math.PI * 2 * rate) / 2;
+      out.push(...s.cursor(at(scale, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k), t, place(scale)));
+    }
+    return out;
+  };
+  test.each([1, 2, 3])('petting works from ear to ear, up and down, and slowly (size %i)', scale => {
+    for (const [a, b, rate] of [[[22, 45], [74, 45], 1.5], [[14, 40], [82, 40], 1.5], [[48, 30], [48, 58], 1.5], [[36, 40], [60, 40], 0.5]] as const) {
+      s = new Senses(0);
+      const got = rub(scale, [...a], [...b], rate);
+      expect(got.filter(x => x === 'pat' || x === 'pat-end'), `${a} to ${b}`).toEqual(['pat']);
+    }
+  });
+  test.each([1, 2, 3])('stroking the belly rubs the belly at once (size %i)', scale => {
+    expect(rub(scale, [40, 73], [56, 73], 2, 5000).filter(x => x !== 'near')).toEqual(['belly']);
+  });
+  test('petting ends soon after the hand leaves', () => {
+    rub(2, [36, 40], [60, 40], 2, 2000);
+    const out: Sense[] = [];
+    let ended = 0;
+    for (let t = 2000; t < 4000 && !ended; t += 16) { out.push(...s.cursor(FAR, t, place(2))); if (out.includes('pat-end')) ended = t; }
+    expect(ended).toBeGreaterThan(0);
+    expect(ended).toBeLessThan(2500);
+  });
+
+  test('a part that moves away under a still cursor is not found again', () => {
+    const tail = onScreen({ x: 67, y: 68 }), moved = { ...anchors, belly: { ...anchors.belly, x: anchors.belly.x - 30 } };
+    move(0, 700, () => tail);
+    expect(seen).toEqual(['on-tail']);
+    for (let t = 717; t < 4700; t += 16) seen.push(...s.cursor(tail, t, { ...pet, anchors: moved, still: false }));
+    move(4717, 9000, () => tail);
+    expect(count('on-tail')).toBe(1);
+  });
+  test('near: does not cut off what Poco is doing, or greet twice', () => {
+    const beside = { x: HEAD.x - 18 * SCALE - 100, y: HEAD.y };
+    for (let t = 0; t < 4000; t += 16) seen.push(...s.cursor(beside, t, { ...pet, still: false }));
+    expect(count('near')).toBe(0);
+    s = new Senses(0);
+    s.cursor(HEAD, 0, pet); s.press(HEAD, 0); s.release(100);
+    move(150, 600, () => FAR);
+    expect(count('come')).toBe(1);
+    // Poco now stands beside the cursor.
+    const here = { ...pet, origin: { x: FAR.x + 80, y: FAR.y - 45 * SCALE } };
+    for (let t = 700; t < 6000; t += 16) seen.push(...s.cursor(FAR, t, here));
+    expect(count('near')).toBe(0);
+  });
+
+  test('hunt: one fast sweep across the screen is only work', () => {
+    move(0, 400, ms => ({ x: HEAD.x - 600 + ms * 3, y: HEAD.y - 200 }));
+    expect(count('hunt')).toBe(0);
+  });
+  test('hunt: taking the hand away after petting is not an invitation', () => {
+    move(0, 2000, ms => ({ x: HEAD.x + Math.sin((ms / 1000) * Math.PI * 6) * 50, y: HEAD.y - 20 }));
+    expect(count('pat')).toBe(1);
+    move(2017, 2500, ms => ({ x: HEAD.x - ms * 2.4, y: HEAD.y - ms }));
+    expect(count('hunt')).toBe(0);
+  });
+
+  test('carrying Poco away after a click does not call Poco', () => {
+    s.cursor(HEAD, 0, pet); s.press(HEAD, 0); s.release(100);
+    s.press(HEAD, 500);
+    s.cursor({ x: HEAD.x + 30, y: HEAD.y }, 520, pet);
+    s.release(900);
+    expect(s.listening(1000)).toBe(false);
+  });
+  test('clicking the cloud under Poco is not somewhere else', () => {
+    s.seesClicks = true;
+    for (const y of [87, 92, 95]) {
+      s = new Senses(0);
+      s.seesClicks = true;
+      s.cursor(HEAD, 0, pet); s.press(HEAD, 0); s.release(100);
+      expect(s.clicked(onScreen({ x: 48, y }), 500), `y ${y}`).toEqual([]);
+    }
+  });
+});

@@ -11,7 +11,11 @@ const GRAVITY = 900;
 const FALL = 160;
 const FASTEST = 2600;
 const BOUNCE = 0.6;
+/** How hard Poco jumps when thrown along the floor. */
+const HOP = 260;
 const RUN_SPEED = 620;
+/** The fastest Poco gets on the way home after an interruption. */
+const HURRY = 1400;
 /** How far beside the cursor Poco stops, so as not to cover what you are looking at. */
 const BESIDE = 12;
 
@@ -71,6 +75,10 @@ export class Motion {
   get gliding(): boolean { return this.mode.kind === 'glide'; }
   get held(): boolean { return this.mode.kind === 'held'; }
   get away(): boolean { return this.mode.kind === 'path' || this.mode.kind === 'returning' || this.mode.kind === 'visit'; }
+  /** Whether Poco is on the way to or from somewhere that no animation is about, such as home after an interruption. */
+  get sliding(): boolean { return this.mode.kind === 'returning' || (this.mode.kind === 'path' && this.mode.stay && this.mode.t < 1); }
+  /** Where Poco is right now. */
+  get place(): Point { return { ...this.at }; }
   get visiting(): 'go' | 'stay' | 'back' | null { return this.mode.kind === 'visit' ? this.mode.phase : null; }
   get onCloud(): boolean {
     if (this.mode.kind === 'held' || this.mode.kind === 'glide') return false;
@@ -99,7 +107,8 @@ export class Motion {
   toss(v: Point): void {
     this.at = this.fit(this.at);
     this.heading = 0;
-    this.mode = { kind: 'glide', v: { x: clamp(v.x, -FASTEST, FASTEST), y: clamp(v.y, -FASTEST / 2, FASTEST / 2) } };
+    const low = this.bounds(areaAt(this.areas, this.middle(this.at))).y1 - this.at.y < 8;
+    this.mode = { kind: 'glide', v: { x: clamp(v.x, -FASTEST, FASTEST), y: clamp(v.y, -FASTEST / 2, low ? -HOP : FASTEST / 2) } };
   }
 
   private settle(p: Point): void {
@@ -131,8 +140,9 @@ export class Motion {
     const far = right ? b.x1 : b.x0, way = right ? 1 : -1, near = right ? b.x0 : b.x1;
     const px = (v: number) => clamp(v, b.x0, b.x1), py = (v: number) => clamp(v, b.y0, b.y1);
     const to = target ? { x: px(target.x - this.size / 2), y: py(target.y - this.size * 0.6) } : { x: far, y: floor };
-    // Fetching puts the mouth over the ball, whichever way Poco came.
-    const bite = target ? px(target.x - this.size * (this.middle(this.home).x < target.x ? BODY.mouth : 1 - BODY.mouth)) : far;
+    // Fetching starts where Poco is, and puts the mouth over the ball, whichever way Poco came.
+    const here = this.mode.kind === 'visit' ? px(this.at.x) : x;
+    const bite = target ? px(target.x - this.size * (here + this.size / 2 < target.x ? BODY.mouth : 1 - BODY.mouth)) : far;
     const leap = clamp(to.x - x, -this.size * 1.6, this.size * 1.6);
     // Runs back past home when there is room there, and otherwise turns early, so that no stretch is too short to see.
     const turn = Math.abs(near - x) > this.size * 1.5 ? near : x + (far - x) * 0.3;
@@ -147,7 +157,7 @@ export class Motion {
       stick: [stop(0.12, x, floor), stop(0.36, wall, floor), stop(0.42, bump, floor, true), stop(0.48, wall, floor), stop(0.54, bump, floor, true), stop(0.6, wall, floor), stop(0.68, wall, floor), stop(0.9, x, floor)],
       peek: [stop(0.28, this.hidden(b, right), y), stop(0.72, this.hidden(b, right), y)],
       pounce: [stop(0.27, x, y), stop(0.38, px(x + leap * 0.7), py(y - this.size * 0.6)), stop(0.47, px(x + leap), y), stop(0.72, px(x + leap), y), stop(0.93, x, y)],
-      fetch: [stop(0.08, x, floor), stop(0.42, bite, floor), stop(0.52, bite, floor), stop(0.88, x, floor)],
+      fetch: [stop(0.08, here, floor), stop(0.42, bite, floor), stop(0.52, bite, floor), stop(0.88, x, floor)],
     };
     this.mode = { kind: 'path', stops: [stop(0, this.at.x, this.at.y), ...plans[id], stop(1, x, y)], seconds, t: 0, stay: false };
     // Looks where it is about to go, before it moves.
@@ -217,7 +227,8 @@ export class Motion {
     else if (m.kind === 'path') this.follow(m, dt);
     else if (m.kind === 'visit') this.call(m, dt);
     else if (m.kind === 'returning') {
-      const k = 1 - 0.0008 ** dt;
+      const far = Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y);
+      const k = far > 0 ? Math.min(1 - 0.0008 ** dt, (HURRY * dt) / far) : 1;
       this.at = { x: this.at.x + (this.home.x - this.at.x) * k, y: this.at.y + (this.home.y - this.at.y) * k };
       if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
     }
@@ -268,7 +279,7 @@ export class Motion {
     }
     if (next.y < b.y0) { next.y = b.y0; v.y = Math.max(0, v.y); }
     this.at = next;
-    if (next.y >= this.bounds(areaAt(this.areas, this.middle(next))).y1) this.settle(this.fit(next));
+    if (v.y >= 0 && next.y >= this.bounds(areaAt(this.areas, this.middle(next))).y1) this.settle(this.fit(next));
   }
 }
 

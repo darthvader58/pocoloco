@@ -14,7 +14,7 @@ import { pawIcon } from './tray.ts';
 
 /** The start-up test. `--smoke` runs all of it, `--smoke=clips` and so on run one part. */
 const SMOKE = process.argv.find(a => a === '--smoke' || a.startsWith('--smoke='));
-const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'words', 'settings', 'time'];
+const PARTS = SMOKE?.split('=')[1]?.split(',') ?? ['clips', 'small', 'large', 'visit', 'touch', 'words', 'settings', 'time'];
 let errors = 0;
 const report = (message: string): void => {
   errors++;
@@ -46,7 +46,7 @@ async function start(): Promise<void> {
   const poco = new Companion({
     claude,
     store, clips, quit: () => app.quit(), login, openSettings: () => void settings.open(), changed: () => settings.refresh(),
-    ...(SMOKE ? { readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
+    ...(SMOKE ? { pretend: true, readCursor: () => ({ ...cursor }), readIdle: () => person.idle } : {}),
   });
   const settings: SettingsWindow = new SettingsWindow({
     state: () => ({ settings: store.get(), listening: poco.keys.listening, claudeProblem: poco.claudeProblem }), clips: () => [...clips.values()],

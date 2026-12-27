@@ -90,6 +90,8 @@ export class Companion {
   private playingKey = '';
   private roamKey = '';
   private dizzyNext = false;
+  /** Whether Poco was thrown and has not landed yet, as far as Poco knows. */
+  private flying = false;
   private peeking = false;
   private leaving = false;
   private heartsAt = -Infinity;
@@ -111,8 +113,8 @@ export class Companion {
   claudeProblem = '';
   private connecting: Promise<void> = Promise.resolve();
 
-  /** `readCursor` and `readIdle` let the start-up test pretend to be a person. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; claude: Companion['claude']; readCursor?: () => Point; readIdle?: () => number }) {
+  /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard alone. */
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; claude: Companion['claude']; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.store = o.store;
@@ -131,14 +133,14 @@ export class Companion {
     this.wander = new Wander({ settings, random: Math.random, now });
     this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(Date.now()), motion: this.motion, brain: this.brain });
     this.keys = new Keys({
-      settings, run: shortcut => this.act(shortcut),
+      settings, pretend: o.pretend ?? false, run: shortcut => this.act(shortcut),
       key: () => this.sense(this.senses.key(Date.now())),
       wheel: () => this.sense(this.senses.wheel(Date.now())),
       click: () => this.sense(this.senses.clicked(this.readCursor(), Date.now())),
       changed: listening => { this.senses.seesClicks = listening; this.changed(); },
     });
     this.anchors = drawPoco(this.picture, REST, s.look, 0);
-    this.pet.on('press', () => { this.pressed = true; this.sense(this.senses.press(this.readCursor(), Date.now())); });
+    this.pet.on('press', () => this.take());
     this.pet.on('release', () => this.letGo());
     this.pet.on('menu', () => this.menu().popup());
     for (const change of ['display-added', 'display-removed', 'display-metrics-changed'] as const) {
@@ -198,11 +200,14 @@ export class Companion {
 
   // What you do to Poco
 
-  private letGo(): void {
+  /** The mouse was pressed on Poco. */
+  take(): void { this.pressed = true; this.sense(this.senses.press(this.readCursor(), Date.now())); }
+
+  letGo(): void {
     if (!this.pressed) return;
     this.pressed = false;
     const now = Date.now(), v = this.senses.velocity(now), what = this.senses.release(now);
-    if (what.includes('throw')) this.motion.toss(v);
+    if (what.includes('throw')) { this.motion.toss(v); this.flying = true; }
     if (what.includes('drop')) this.motion.drop();
     this.sense(what);
   }
@@ -279,6 +284,7 @@ export class Companion {
   /** Runs to a point, waits there, and comes back home. */
   private go(to: Point, seconds: number, level: Level, arrive: () => void): void {
     this.setPeek(false);
+    this.senses.coming(Date.now());
     this.motion.visit(to, seconds);
     this.trip = { phase: this.trip.phase === 'go' ? 'go' : null, level, arrive };
   }
@@ -479,12 +485,15 @@ export class Companion {
     this.followTrip(now);
     const playing = this.brain.tick(now, this.surroundings());
     this.startRoaming(playing.clip, playing.startedAt, cursor);
-    const wasGliding = this.motion.gliding, home = { ...this.motion.home };
+    // Nobody likes to leave in the middle of being petted.
+    if (this.motion.visiting === 'stay' && (this.senses.petting || (this.senses.over && now - this.cursor.movedAt < 3000))) this.motion.atLeast(2);
+    const home = { ...this.motion.home };
     origin = this.motion.step(dt);
-    if (wasGliding && !this.motion.gliding) {
+    if (this.flying && !this.motion.gliding) {
+      // Landed, caught, or called off. A flight can also end between two steps.
+      this.flying = false;
       this.brain.stop('ear-glide');
-      if (this.dizzyNext) this.brain.play('dizzy', 4, now);
-      this.dizzyNext = false;
+      if (this.dizzyNext && !this.motion.held) { this.dizzyNext = false; this.brain.play('dizzy', 4, now); }
     }
     const saved = this.store.get().home;
     if (!this.motion.away && !this.motion.gliding && !this.motion.held && (home.x !== this.motion.home.x || saved?.x !== home.x || saved?.y !== home.y)) {
@@ -493,8 +502,9 @@ export class Companion {
     this.toy.tick(now, dt, cursor);
 
     const head = inPicture(cursor, origin, s.scale);
+    const sliding = this.motion.sliding && this.motion.heading !== 0 && !playing.clip?.roam;
     const { pose, cues, seconds } = this.stage.frame({
-      now, playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
+      now, playing: sliding ? { ...playing, clip: RUN, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
       keen: this.senses.over || this.senses.listening(now),
       pointer: { x: head.x - this.anchors.head.x, y: head.y - this.anchors.head.y },
     });
@@ -530,6 +540,8 @@ export class Companion {
   private startRoaming(clip: Clip | null, startedAt: number, cursor: Point): void {
     const key = clip?.roam ? `${clip.id}@${startedAt}` : '';
     if (key === this.roamKey) return;
+    // Nothing gets Poco out of hiding like a ball.
+    if (clip?.roam === 'fetch') this.setPeek(false);
     if (this.roamKey && !this.peeking) this.motion.cancelRoam();
     this.roamKey = key;
     if (!clip?.roam || this.peeking || (clip.roam === 'pounce' && this.motion.visiting)) return;
@@ -541,6 +553,7 @@ export class Companion {
   setPeek(on: boolean): void {
     if (on === this.peeking) return;
     this.peeking = on;
+    if (on && this.clips.get(this.brain.current)?.roam) this.brain.stop(this.brain.current);
     this.motion.peek(on);
   }
 

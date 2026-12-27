@@ -1,4 +1,4 @@
-import { app, nativeTheme, screen } from 'electron';
+import { app, globalShortcut, nativeTheme, screen } from 'electron';
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clip } from '../core/clip.ts';
@@ -7,7 +7,7 @@ import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { GRID } from '../core/poco.ts';
 import { drawClip } from '../core/scene.ts';
 import { DEFAULTS } from '../core/settings.ts';
-import { SHORTCUTS } from '../core/shortcuts.ts';
+import { accelerator, SHORTCUTS } from '../core/shortcuts.ts';
 import type { Companion } from './companion.ts';
 import type { SettingsWindow } from './settingsWindow.ts';
 import { Store } from './store.ts';
@@ -15,6 +15,7 @@ import { Store } from './store.ts';
 /** The start-up test: it runs the real app with a pretend person, in a folder of its own. */
 interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; person: { idle: number }; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void }
 let report: Setup['report'] = () => {};
+const realNow = Date.now;
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 
 /** Returns how much of one processor core a napping Poco uses, in percent, if that was measured. */
@@ -27,6 +28,7 @@ export async function smoke(o: Setup): Promise<number | null> {
   if (PARTS.includes('visit')) await visit(poco, cursor);
   if (PARTS.includes('words')) { await words(poco, cursor); await sounds(poco); }
   if (PARTS.includes('settings')) await settings(o);
+  if (PARTS.includes('touch')) await touch(o);
   if (PARTS.includes('time')) await time(o);
   const napCpu = PARTS.includes('nap') ? await nap(o) : null;
   if (poco.pet.shown === 0) report('no frame was ever shown');
@@ -303,13 +305,11 @@ async function nap({ poco, person }: Setup): Promise<number | null> {
   return Number.isFinite(percent) ? Math.round(percent * 100) / 100 : null;
 }
 
-/** Lives through hours of reminders, naps and focus rounds in a few seconds, by moving the clock ahead. */
-async function time({ poco, person, store, cursor }: Setup): Promise<void> {
-  const real = Date.now, key = (letter: string): void => poco.act(SHORTCUTS.find(s => s.letter === letter)!);
-  let ahead = 0;
-  Date.now = () => real() + ahead;
-  /** Moves the clock on in small steps, and stops early when `until` is true. */
-  const pass = async (seconds: number, until?: () => boolean, step = 40): Promise<boolean> => {
+let ahead = 0;
+/** Takes over the clock. The result moves it on in small steps, and stops early when `until` is true. */
+function clockwork(poco: Companion): (seconds: number, until?: () => boolean, step?: number) => Promise<boolean> {
+  if (Date.now === realNow) Date.now = () => realNow() + ahead;
+  return async (seconds, until, step = 40) => {
     for (let t = 0, i = 0; t < seconds * 1000; t += step) {
       ahead += step;
       poco.tick();
@@ -318,6 +318,125 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
     }
     return until === undefined;
   };
+}
+
+/** Flings, balls, visits and strokes that get in each other's way. */
+async function touch({ poco, cursor }: Setup): Promise<void> {
+  const pass = clockwork(poco), { workArea: a } = screen.getPrimaryDisplay(), away = { x: a.x + 5, y: a.y + 5 };
+  const plays = (id: string) => (): boolean => poco.brain.current === id, scale = () => poco.settings().scale;
+  const place = (): Point => { const at = poco.motion.step(0); return { x: at.x + (GRID * scale()) / 2, y: at.y + GRID * scale() * 0.6 }; };
+  const rest = async (): Promise<void> => {
+    Object.assign(cursor, away);
+    poco.senses.stopListening();
+    poco.toy.putAway();
+    poco.setPeek(false);
+    poco.motion.endVisit();
+    poco.brain.stop(poco.brain.current);
+    await pass(6, () => poco.motion.visiting === null && !poco.motion.away && !poco.motion.gliding && !poco.brain.current);
+  };
+  /** Drags Poco along the floor, or up into the air, and lets go fast. */
+  const fling = async (up: number): Promise<void> => {
+    const way = place().x > a.x + a.width / 2 ? -1 : 1;
+    Object.assign(cursor, place());
+    await pass(0.1);
+    poco.take();
+    for (let i = 0; i < 8; i++) { cursor.x += way * 45; cursor.y -= up / 8; await pass(0.03, undefined, 30); }
+    poco.letGo();
+  };
+  poco.change({ talk: false, stretchEvery: 0, waterEvery: 0, relax: { everyMinutes: 0, minutes: 1 } });
+  expectThat(!SHORTCUTS.some(s => globalShortcut.isRegistered(accelerator(s.letter, process.platform === 'darwin'))), "the start-up test should leave the person's shortcuts alone");
+
+  // Flights
+  poco.change({ scale: 2 });
+  await fling(0);
+  await pass(0.1);
+  expectThat(poco.motion.gliding && plays('ear-glide')(), 'Poco should fly when thrown along the floor');
+  await pass(8, () => !poco.motion.gliding);
+  await pass(0.2);
+  expectThat(!plays('ear-glide')(), 'Poco should fold the ears after a throw along the floor');
+  await rest();
+  for (const [what, disturb] of [['the size changes', () => poco.change({ scale: 1 })], ['Poco is told to peek', () => poco.setPeek(true)]] as const) {
+    await fling(300);
+    await pass(0.1);
+    expectThat(poco.motion.gliding, 'Poco should fly');
+    disturb();
+    await pass(3);
+    expectThat(!plays('ear-glide')(), `Poco should fold the ears when ${what} in mid-flight`);
+    await rest();
+    poco.change({ scale: 2 });
+  }
+
+  // The ball
+  const fetching = async (): Promise<void> => {
+    poco.toy.throw();
+    await poco.toy.window!.ready;
+    await wait(20);
+    expectThat(await pass(12, plays('fetch')), 'Poco should fetch');
+  };
+  await fetching();
+  await pass(0.8);
+  poco.toy.throw();
+  await pass(0.1);
+  expectThat(await pass(12, plays('fetch')), 'Poco should also fetch a ball that is thrown again');
+  const ball = poco.toy.at!;
+  await pass(2.3);
+  expectThat(Math.abs(place().x - ball.x) < GRID * scale() * 0.5, `Poco should run to the new ball, but is ${Math.round(place().x - ball.x)} px away`);
+  poco.toy.putAway();
+  await pass(0.1);
+  expectThat(!plays('fetch')(), 'Poco should not carry a ball that was put away');
+  await rest();
+  for (const [when, seconds] of [['before', 1], ['after', 3.2]] as const) {
+    await fetching();
+    await pass(seconds);
+    const lies = poco.toy.at!, mouth = place();
+    poco.sense(['boop']);
+    await pass(4.5);
+    const now = poco.toy.at, was = when === 'before' ? lies : mouth;
+    expectThat(now !== null && Math.abs(now.x - was.x) < GRID * scale(), `a ball that Poco lets go of ${when} picking it up should stay there, not ${Math.round((now?.x ?? 0) - was.x)} px away`);
+    await rest();
+  }
+  poco.toy.throw();
+  await poco.toy.window!.ready;
+  await wait(20);
+  Object.assign(cursor, place());
+  await pass(0.1);
+  poco.take();
+  cursor.y -= 30;
+  await pass(8);
+  expectThat(poco.motion.held && plays('scruff-carry')(), `Poco should not fetch while being carried, but does ${poco.brain.current || 'nothing'}`);
+  poco.letGo();
+  expectThat(await pass(3, plays('fetch')), 'Poco should fetch once put down');
+  await rest();
+
+  // Visits
+  const visit = async (): Promise<void> => {
+    Object.assign(cursor, { x: a.x + Math.round(a.width * 0.3), y: a.y + Math.round(a.height * 0.5) });
+    poco.act(SHORTCUTS.find(s => s.action === 'come')!);
+    expectThat(await pass(5, () => poco.motion.visiting === 'stay'), 'Poco should arrive');
+  };
+  await visit();
+  await pass(0.1);
+  const greeting = poco.brain.current;
+  await pass(1.9);
+  expectThat(plays(greeting)(), `the greeting ${greeting} should play to its end, not turn into ${poco.brain.current || 'nothing'}`);
+  poco.toy.throw();
+  await poco.toy.window!.ready;
+  await wait(20);
+  expectThat(Math.abs(poco.toy.at!.x - place().x) < GRID * scale(), 'a ball thrown during a visit should start beside Poco');
+  await rest();
+  await visit();
+  const head = { x: place().x, y: place().y - GRID * scale() * 0.15 };
+  for (let i = 0; i < 18 * 25; i++) { Object.assign(cursor, { x: head.x + Math.sin(i / 25 * Math.PI * 4) * 22, y: head.y }); await pass(0.04); }
+  expectThat(poco.motion.visiting === 'stay', 'Poco should not leave while being petted');
+  Object.assign(cursor, away);
+  expectThat(await pass(6, () => poco.motion.visiting !== 'stay'), 'Poco should go home after the petting');
+  await rest();
+}
+
+/** Lives through hours of reminders, naps and focus rounds in a few seconds, by moving the clock ahead. */
+async function time({ poco, person, store, cursor }: Setup): Promise<void> {
+  const key = (letter: string): void => poco.act(SHORTCUTS.find(s => s.letter === letter)!);
+  const pass = clockwork(poco);
   const says = (text: string) => (): boolean => (poco.words() ?? '').startsWith(text), plays = (id: string) => (): boolean => poco.brain.current === id;
   /** Leaves a message for about a minute from now. */
   const leave = (text: string): void => {
@@ -482,7 +601,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   start('Stop the focus timer');
   await pass(2);
   expectThat(poco.words() === null && !plays('guard-dog')(), 'stopping the focus timer should be quiet');
-  Date.now = real;
+  Date.now = realNow;
 }
 
 /** Uses every control in the settings window, and checks that each one is saved and still there after a restart. */

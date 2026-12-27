@@ -18,7 +18,7 @@ const run = (args, quiet) => new Promise(done => {
 
 if (args.length === 1 && args[0] === '--smoke') {
   // The parts do not depend on each other, so they run at the same time.
-  const parts = await Promise.all(['clips', 'small', 'large', 'nap', 'visit', 'words', 'settings', 'time'].map(p => run([`--smoke=${p}`], true)));
+  const parts = await Promise.all(['clips', 'small', 'large', 'nap', 'visit', 'touch', 'words', 'settings', 'time'].map(p => run([`--smoke=${p}`], true)));
   const results = parts.map(p => JSON.parse(p.text.trim().split('\n').at(-1) || '{"errors":1}'));
   const sum = key => results.reduce((n, r) => n + (r[key] ?? 0), 0);
   console.log(JSON.stringify({ clips: results[0].clips, errors: sum('errors'), blocked: sum('blocked'), napCpu: results[3].napCpu }));

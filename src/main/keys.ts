@@ -10,7 +10,7 @@ const MAC = process.platform === 'darwin';
  * listening alongside other apps is on, and allowed, those apps receive the keys as well.
  */
 export class Keys {
-  private readonly o: { settings: () => Settings; run: (s: Shortcut) => void; key: () => void; wheel: () => void; click: () => void; changed: (listening: boolean) => void };
+  private readonly o: { settings: () => Settings; /** Leaves the real keyboard alone. */ pretend?: boolean; run: (s: Shortcut) => void; key: () => void; wheel: () => void; click: () => void; changed: (listening: boolean) => void };
   private input: Input | null = null;
   private working = false;
   private again = false;
@@ -24,6 +24,7 @@ export class Keys {
   /** Brings everything in line with the settings. Tries again every few seconds while permission is missing. */
   async update(): Promise<void> {
     // A change that comes while listening is starting must not get lost.
+    if (this.o.pretend) return;
     if (this.working) { this.again = true; return; }
     this.working = true;
     clearTimeout(this.timer);
@@ -53,7 +54,7 @@ export class Keys {
 
   /** Lets the system ask for permission. Only call this when the user asked for it. */
   askPermission(): void {
-    if (MAC) systemPreferences.isTrustedAccessibilityClient(true);
+    if (MAC && !this.o.pretend) systemPreferences.isTrustedAccessibilityClient(true);
   }
 
   stop(): void {

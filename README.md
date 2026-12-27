@@ -80,10 +80,10 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 - **Eye follow**: the eyes follow your cursor, and then the whole head.
 - **Head tilt**: left, then right, when your cursor stops nearby.
 - **Puppy eyes**: huge and shiny, when you have ignored Poco for too long.
-- **Pounce**: wiggles, then leaps at a fast cursor.
+- **Pounce**: wiggles, then leaps when your cursor darts back and forth.
 - **Head pats**: leans into your cursor with closed eyes and hearts.
 - **Leg thump**: you found the spot.
-- **Belly rub**: flops over.
+- **Belly rub**: stroke the belly, or keep patting.
 - **Boop**: click the nose, and Poco sneezes a tiny lightning bolt.
 - **Scruff carry**: dangles while you carry them.
 - **Dizzy**: stars, after too much shaking.

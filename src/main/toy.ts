@@ -1,6 +1,6 @@
 import type { Brain } from '../core/brain.ts';
 import { BALL, drawBall } from '../core/effects.ts';
-import { Ball, type Area, type Motion } from '../core/motion.ts';
+import { Ball, BODY, type Area, type Motion } from '../core/motion.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { GRID } from '../core/poco.ts';
 import type { Settings } from '../core/settings.ts';
@@ -28,14 +28,14 @@ export class Toy {
 
   /** Throws the ball from beside Poco across the screen. Poco runs after it. */
   throw(): void {
-    const { scale, overFullscreen } = this.o.settings(), size = GRID * scale, { home } = this.o.motion;
-    const middle = home.x + size / 2, areas = this.o.screens();
+    const { scale, overFullscreen } = this.o.settings(), size = GRID * scale, { place } = this.o.motion;
+    const middle = place.x + size / 2, areas = this.o.screens();
     const area = areas.find(a => middle >= a.x && middle <= a.x + a.width) ?? areas[0]!;
-    const way = middle > area.x + area.width / 2 ? -1 : 1, from = { x: middle + way * size * 0.55, y: home.y + size * 0.4 };
+    const way = middle > area.x + area.width / 2 ? -1 : 1, from = { x: middle + way * size * 0.55, y: place.y + size * 0.4 };
     const toss = (): void => {
       const b = this.ball;
       if (!b || b.pressed) return;
-      this.fetchFrom = null;
+      this.giveUp();
       b.body.at = { ...from };
       b.body.toss({ x: way * area.width * (0.45 + Math.random() * 0.4), y: -(450 + Math.random() * 350) });
       b.thrown = true;
@@ -63,6 +63,12 @@ export class Toy {
   putAway(): void {
     this.ball?.window.close();
     this.ball = null;
+    this.giveUp();
+  }
+
+  /** Ends a fetch whose ball has gone somewhere else. */
+  private giveUp(): void {
+    if (this.fetchFrom !== null) this.o.brain.stop('fetch');
     this.fetchFrom = null;
   }
 
@@ -72,13 +78,23 @@ export class Toy {
     const { scale, look } = this.o.settings(), size = BALL.grid * scale, { brain, motion } = this.o;
     if (b.pressed) b.body.hold(cursor);
     b.body.step(dt);
+    const carried = this.fetchFrom !== null && now >= this.fetchFrom + FETCH_SECONDS * PICKED_UP * 1000;
     if (this.fetchFrom !== null && now >= this.fetchFrom + FETCH_SECONDS * 1000) {
       this.fetchFrom = null;
       b.touchedAt = now;
       b.body.at = { x: motion.home.x + GRID * scale * 0.55, y: motion.home.y + GRID * scale * 0.66 };
       b.body.toss({ x: (Math.random() < 0.5 ? -1 : 1) * 90 * scale, y: -150 * scale });
       if (Math.random() < 1 / 6) brain.play('play-bow', 4, now);
-    } else if (this.fetchFrom === null && b.thrown && b.body.still) {
+    } else if (this.fetchFrom !== null && brain.current !== 'fetch') {
+      // Something came in between. The ball stays where it is, or falls out of Poco's mouth.
+      this.fetchFrom = null;
+      b.touchedAt = now;
+      if (carried) {
+        const { place } = motion, way = motion.heading < 0 ? 1 - BODY.mouth : BODY.mouth;
+        b.body.at = { x: place.x + GRID * scale * way, y: place.y + GRID * scale * 0.66 };
+        b.body.toss({ x: 0, y: 0 });
+      }
+    } else if (this.fetchFrom === null && b.thrown && b.body.still && !motion.held && !motion.gliding) {
       b.thrown = false;
       if (brain.play('fetch', 4, now)) this.fetchFrom = now;
     } else if (!this.busy && now - b.touchedAt > LEFT_ALONE) {
@@ -86,7 +102,7 @@ export class Toy {
       return;
     }
     b.picture.clear();
-    if (this.fetchFrom === null || now < this.fetchFrom + FETCH_SECONDS * PICKED_UP * 1000) drawBall(b.picture, look.ink);
+    if (this.fetchFrom === null || !carried) drawBall(b.picture, look.ink);
     b.window.moveTo({ x: b.body.at.x - size / 2, y: b.body.at.y - size / 2 });
     b.window.show({ pixels: b.picture.data, sound: null });
     b.window.setClickable(b.pressed || Math.hypot(cursor.x - b.body.at.x, cursor.y - b.body.at.y) <= (BALL.r + 1) * scale);

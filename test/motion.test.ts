@@ -242,3 +242,50 @@ test('Poco looks where it is about to go from the start', () => {
   m.step(1 / 60);
   expect(m.heading).toBe(-1);
 });
+
+test.each([[2000, 0], [-1500, 900], [900, 200]])('thrown along the floor at %i, %i, Poco still takes off', (x, y) => {
+  const m = motion([left], { x: 600, y: 9999 });
+  m.toss({ x, y });
+  const path = run(m, 6);
+  expect(Math.min(...path.map(p => p.y))).toBeLessThan(floorOf(left) - 20);
+  expect(Math.abs(path.at(-1)!.x - 600)).toBeGreaterThan(100);
+  expect(m.gliding).toBe(false);
+});
+test('sliding: only while Poco moves without an animation that travels', () => {
+  const m = motion([left], { x: 600, y: 9999 });
+  expect(m.sliding).toBe(false);
+  m.peek(true);
+  run(m, 0.6);
+  expect(m.sliding).toBe(true);
+  run(m, 2);
+  expect(m.sliding).toBe(false);
+  m.peek(false);
+  run(m, 0.1);
+  expect(m.sliding).toBe(true);
+  run(m, 3);
+  expect(m.sliding).toBe(false);
+  m.roam('dash', 4);
+  run(m, 1);
+  expect(m.sliding).toBe(false);
+});
+test('a fetch that starts during a visit starts there, not at home', () => {
+  const m = motion([left], { x: 1100, y: 9999 });
+  m.visit({ x: 200, y: 700 }, 60);
+  run(m, 5);
+  const there = m.step(0).x;
+  m.roam('fetch', 5, { x: 400, y: 800 });
+  for (const p of run(m, 0.5)) expect(Math.abs(p.x - there)).toBeLessThan(60);
+  const mouth = run(m, 1.9).at(-1)!.x + SIZE * BODY.mouth;
+  expect(Math.abs(mouth - 400)).toBeLessThan(6);
+  expect(run(m, 4).at(-1)!.x).toBe(m.home.x);
+});
+test('an interrupted Poco runs home at a speed that you can follow', () => {
+  const m = motion([{ x: 0, y: 0, width: 3000, height: 1000 }], { x: 2600, y: 9999 });
+  m.roam('dash', 4);
+  run(m, 1.4);
+  let last = m.place;
+  expect(Math.abs(last.x - m.home.x)).toBeGreaterThan(1500);
+  m.cancelRoam();
+  for (const p of run(m, 3)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(1500); last = p; }
+  expect(last).toEqual(m.home);
+});
