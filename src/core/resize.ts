@@ -16,8 +16,8 @@ function spansFor(old: number, size: number): Spans {
   return spans;
 }
 
-/** From how much of a pixel on a thin line wins it. Below a half, so that a line which falls between two pixels stays. */
-const LINE_WINS = 0.36;
+/** How much of a line's width must be in a new pixel to win it. Below a half, so that a line between two pixels stays. */
+const LINE_WINS = 0.48;
 
 /**
  * Draws a square picture at another size. Where a new pixel covers several old ones it becomes a fair mix of them, so
@@ -25,7 +25,7 @@ const LINE_WINS = 0.36;
  * which of the two its lines have.
  */
 export function resize(pixels: Uint8ClampedArray, old: number, size: number, line: Line): Uint8ClampedArray<ArrayBuffer> {
-  const out = new Uint8ClampedArray(size * size * 4), spans = spansFor(old, size);
+  const out = new Uint8ClampedArray(size * size * 4), spans = spansFor(old, size), wins = LINE_WINS * Math.min(1, size / old);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const h = spans[x]!, v = spans[y]!, to = (y * size + x) * 4;
     if (h.parts.length === 1 && v.parts.length === 1) {
@@ -42,7 +42,7 @@ export function resize(pixels: Uint8ClampedArray, old: number, size: number, lin
     }
     if (a === 0) continue;
     if (line) {
-      const i = lined >= LINE_WINS || (otherAt < 0 && a >= LINE_WINS) ? lineAt : a >= 0.5 ? otherAt : -1;
+      const i = lined >= wins ? lineAt : a >= 0.5 ? otherAt : -1;
       if (i >= 0) for (let k = 0; k < 4; k++) out[to + k] = pixels[i + k]!;
     } else {
       out[to] = r / a; out[to + 1] = g / a; out[to + 2] = b / a; out[to + 3] = a * 255;

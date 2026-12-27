@@ -49,8 +49,11 @@ export function drawBone(out: Stamp, x: number, y: number): void {
   out(rgba('#574A3F'), b => centered(b, BONE, { w: WHITE }, x, y));
 }
 
-/** The ball's radius, where it sits from the mouth, and the size of the picture it needs on its own. */
-export const BALL = { r: 8, dx: 3, dy: 4, grid: 24 } as const;
+/**
+ * The ball's radius, where it sits from the mouth, and the size of its own picture. That one has a wide empty edge,
+ * because a small ball is hard to grab.
+ */
+export const BALL = { r: 8, dx: 3, dy: 4, grid: 36 } as const;
 
 const LETTERS = [['###', '#.#', '###', '#..', '#..'], ['###', '#.#', '#.#', '#.#', '###']];
 const TREASURES: { rows: string[]; line: RGBA; colors: Record<string, RGBA> }[] = [

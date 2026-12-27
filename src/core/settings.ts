@@ -35,8 +35,8 @@ export interface Settings {
   lastSeen: number | null;
 }
 
-/** How many screen pixels each of Poco's pixels fills. */
-export const zoom = (scale: Settings['scale']): number => scale * 0.75;
+/** How many screen pixels each of Poco's pixels fills. The whole picture is 50, 100 or 150 screen pixels wide. */
+export const zoom = (scale: Settings['scale']): number => (scale * 50) / GRID;
 
 export const DEFAULTS: Settings = {
   version: 2,
@@ -168,7 +168,7 @@ function repair(raw: unknown, or: Settings): Settings {
 /** Reads saved settings. Never throws: anything missing or broken becomes its default. */
 export function parseSettings(raw: unknown, defaults = DEFAULTS): Settings {
   const s = repair(raw, defaults);
-  // Poco was a third bigger in version 1. The picture shrinks towards the feet, so that Poco keeps standing in the same place.
+  // Poco was almost twice as big in version 1. The picture shrinks towards the feet, so that Poco keeps standing in the same place.
   if (loose(raw)['version'] === 1 && s.home) {
     const less = GRID * (s.scale - zoom(s.scale));
     s.home = { x: s.home.x + less / 2, y: s.home.y + less * ((FLOOR + 1) / GRID) };

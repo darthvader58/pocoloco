@@ -4,6 +4,7 @@ import { DEFAULT_LOOK } from '../src/core/look.ts';
 import { drawPoco, GRID } from '../src/core/poco.ts';
 import { REST } from '../src/core/pose.ts';
 import { Senses, type Sense } from '../src/core/senses.ts';
+import { zoom } from '../src/core/settings.ts';
 
 const SCALE = 3, origin = { x: 1000, y: 500 };
 const anchors = drawPoco(new PixelBuffer(GRID, GRID), REST, DEFAULT_LOOK, 0);
@@ -164,8 +165,8 @@ test('ignored: 20 minutes without a touch, while someone is there', () => {
 });
 
 describe('a small Poco is still easy to touch', () => {
-  const small = { origin, scale: 0.75, anchors };
-  const at = (p: Point, dx = 0, dy = 0): Point => ({ x: origin.x + p.x * 0.75 + dx, y: origin.y + p.y * 0.75 + dy });
+  const small = { origin, scale: zoom(1), anchors };
+  const at = (p: Point, dx = 0, dy = 0): Point => ({ x: origin.x + p.x * zoom(1) + dx, y: origin.y + p.y * zoom(1) + dy });
   const rub = (width: number, off = 0): Sense[] => {
     const out: Sense[] = [];
     for (let t = 0; t < 2500; t += 1000 / 60) out.push(...s.cursor(at(anchors.head, off + Math.sin((t / 1000) * Math.PI * 4) * width), t, small));
@@ -177,7 +178,7 @@ describe('a small Poco is still easy to touch', () => {
     return s.release(100);
   };
   test('ordinary hand movements count as petting', () => { expect(rub(32)).toEqual(['pat']); });
-  test('petting still needs to be on Poco', () => { expect(rub(20, 90)).not.toContain('pat'); });
+  test('petting still needs to be on Poco', () => { for (const [width, off] of [[16, 30], [16, -30], [20, 50], [20, 90]] as const) { s = new Senses(0); expect(rub(width, off)).not.toContain('pat'); } });
   test('a tap within 7 px of the nose is a boop', () => { expect(poke(5, 4)).toEqual(['boop']); });
   test('a tap 10 px from the nose is only a click', () => { expect(poke(0, -10)).toEqual(['click']); });
 });
@@ -275,14 +276,14 @@ describe('ordinary hands', () => {
     }
     return out;
   };
-  test.each([0.75, 1.5, 2.25])('petting works from ear to ear, up and down, and slowly (size %d)', scale => {
+  test.each([zoom(1), zoom(2), zoom(3)])('petting works from ear to ear, up and down, and slowly (size %d)', scale => {
     for (const [a, b, rate] of [[[22, 45], [74, 45], 1.5], [[14, 40], [82, 40], 1.5], [[48, 30], [48, 58], 1.5], [[36, 40], [60, 40], 0.5]] as const) {
       s = new Senses(0);
       const got = rub(scale, [...a], [...b], rate);
       expect(got.filter(x => x === 'pat' || x === 'pat-end'), `${a} to ${b}`).toEqual(['pat']);
     }
   });
-  test.each([0.75, 1.5, 2.25])('stroking the belly rubs the belly at once (size %d)', scale => {
+  test.each([zoom(1), zoom(2), zoom(3)])('stroking the belly rubs the belly at once (size %d)', scale => {
     expect(rub(scale, [40, 73], [56, 73], 2, 5000).filter(x => x !== 'near')).toEqual(['belly']);
   });
   test('petting ends soon after the hand leaves', () => {

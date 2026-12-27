@@ -104,8 +104,8 @@ test('Poco is small unless asked otherwise, and only comes in crisp sizes', () =
   for (const scale of [0, 1.5, 4, -1]) expect(parseSettings({ scale }).scale).toBe(1);
 });
 
-test('the three sizes are 72, 144 and 216 screen pixels', () => {
-  expect(([1, 2, 3] as const).map(size => GRID * zoom(size))).toEqual([72, 144, 216]);
+test('the three sizes are 50, 100 and 150 screen pixels', () => {
+  ([1, 2, 3] as const).forEach(size => expect(GRID * zoom(size)).toBeCloseTo(50 * size));
 });
 
 test('Poco keeps standing in the same place after the update that made Poco smaller', () => {
@@ -113,7 +113,7 @@ test('Poco keeps standing in the same place after the update that made Poco smal
   for (const scale of [1, 2, 3] as const) {
     const old = { x: 1274, y: 729 }, now = parseSettings({ version: 1, scale, home: old });
     expect(now.version).toBe(2);
-    feet(now.home!, 72 * scale).forEach((v, i) => expect(v).toBeCloseTo(feet(old, 96 * scale)[i]!));
+    feet(now.home!, 50 * scale).forEach((v, i) => expect(v).toBeCloseTo(feet(old, 96 * scale)[i]!));
     expect(parseSettings(now).home).toEqual(now.home);
     expect(cleanPatch({ home: old }, now).home).toEqual(old);
   }

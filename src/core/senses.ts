@@ -38,7 +38,7 @@ const HOVER_MS = 600;
 const CALL = { ms: 6000, px: 60, rest: 350 };
 const TAP = { ms: 250, px: 4 };
 /** The least room to touch Poco, in screen pixels, so that a small Poco is not hard to pet. */
-const REACH = { head: 36, body: 70, nose: 7 };
+const REACH = { head: 22, body: 44, nose: 7 };
 /** Half of the width of Poco with the cloud, in the picture. */
 const HALF = 34;
 const SHAKE = { turns: 4, within: 1000, px: 40, again: 1500 };

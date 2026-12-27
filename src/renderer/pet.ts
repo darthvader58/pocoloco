@@ -15,6 +15,7 @@ function draw(): void {
   if (!last || last.pixels.length !== grid * grid * 4) return;
   const size = Math.round(grid * scale * devicePixelRatio);
   if (canvas.width !== size) canvas.width = canvas.height = size;
+  canvas.style.width = canvas.style.height = `${size / devicePixelRatio}px`;
   context.putImageData(new ImageData(resize(last.pixels, grid, size, last.line), size, size), 0, 0);
   window.pet.shown();
 }
@@ -25,10 +26,7 @@ function watchSharpness(): void {
 }
 watchSharpness();
 
-window.pet.onSize((newGrid, newScale) => {
-  [grid, scale] = [newGrid, newScale];
-  canvas.style.width = canvas.style.height = `${grid * scale}px`;
-});
+window.pet.onSize((newGrid, newScale) => { [grid, scale] = [newGrid, newScale]; });
 window.pet.onFrame(frame => {
   if (frame.sound) playSound(frame.sound.id, frame.sound.volume);
   last = frame;

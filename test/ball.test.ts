@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { BALL, drawBall } from '../src/core/effects.ts';
+import { zoom } from '../src/core/settings.ts';
 import { PixelBuffer } from '../src/core/pixels.ts';
 import { opaqueBox } from './helpers.ts';
 
@@ -14,4 +15,8 @@ test.each(['off', 'on', 'inverted'] as const)('the ball is big, round and whole 
   expect(box.right).toBeLessThan(BALL.grid - 1);
   expect(box.top).toBeGreaterThan(0);
   expect(box.bottom).toBeLessThan(BALL.grid - 1);
+});
+
+test('the window of the ball is big enough to grab even the smallest ball', () => {
+  expect(BALL.grid * zoom(1)).toBeGreaterThanOrEqual(18);
 });

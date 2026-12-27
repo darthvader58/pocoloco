@@ -68,7 +68,8 @@ export class PetWindow {
   }
 
   private size(): { width: number; height: number } {
-    return { width: this.grid * this.scale, height: this.grid * this.scale };
+    const side = Math.ceil(this.grid * this.scale - 0.001);
+    return { width: side, height: side };
   }
 
   on(kind: PointerKind, handler: () => void): void {

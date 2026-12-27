@@ -81,7 +81,7 @@ const unpainted = async (poco: Companion, cursor: Point, window: Companion['pet'
       asking = true;
       void (window.webContents.executeJavaScript(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
         const poco = document.querySelector('#poco'), r = poco.getBoundingClientRect(), under = document.elementFromPoint(${at}) === poco;
-        done(under && r.x === 0 && r.y === 0 && r.width === ${size} ? '' : JSON.stringify({ under, x: r.x, y: r.y, size: r.width, page: [innerWidth, innerHeight] }));
+        done(under && r.x === 0 && r.y === 0 && Math.abs(r.width - ${size}) < 1 ? '' : JSON.stringify({ under, x: r.x, y: r.y, size: r.width, page: [innerWidth, innerHeight] }));
       })))`) as Promise<string>).then(answer => { seen = answer; asking = false; }, () => { asking = false; });
     }
     return seen === '';

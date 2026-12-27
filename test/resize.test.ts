@@ -37,16 +37,16 @@ test('in between, a pixel is a fair mix, and see-through parts add no color', ()
 });
 
 test.each(['on', 'inverted'] as const)('black and white stays exactly two colors at every size (%s)', ink => {
-  for (const size of [72, 90, 108, 144, 216, 432]) {
+  for (const size of [50, 63, 75, 100, 150, 200, 300]) {
     expect(colors(resize(poco(ink).data, GRID, size, ink === 'on' ? 'dark' : 'light'))).toEqual(new Set(['20,20,20,255', '255,255,255,255']));
   }
 });
 
 test('a line of one pixel never gets lost when Poco gets smaller', () => {
-  for (const [line, paper, wins] of [[DARK, LIGHT, 'dark'], [LIGHT, DARK, 'light']] as const) for (let x = 0; x < 8; x++) {
-    const rows = Array.from({ length: 8 }, () => Array.from({ length: 8 }, (_, i) => (i === x ? line : paper)));
-    const to = resize(picture(rows).data, 8, 6, wins);
-    for (let y = 0; y < 6; y++) expect([0, 1, 2, 3, 4, 5].some(i => at(to, 6, i, y)[0] === line[0])).toBe(true);
+  for (const size of [50, 72]) for (const [line, paper, wins] of [[DARK, LIGHT, 'dark'], [LIGHT, DARK, 'light']] as const) for (let x = 0; x < GRID; x++) {
+    const rows = Array.from({ length: GRID }, () => Array.from({ length: GRID }, (_, i) => (i === x ? line : paper)));
+    const to = resize(picture(rows).data, GRID, size, wins);
+    expect(Array.from({ length: size }, (_, i) => at(to, size, i, 7)[0]).filter(c => c === line[0]).length, `line ${x} at ${size}`).toBeGreaterThan(0);
   }
 });
 
