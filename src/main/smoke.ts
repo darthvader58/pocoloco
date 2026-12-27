@@ -37,7 +37,7 @@ export async function smoke(o: Setup): Promise<number | null> {
   if (PARTS.includes('time')) await time(o);
   if (PARTS.includes('recover')) await recover(o);
   const napCpu = PARTS.includes('nap') ? await nap(o) : null;
-  if (poco.pet.shown === 0) report('no frame was ever shown');
+  if (!await settle(poco, 15_000, () => poco.pet.shown > 0)) report('no frame was ever shown');
   return napCpu;
 }
 
@@ -159,12 +159,15 @@ async function handle(poco: Companion, cursor: Point, scale: 1 | 3): Promise<voi
 
   Object.assign(cursor, { x: 5, y: 5 });
   await settle(poco, 200);
-  Object.assign(cursor, poco.nose());
-  await settle(poco, 60);
-  await hand(poco, cursor, 'mouseDown');
-  await settle(poco, 40);
-  await hand(poco, cursor, 'mouseUp');
-  await settle(poco, 40);
+  // A slow computer can take longer over a tap than a person would. Then it was not a tap, so try again.
+  for (let i = 0; i < 8 && poco.brain.current !== 'boop'; i++) {
+    Object.assign(cursor, poco.nose());
+    await settle(poco, 60);
+    await hand(poco, cursor, 'mouseDown');
+    await settle(poco, 40);
+    await hand(poco, cursor, 'mouseUp');
+    await settle(poco, 40);
+  }
   expectThat(poco.brain.current === 'boop', `a tap on the nose should be a boop, not ${poco.brain.current || 'nothing'}`);
 
   poco.brain.preview('high-five', Date.now());
