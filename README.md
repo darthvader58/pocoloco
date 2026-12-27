@@ -152,7 +152,7 @@ With Claude Code switched on, one word per session (such as `working`) is kept i
 
 - Tried out on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues) what is odd.
 - On Linux with Wayland, Poco runs through XWayland. Following the cursor may be patchy there.
-- Poco uses about 2% of one processor core while napping.
+- On a recent Mac, Poco uses about 2% of one processor core while napping, 3 to 5% when awake, and up to 10% while you play. Like every Electron app, Poco needs some memory: about 350 MB.
 
 ## Make your own animation
 
