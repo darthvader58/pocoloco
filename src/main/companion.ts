@@ -159,8 +159,7 @@ export class Companion {
     const found = JSON.stringify(areas);
     if (found === this.known) return;
     this.known = found;
-    this.setPeek(false);
-    this.motion.setAreas(areas);
+    if (!this.motion.setAreas(areas)) this.setPeek(false);
     this.toy.setAreas(areas);
   }
 

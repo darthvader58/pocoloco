@@ -118,25 +118,33 @@ export class Motion {
     this.mode = { kind: 'home' };
   }
 
-  /** The screens changed. A trip goes on while there is still room for it. Otherwise Poco is home at once. */
-  setAreas(areas: Area[]): void {
-    if (areas.length === 0) return;
-    const ground = (p: Point) => this.bounds(areaAt(this.areas, this.middle(p))).y1;
-    const before = this.home, low = ground(before) - before.y < 8;
+  /**
+   * The screens changed. A trip goes on while there is still room for it, and its whole way moves along: what was on
+   * the ground stays on the ground, and what was behind the edge stays behind it. Otherwise Poco is home at once.
+   * Returns whether the trip goes on.
+   */
+  setAreas(areas: Area[]): boolean {
+    if (areas.length === 0) return true;
+    const m = this.mode, way: Point[] = [this.home];
+    if (m.kind === 'path') way.push(this.at, ...m.stops);
+    if (m.kind === 'visit') way.push(this.at, m.to);
+    if (m.kind === 'glide') way.push(this.at);
+    const under = (p: Point) => this.bounds(areaAt(this.areas, this.middle(p)));
+    const old = way.map(p => ({ ...p, b: under(p) }));
     this.areas = areas;
-    this.home = this.fit(before);
-    // Who sat on the ground still does when the Dock or the taskbar has moved it.
-    if (low) this.home.y = ground(this.home);
-    const m = this.mode, near = (p: Point) => { const f = this.fit(p); return Math.hypot(f.x - p.x, f.y - p.y) < this.size; };
-    if (m.kind === 'held' || m.kind === 'returning') return;
-    if (m.kind === 'glide' && near(this.at)) return;
-    if (m.kind === 'visit' && near(this.at) && near(m.to)) {
-      m.to = m.phase === 'back' ? { ...this.home } : this.fit(m.to);
-      if (m.phase === 'stay') this.at = this.fit(this.at);
-      return;
+    let room = true;
+    for (const [i, { x, y, b }] of old.entries()) {
+      const p = way[i]!, to = this.fit(p), now = under(to);
+      if (b.y1 - y < 8) to.y = now.y1;
+      if (Math.hypot(to.x - x, to.y - y) >= this.size && i > 0) room = false;
+      if (x > b.x1) to.x = x + now.x1 - b.x1;
+      if (x < b.x0) to.x = x + now.x0 - b.x0;
+      Object.assign(p, to);
     }
-    if (m.kind === 'path' && m.stops.every(near) && this.home.x === before.x && this.home.y === before.y) return;
+    if (m.kind === 'held' || m.kind === 'returning') return true;
+    if (m.kind !== 'home' && room) return true;
     this.settle(this.home);
+    return false;
   }
 
   resize(size: number): void {

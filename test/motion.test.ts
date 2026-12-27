@@ -73,6 +73,41 @@ test('a run or a throw goes on when only the menu bar changes', () => {
   }
 });
 
+test('a run goes on, on the new ground, when the Dock moves the ground', () => {
+  for (const area of [dock, { ...left, height: left.height - 1 }, { ...left, height: left.height + 40 }]) {
+    const m = motion([left], null), undisturbed = motion([left], null);
+    for (const one of [m, undisturbed]) { one.roam('dash', 4); run(one, 1); }
+    expect(m.setAreas([area])).toBe(true);
+    expect(m.away).toBe(true);
+    for (let i = 0; i < 200 && m.away; i++) {
+      const p = m.step(1 / 60);
+      expect(p.x).toBeCloseTo(undisturbed.step(1 / 60).x);
+      expect(p.y).toBeCloseTo(floorOf(area));
+    }
+    expect(m.away).toBe(false);
+    expect(m.step(0)).toEqual(m.home);
+  }
+});
+
+test('peeking goes on, half behind the edge, when the screen changes a little', () => {
+  for (const area of [dock, menuBar, { ...left, width: left.width + 30 }, { ...left, width: left.width - 30 }]) {
+    const m = motion([left], null), fresh = motion([area], null);
+    for (const one of [m, fresh]) { one.peek(true); run(one, 3); }
+    expect(m.setAreas([area])).toBe(true);
+    expect(m.step(1 / 60).x).toBeCloseTo(fresh.step(1 / 60).x);
+    expect(m.step(1 / 60).y).toBeCloseTo(floorOf(area));
+  }
+});
+
+test('peeking ends when its screen is gone', () => {
+  const m = motion([left, right], { x: 3000, y: 500 });
+  m.peek(true);
+  run(m, 3);
+  expect(m.setAreas([left])).toBe(false);
+  expect(m.step(0)).toEqual(m.home);
+  expect(inside(m.home, left)).toBe(true);
+});
+
 test('a visit to a screen that is unplugged ends at home', () => {
   const m = motion([left, right], HOME);
   m.visit({ x: 2800, y: 500 }, 6);
