@@ -3,7 +3,7 @@ import type { News } from './news.ts';
 /** One running program. `age` and `cpu` are in seconds. Windows knows no groups and no terminals, so there both are null. */
 export interface Proc { pid: number; parent: number; group: number | null; tty: string | null; name: string; age: number; cpu: number }
 
-const words = (text: string): Set<string> => new Set(text.split(/\s+/));
+export const words = (text: string): Set<string> => new Set(text.split(/\s+/));
 const SHELLS = words('sh bash zsh fish dash ksh tcsh csh nu xonsh elvish pwsh powershell cmd');
 /** They only start something else, which is what you are waiting for. */
 const WRAPPERS = words('sudo doas su login time env nice caffeinate');
@@ -13,8 +13,16 @@ const YOURS = words(`vi vim nvim nano emacs emacsclient hx micro less more most 
 /** On Windows, only what one of these started was started by you. */
 const TERMINALS = words('explorer windowsterminal openconsole conhost warp code code-insiders cursor windsurf wezterm-gui alacritty hyper tabby mintty conemuc conemuc64 idea64 pycharm64 webstorm64 goland64 rider64 clion64');
 
-const plain = (p: Proc): string => p.name.replace(/^.*[\\/]/, '').replace(/^-/, '').replace(/\.exe$/i, '');
+/** The name of a program, without its folder and without the dash of a login shell. */
+export const plain = (p: Proc): string => p.name.replace(/^.*[\\/]/, '').replace(/^-/, '').replace(/\.exe$/i, '');
 const is = (set: Set<string>, p: Proc): boolean => set.has(plain(p).toLowerCase());
+export const isShell = (p: Proc): boolean => is(SHELLS, p);
+export const isWrapper = (p: Proc): boolean => is(WRAPPERS, p);
+/** What `sudo` and the like have started. */
+export function firstCommand(p: Proc, procs: readonly Proc[]): Proc {
+  for (let i = 0; i < 5 && isWrapper(p); i++) { const kid = procs.find(k => k.parent === p.pid); if (!kid) break; p = kid; }
+  return p;
+}
 
 function long(seconds: number): string {
   const all = Math.floor(seconds / 60), hours = Math.floor(all / 60), minutes = all % 60, some = (n: number, unit: string) => (n ? [`${n} ${unit}${n === 1 ? '' : 's'}`] : []);
@@ -43,8 +51,7 @@ export class LongCommands {
     };
     /** What to call a command, or null if nobody waits for it. */
     const name = (p: Proc): string | null => {
-      let what = p;
-      for (let i = 0; i < 5 && is(WRAPPERS, what); i++) { const kid = kids.get(what.pid)?.[0]; if (!kid) break; what = kid; }
+      const what = firstCommand(p, procs);
       if (is(SHELLS, what)) return script(what) ? 'A script' : null;
       return is(YOURS, what) ? null : plain(what);
     };
