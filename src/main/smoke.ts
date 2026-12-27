@@ -60,22 +60,29 @@ const glideTo = async (poco: Companion, cursor: Point, to: Point, ms: number): P
     await wait(8);
   }
 };
-/** Waits until the page has drawn the picture where the cursor is. On a slow computer the first time takes a while. */
-const painted = async (poco: Companion, cursor: Point, window: Companion['pet']['window']): Promise<boolean> => {
-  const { x, y } = window.getBounds(), at = `${Math.round(cursor.x - x)}, ${Math.round(cursor.y - y)}`;
-  let there = false, asking = false;
-  return await settle(poco, 15_000, () => {
+/**
+ * Waits until the page has drawn the picture in its corner, at its full size and under the cursor.
+ * On a slow computer the first time takes a while. Returns what is wrong, or nothing.
+ */
+const unpainted = async (poco: Companion, cursor: Point, window: Companion['pet']['window']): Promise<string> => {
+  const { x, y, width, height } = window.getBounds(), { scale } = poco.settings(), at = `${Math.round(cursor.x - x)}, ${Math.round(cursor.y - y)}`;
+  let seen = 'nothing', asking = false;
+  const good = await settle(poco, 15_000, () => {
     if (!asking) {
       asking = true;
-      void (window.webContents.executeJavaScript(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(document.elementFromPoint(${at})?.id === 'poco'))))`) as Promise<boolean>)
-        .then(ok => { there = ok; asking = false; }, () => { asking = false; });
+      void (window.webContents.executeJavaScript(`new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const poco = document.querySelector('#poco'), r = poco.getBoundingClientRect(), under = document.elementFromPoint(${at}) === poco;
+        done(under && r.x === 0 && r.y === 0 && r.width === poco.width * ${scale} ? '' : JSON.stringify({ under, x: r.x, y: r.y, size: r.width, page: [innerWidth, innerHeight] }));
+      })))`) as Promise<string>).then(answer => { seen = answer; asking = false; }, () => { asking = false; });
     }
-    return there;
+    return seen === '';
   });
+  return good ? '' : `${seen} at ${at} in a window of ${width}x${height}`;
 };
 /** Presses or lets go of the button on Poco, and waits until Poco has felt it. Meanwhile the cursor moves on by `drift` pixels a second. */
 const hand = async (poco: Companion, cursor: Point, type: 'mouseDown' | 'mouseUp', drift = 0, on = { window: poco.pet.window, down: () => poco.pressed }): Promise<void> => {
-  if (type === 'mouseDown') expectThat(await painted(poco, cursor, on.window), 'the picture should be under the cursor, at its full size');
+  const wrong = type === 'mouseDown' ? await unpainted(poco, cursor, on.window) : '';
+  expectThat(!wrong, `the picture should be under the cursor, at its full size, not ${wrong}`);
   click(on.window, cursor, type);
   let last = Date.now();
   const felt = await settle(poco, 3000, () => {

@@ -29,7 +29,15 @@ jobs:
         run: ${{ matrix.screen }} npm run smoke -- --app=${{ matrix.app }}
       - name: Start on a Wayland desktop, the way a double-click does
         if: runner.os == 'Linux'
-        env: { XDG_SESSION_TYPE: wayland }
         run: |
-          ${{ matrix.screen }} bash -c '${{ matrix.app }} --no-sandbox --smoke=clips | tee out.txt'
-          grep '"errors":0' out.txt | grep '"display":"x11"'
+          npx electron-builder --linux AppImage --prepackaged release/linux-unpacked --publish never
+          sudo apt-get update -q && sudo apt-get install -qy weston libfuse2t64
+          export XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-1 XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket=wayland-1 > weston.txt 2>&1 &
+          for i in {1..40}; do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.25; done
+          for app in "release/linux-unpacked/pocoloco --no-sandbox" release/Pocoloco-linux-x86_64.AppImage; do
+            echo "== $app"
+            ${{ matrix.screen }} bash -c "$app --smoke=clips | tee out.txt"
+            grep '"errors":0' out.txt | grep '"display":"x11"'
+          done
