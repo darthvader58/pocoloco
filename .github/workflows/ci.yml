@@ -5,15 +5,50 @@ on:
   pull_request:
 permissions:
   contents: read
+# Something new in a pull request makes its older check pointless.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  check:
+  quick:
+    name: Types and quick tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - name: Draw the tricks that are new or different
+        id: tricks
+        if: github.event_name == 'pull_request'
+        run: |
+          # The first parent of a pull request's test commit is the main version.
+          ids=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- clips | sed -nE 's|^clips/([a-z0-9-]+)\.json$|\1|p' | xargs)
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          if [ -n "$ids" ]; then npm run sheet -- clips $ids; fi
+      - uses: actions/upload-artifact@v7
+        id: pictures
+        if: steps.tricks.outputs.ids
+        with: { name: tricks, path: out/clips/*.png }
+      - if: steps.tricks.outputs.ids
+        env:
+          IDS: ${{ steps.tricks.outputs.ids }}
+          URL: ${{ steps.pictures.outputs.artifact-url }}
+        run: echo "[See the pictures]($URL) of $IDS" >> "$GITHUB_STEP_SUMMARY"
+  app:
+    name: Real app on ${{ matrix.name }}
+    needs: quick
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, app: release/mac-arm64/Pocoloco.app/Contents/MacOS/Pocoloco }
-          - { os: windows-latest, app: release/win-unpacked/Pocoloco.exe }
-          - { os: ubuntu-latest, app: release/linux-unpacked/pocoloco, screen: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" }
+          - { name: Mac, os: macos-latest, app: release/mac-arm64/Pocoloco.app/Contents/MacOS/Pocoloco }
+          - { name: Windows, os: windows-latest, app: release/win-unpacked/Pocoloco.exe }
+          - { name: Linux, os: ubuntu-latest, app: release/linux-unpacked/pocoloco, screen: xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -21,7 +56,6 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
-      - run: npm run check
       - run: npm test
       - run: ${{ matrix.screen }} npm run smoke
       - run: npm run package -- --dir
@@ -41,3 +75,14 @@ jobs:
             ${{ matrix.screen }} bash -c "$app --smoke=clips | tee out.txt"
             grep '"errors":0' out.txt | grep '"display":"x11"'
           done
+  # The one check that has to pass before anything gets into the main version.
+  all:
+    name: All checks
+    needs: [quick, app]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ needs.quick.result }} ${{ needs.app.result }}
+        run: echo "$RESULTS"; [ "$RESULTS" = "success success" ]

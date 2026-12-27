@@ -47,9 +47,23 @@ You need [Node.js](https://nodejs.org) 24 and a Mac, Windows or Linux computer.
 
    `npm run smoke` shows a few Pocos running around on your screen. That is normal.
 
-5. Open a pull request against `main`. GitHub then runs the same checks on Mac, Windows and Linux.
+5. Open a pull request against `main`, and tick the box about the [contributor agreement](CLA.md).
 
-Two more commands are useful. `npm run sheet -- clips your-trick` draws a picture of a trick, and `npm run package` builds the installers for your system.
+### What GitHub checks
+
+| Check | What it does | Takes about |
+|---|---|---|
+| **Contributor agreement** | looks for the ticked box | a few seconds |
+| **Types and quick tests** | the same as `npm run check` and `npm test`. If you made or changed a trick, it also draws pictures of it, which you find under **Details**, **Summary** | a minute |
+| **Real app** | starts Poco on Mac, Windows and Linux, with a pretend person, before and after packaging | three minutes |
+
+All of them have to pass before a change can get in. For your very first pull request, the maintainer has to start them, so do not worry if nothing happens at once. If a check fails and you cannot see why, just ask in the pull request.
+
+CodeRabbit, an automatic reviewer, may leave comments as well. Those are suggestions. If you disagree with one, say why, and that is fine.
+
+### Two more commands
+
+`npm run sheet -- clips your-trick` draws a picture of a trick, and `npm run package` builds the installers for your system.
 
 ## Where things are
 
@@ -76,13 +90,11 @@ The maintainer decides what goes in. If something does not fit, you will hear wh
 
 ## License of your work
 
-You keep the copyright of what you contribute. By opening a pull request, you agree that:
+You keep the copyright of what you contribute. The [contributor agreement](CLA.md) explains what you allow, and you accept it by ticking a box in your pull request. In short:
 
-- your work is released under the [AGPL-3.0](LICENSE), like the rest of Pocoloco,
-- the maintainer may also release it under other licenses, whether they are open source or not,
-- it is your own work, or you have the right to pass it on under these terms.
-
-Whatever happens, the version of your work in this project stays free and open source.
+- Your work is released under the [AGPL-3.0](LICENSE), like the rest of Pocoloco, and that version stays free and open source.
+- The maintainer may also release it under other licenses, including ones that are not open source.
+- It is your own work, or you have the right to pass it on under these terms.
 
 ## Releasing a new version
 

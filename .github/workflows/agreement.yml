@@ -1,0 +1,23 @@
+name: Agreement
+# Only looks at the description of a pull request, never at its code. That makes it safe to run for everybody,
+# and because this version of the file counts, nobody can switch the check off in their own pull request.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  agreement:
+    name: Contributor agreement
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look for the ticked box
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ "$AUTHOR" = "$OWNER" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then echo "Not needed for $AUTHOR."; exit 0; fi
+          if grep -qE '^[[:space:]]*[-*][[:space:]]+\[[xX]\].*CLA\.md' <<< "$BODY"; then echo "Thank you!"; exit 0; fi
+          echo "::error::Please read CLA.md and tick the box about the contributor agreement in the description of your pull request. If the box is missing, add this line: - [x] I agree to the contributor agreement (CLA.md)"
+          exit 1
