@@ -35,7 +35,7 @@ reviews:
     - path: "test/**"
       instructions: A fix needs a test that fails without it. Flag tests that depend on fixed waiting times or on the speed of the computer.
     - path: ".github/workflows/**"
-      instructions: Flag more permissions than needed, text from a pull request used inside a script, and code from a pull request running under pull_request_target.
+      instructions: Flag more permissions than needed, text from a pull request used inside a script, and any use of pull_request_target. Point out clearly if agreement.yml changes, because a pull request is checked by its own version of it.
 issue_enrichment:
   planning: { enabled: false }
 knowledge_base:

@@ -1,8 +1,8 @@
 name: Agreement
-# Only looks at the description of a pull request, never at its code. That makes it safe to run for everybody,
-# and because this version of the file counts, nobody can switch the check off in their own pull request.
+# Only looks at the description of a pull request, never at its code, and needs no rights at all.
+# A pull request that changes this file is checked by its own version of it, so look closely at such a change.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 permissions: {}
 jobs:

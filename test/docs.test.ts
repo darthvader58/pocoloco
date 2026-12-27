@@ -51,6 +51,9 @@ test('the pull request template asks for the agreement, and nobody has agreed ye
   expect(asked.test('- [x] I agree to the contributor agreement (CLA.md)')).toBe(true);
   for (const other of ['- [x] Fix CLA.md formatting', '- [x] I do not agree to the contributor agreement (CLA.md)', '- [ ] I agree to the contributor agreement (CLA.md)']) expect(asked.test(other), other).toBe(false);
 });
+test('no check uses pull_request_target, which GitHub does not start in public projects', () => {
+  for (const f of readdirSync('.github/workflows')) expect(readFileSync(`.github/workflows/${f}`, 'utf8'), f).not.toMatch(/^\s*pull_request_target:/m);
+});
 test('the changelog tells what is new in this version', () => {
   expect(readFileSync('CHANGELOG.md', 'utf8')).toContain(`## [${manifest.version}] - 20`);
 });
