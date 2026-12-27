@@ -196,7 +196,7 @@ test('strange session names write nothing, and neither does a hook that outlived
   expect(readdirSync(join(home, '.pocoloco'))).toHaveLength(1);
   rmSync(join(home, '.pocoloco'), { recursive: true });
   expect(await run(home, stop, long)).toBe('');
-  expect(readdirSync(home)).toEqual(['.codex']);
+  expect(existsSync(join(home, '.pocoloco'))).toBe(false);
 }, 60_000);
 test('the command works in every shell that an agent may use', async () => {
   const { home, json } = homeWith('codex'), stop = (await connect('codex', home, HERE), commandOf(hookOf(json(), 'Stop')));

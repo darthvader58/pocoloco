@@ -216,7 +216,7 @@ Poco only notices typing and clicks in other apps if you switch on **React to ty
 
 For each coding agent that you switch on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or the agent write is kept. Switch the agents off before you delete Poco, so that the hooks are removed as well.
 
-To notice long commands, Poco looks at the list of running programs every 10 seconds: their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it.
+To notice long commands, Poco looks at the list of running programs every 10 seconds (30 on Windows): their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it.
 
 ## Good to know
 

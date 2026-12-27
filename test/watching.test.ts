@@ -13,7 +13,7 @@ const setup = (change: object = {}) => {
   let settings: Settings = cleanPatch(change, DEFAULTS), asked = 0;
   const o = { list: [shell] as Proc[] | null };
   mkdirSync(join(home, '.codex'));
-  const w = new Watching({ home, platform: 'linux', processes: { read: async () => { asked++; return o.list; }, stop() {} } });
+  const w = new Watching({ home, platform: 'linux', processes: { read: async () => { asked++; return o.list; }, stop() {}, every: 10_000 } });
   const at = async (seconds: number): Promise<void> => { w.look(now + seconds * 1000, settings); await new Promise(r => setTimeout(r)); };
   return {
     w, o, home, at, asked: () => asked,
@@ -56,7 +56,7 @@ test('news from agents and commands ends up on one desk', async () => {
   for (let i = 2; i < 13; i++) await at(i);
   expect(w.desk.look()).toEqual({ mood: 'done', text: 'Codex is done! make finished after 12 minutes.' });
 });
-test('running programs are listed every 10 seconds, and a list that failed ends nothing', async () => {
+test('running programs are only listed now and then, and a list that failed ends nothing', async () => {
   const { w, o, at, asked } = setup({ watch: { commands: true } });
   o.list = [shell, p(20, 11, 'make', 720)];
   for (let i = 0; i < 30; i++) await at(i);
