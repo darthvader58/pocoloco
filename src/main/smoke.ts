@@ -241,8 +241,10 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   const away = { x: 5, y: 5 };
   await settle(poco, 300);
   for (const [x, y, clip] of [[50, 26, 'halo-slip'], [48, 45, 'puppy-eyes'], [48, 73, 'roll-over'], [48, 82, 'high-five'], [67, 68, 'tail-chase']] as const) {
-    Object.assign(cursor, poco.onScreen({ x, y }));
-    expectThat(await settle(poco, 1500, () => poco.brain.current === clip), `hovering there should start ${clip}, not ${poco.brain.current || 'nothing'}`);
+    // The hand goes along when the ground moves. The paws of a small Poco are only 4 px high, so it would slip off them.
+    const follow = () => { Object.assign(cursor, poco.onScreen({ x, y })); return poco.brain.current === clip; };
+    follow();
+    expectThat(await settle(poco, 1500, follow), `hovering there should start ${clip}, not ${poco.brain.current || 'nothing'}`);
     Object.assign(cursor, away);
     poco.brain.stop(clip);
     await settle(poco, 500);
