@@ -1,38 +1,93 @@
 # Helping Poco
 
-Ideas, bug reports and new tricks are all welcome.
+Thank you for wanting to help. You do not need to be a programmer: a good bug report or a funny idea is worth just as much.
 
-## Getting started
+| You would like to | Start here |
+|---|---|
+| Report something odd | [Something is odd](https://github.com/darthvader58/pocoloco/issues/new?template=bug.yml) |
+| Suggest something | [An idea](https://github.com/darthvader58/pocoloco/issues/new?template=idea.yml) |
+| Make a new trick | [Make your own animation](docs/make-an-animation.md) |
+| Fix or build something | [Your first change](#your-first-change) |
+| Report a security problem | [Privately, please](SECURITY.md) |
 
-You need [Node.js](https://nodejs.org) 24.
+Everybody who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
-```sh
-npm install
-npm start          # runs Poco
-npm test           # quick tests, about 2 seconds
-npm run check      # checks the types
-npm run smoke      # runs the real app with a pretend person, about half a minute
-npm run package    # builds the installers for your system
-```
+## What fits Poco
 
-`npm run smoke` shows a few Pocos running around on your screen. That is normal.
+- **Poco stays offline.** Nothing may open a connection, not even to look for updates.
+- **Poco is kind.** No guilt, no nagging, nothing that gets in the way of work.
+- **Poco is yours.** What moves, sounds or interrupts can be switched off.
+- **Everything is your own work.** Please do not copy code or art from other pets.
+- **Few new packages.** Each one is something to trust and to keep up to date, so please ask first.
+
+A small fix or a new trick can go straight into a pull request. For anything bigger, please open an issue first, so that you do not build something that does not fit.
+
+## Your first change
+
+You need [Node.js](https://nodejs.org) 24 and a Mac, Windows or Linux computer.
+
+1. [Fork](https://github.com/darthvader58/pocoloco/fork) the project and get your copy:
+
+   ```sh
+   git clone https://github.com/YOUR-NAME/pocoloco.git
+   cd pocoloco
+   npm install
+   npm start
+   ```
+
+2. Make a branch with a name that says what it is about, such as `sneaky-look`.
+3. Change something. For a fix, first write a test that fails because of the bug.
+4. Run the checks:
+
+   ```sh
+   npm test           # quick tests, a few seconds
+   npm run check      # checks the types
+   npm run smoke      # runs the real app with a pretend person, about half a minute
+   ```
+
+   `npm run smoke` shows a few Pocos running around on your screen. That is normal.
+
+5. Open a pull request against `main`. GitHub then runs the same checks on Mac, Windows and Linux.
+
+Two more commands are useful. `npm run sheet -- clips your-trick` draws a picture of a trick, and `npm run package` builds the installers for your system.
 
 ## Where things are
 
-- `clips/` holds the animations, one text file each. Start with [the guide](docs/make-an-animation.md).
+- `clips/` holds the animations, one text file each.
 - `src/core/` is Poco: drawing, moving and deciding. It never touches the computer, so it is easy to test.
 - `src/main/` is the app around Poco: windows, keys, settings and files.
 - `src/renderer/` holds the pages: Poco, the speech bubble and the settings.
-- `tools/` draws the icon, the pictures in the README and contact sheets of the animations.
+- `test/` holds the quick tests. The big one, which runs the real app, is `src/main/smoke.ts`.
+- `tools/` draws the logo, the icon, the pictures in the README and contact sheets of the animations.
 
-## Before you open a pull request
+## How we write
 
-- `npm test`, `npm run check` and `npm run smoke` pass.
-- A fix comes with a test that failed before it.
-- Poco stays offline. Nothing may open a connection.
-- Everything is your own work. Please do not copy code or art from other pets.
-- Pictures help. `npm run sheet -- clips your-trick` draws one for you.
+- **Code** looks like the code around it. Names say what something is, and comments say why it is there.
+- **Words that people read** are short and plain. Poco is "they", never "he", "she" or "it".
+- **Commits** start with what they are, then say what they do: `fix: let go of the ball when the screen changes`. We use `feat`, `fix`, `perf`, `docs`, `test` and `chore`.
+- **One pull request, one topic.** Two small ones are easier to look at than a big one.
+- **AI tools** are fine. You still need to understand what you send, have tried it out, and answer questions about it yourself.
+
+## What happens next
+
+Poco is looked after by [darthvader58](https://github.com/darthvader58) in their spare time, so an answer can take a while. A friendly reminder after two weeks is welcome.
+
+The maintainer decides what goes in. If something does not fit, you will hear why. Once your change is in, it is part of the next version, and the [changelog](CHANGELOG.md) says so.
 
 ## License of your work
 
-By contributing, you agree that your work is released under the [AGPL-3.0](LICENSE), and that the maintainer may also release it under other licenses. You keep your copyright.
+You keep the copyright of what you contribute. By opening a pull request, you agree that:
+
+- your work is released under the [AGPL-3.0](LICENSE), like the rest of Pocoloco,
+- the maintainer may also release it under other licenses, whether they are open source or not,
+- it is your own work, or you have the right to pass it on under these terms.
+
+Whatever happens, the version of your work in this project stays free and open source.
+
+## Releasing a new version
+
+For the maintainer:
+
+1. Raise the version with `npm version --no-git-tag-version`, and move the entries under "Unreleased" in the [changelog](CHANGELOG.md) to the new version.
+2. Once the checks on `main` have passed, add a tag such as `v1.2.3` and push it. GitHub builds all downloads and keeps them as a draft.
+3. Download the files, try them, write the release notes, and publish the draft.

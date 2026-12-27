@@ -1,0 +1,40 @@
+name: Something is odd
+description: Poco does something wrong, or nothing at all.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us. Please have a quick look whether [somebody else](https://github.com/darthvader58/pocoloco/issues) already did.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A picture or a short film helps a lot. Please check that nothing private is on it.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Choose Size, Large
+        2. Drag Poco to the top of the screen
+        3. Let go
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your system
+      options: [Mac with an Apple chip, Mac with an Intel chip, Windows 11, Windows 10, "Linux, Ubuntu or Debian", "Linux, another one"]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of Poco
+      description: The number of the release that you downloaded.
+      placeholder: 1.0.1
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything special about your computer?
+      description: For example several screens, a scaled screen, or which desktop you use on Linux, and whether it runs Wayland.

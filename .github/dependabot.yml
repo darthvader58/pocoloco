@@ -1,0 +1,15 @@
+# Once a month, suggests newer versions of what Poco is built with.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    # A version that turns out to be harmful is usually withdrawn within days.
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: chore }
+    groups:
+      small-updates: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: chore }

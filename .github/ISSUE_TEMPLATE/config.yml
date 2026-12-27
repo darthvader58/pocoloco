@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/darthvader58/pocoloco/security/advisories/new
+    about: Privately, so that nobody can use it before it is fixed.
+  - name: Make your own animation
+    url: https://github.com/darthvader58/pocoloco/blob/main/docs/make-an-animation.md
+    about: The guide builds a trick from start to finish. No programming needed.
