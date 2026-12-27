@@ -1,5 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, readlink } from 'node:fs/promises';
+import { basename } from 'node:path';
 import type { Proc } from '../core/commands.ts';
 
 /** Lists the running programs, by name only. `read` gives null if that did not work this time. */
@@ -35,12 +36,15 @@ const mac: ProcessList = {
   stop() {},
 };
 
+/** On Linux, programs made with Node all call themselves "MainThread". Then the name of their file says more. */
+const named = async (p: Proc | null): Promise<Proc | null> => (p && /^(node-)?MainThread$/.test(p.name) ? { ...p, name: await readlink(`/proc/${p.pid}/exe`).then(f => basename(f).replace(/ \(deleted\)$/, ''), () => 'node') } : p);
+
 const linux: ProcessList = {
   async read() {
     try {
       const [names, uptime] = await Promise.all([readdir('/proc'), readFile('/proc/uptime', 'utf8')]);
       // A program can end while the list is being read.
-      const all = await Promise.all(names.filter(n => /^\d+$/.test(n)).map(n => readFile(`/proc/${n}/stat`, 'utf8').then(t => fromStat(t, parseFloat(uptime)), () => null)));
+      const all = await Promise.all(names.filter(n => /^\d+$/.test(n)).map(n => readFile(`/proc/${n}/stat`, 'utf8').then(t => named(fromStat(t, parseFloat(uptime))), () => null)));
       return all.filter(p => p !== null);
     } catch { return null; }
   },

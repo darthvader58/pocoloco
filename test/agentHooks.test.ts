@@ -148,7 +148,8 @@ const run = (home: string, command: string, input: object, o: { shell?: string; 
   const shell = o.shell ?? (posix ? 'sh' : 'powershell'), args = shell === 'cmd' ? ['/d', '/s', '/c', `"${command}"`] : shell === 'powershell' ? ['-NoProfile', '-Command', command] : ['-c', command];
   const env = { ...process.env, HOME: home, USERPROFILE: home, HOMEDRIVE: 'C:', HOMEPATH: '\\', ...o.env };
   const child = execFile(shell, args, { env, windowsVerbatimArguments: shell === 'cmd' }, (e, out, err) => { if (e) fail(e); else done((out + err).trim()); });
-  child.stdin!.end(JSON.stringify(input));
+  // An agent may take it for a failure if a hook does not read what it sends.
+  child.stdin!.on('error', fail).end(JSON.stringify(input));
 });
 const notes = (home: string): Record<string, string> => {
   const dir = join(home, '.pocoloco', 'agents');
@@ -188,13 +189,18 @@ test('strange session names write nothing, and neither does a hook that outlived
   const stop = commandOf(hookOf(json(), 'Stop'));
   for (const session_id of ['../../evil', 'a b', '', '$(touch evil)', 'x'.repeat(5000)]) expect(await run(home, stop, { session_id })).toBe('');
   expect(notes(home)).toEqual({});
+  // Longer than what fits into a pipe, so that nobody can miss it if the hook stops reading.
+  const long = { session_id: 'abc-1', prompt: 'x'.repeat(300_000) };
+  rmSync(join(home, '.pocoloco', 'agents'), { recursive: true });
+  expect(await run(home, stop, long)).toBe('');
+  expect(readdirSync(join(home, '.pocoloco'))).toHaveLength(1);
   rmSync(join(home, '.pocoloco'), { recursive: true });
-  expect(await run(home, stop, { session_id: 'abc-1' })).toBe('');
+  expect(await run(home, stop, long)).toBe('');
   expect(readdirSync(home)).toEqual(['.codex']);
 }, 60_000);
 test('the command works in every shell that an agent may use', async () => {
   const { home, json } = homeWith('codex'), stop = (await connect('codex', home, HERE), commandOf(hookOf(json(), 'Stop')));
-  const there = async (shell: string) => await run(home, posix ? 'true' : 'exit 0', {}, { shell }).then(() => true, () => false);
+  const there = (shell: string) => new Promise<boolean>(done => { execFile(shell, [shell === 'cmd' ? '/c' : posix ? '-c' : '-Command', 'exit 0'], e => done(!e)); });
   let tried = 0;
   for (const shell of posix ? ['sh', 'bash', 'zsh', 'fish', 'dash'] : ['cmd', 'powershell', 'pwsh']) {
     if (!await there(shell)) continue;
