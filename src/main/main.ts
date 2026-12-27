@@ -81,7 +81,7 @@ async function smoke(poco: Companion, clips: ReturnType<typeof loadClips>, curso
   if (PARTS.includes('small')) { await handle(poco, cursor, 1); await playFetch(poco, cursor); }
   if (PARTS.includes('large')) await handle(poco, cursor, 3);
   if (PARTS.includes('visit')) await visit(poco, cursor);
-  if (PARTS.includes('words')) await words(poco, cursor);
+  if (PARTS.includes('words')) { await words(poco, cursor); await sounds(poco); }
   const napCpu = PARTS.includes('nap') ? await nap(poco) : null;
   if (poco.pet.shown === 0) report('no frame was ever shown');
   return napCpu;
@@ -257,6 +257,37 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   expectThat(stayed > 4.8 && stayed < 10.3, `Poco should stay 5 to 10 seconds, not ${stayed.toFixed(1)}`);
   expectThat(await settle(poco, 4000, () => poco.motion.visiting === null), 'Poco should go home');
   expectThat(poco.motion.step(0).x === home.x && poco.motion.step(0).y === home.y, 'home should be where it was');
+}
+
+/** Counts how often the window really uses the sound device. The volume is far too low to hear. */
+async function sounds(poco: Companion): Promise<void> {
+  const page = poco.pet.window.webContents, count = () => page.executeJavaScript('[window.audioOpened, window.audioClosed]') as Promise<[number, number]>;
+  await page.executeJavaScript(`(() => {
+    const Real = AudioContext;
+    window.audioOpened = window.audioClosed = 0;
+    window.AudioContext = class extends Real {
+      constructor() { super(); window.audioOpened++; }
+      close() { window.audioClosed++; return super.close(); }
+    };
+  })()`);
+  const pick = (label: string): void => {
+    const menu = poco.menuItems().find(i => i.label === 'Sound')?.submenu as Electron.MenuItemConstructorOptions[] | undefined;
+    (menu?.find(i => i.label === label)?.click as (() => void) | undefined)?.();
+  };
+  poco.brain.preview('hiccups', Date.now());
+  await settle(poco, 900);
+  expectThat((await count())[0] === 0, 'Poco should be silent until you turn the sound on');
+  pick('Quiet');
+  expectThat(poco.settings().volume > 0, 'the menu should turn the sound on');
+  poco.brain.stop(poco.brain.current);
+  await settle(poco, 60);
+  poco.change({ volume: 0.0005 });
+  poco.brain.preview('hiccups', Date.now());
+  await settle(poco, 1200);
+  const [opened, closed] = await count();
+  expectThat(opened === 1 && closed === 1, `one sound should play and let go of the sound device, not ${opened} and ${closed}`);
+  pick('Off');
+  expectThat(poco.settings().volume === 0, 'the menu should turn the sound off');
 }
 
 /** Makes Poco talk, remind and relax, with some awkward words. */

@@ -25,6 +25,7 @@ const TYPING = ['paw-typing', 'key-stomp'];
 /** How long a reminder waits for you before Poco gives up and goes home, in seconds. */
 const PATIENCE = 60;
 const GROUP_NAMES: Record<Group, string> = { touch: 'With you', alone: 'On their own', god: 'Small miracles', helper: 'Helping out' };
+const VOLUMES = [['Off', 0], ['Quiet', 0.25], ['Normal', 0.6], ['Loud', 1]] as const;
 const SIZES = [['Small', 1], ['Medium', 2], ['Large', 3]] as const;
 
 /** What to play for each thing Poco notices. Loops run until the sense in `ENDS` arrives. */
@@ -147,7 +148,8 @@ export class Companion {
     this.pet.close();
   }
 
-  private change(patch: Partial<Settings>): void {
+  /** Saves new settings and puts them to work at once. */
+  change(patch: Partial<Settings>): void {
     this.store.patch(patch);
     const s = this.settings();
     this.pet.setScale(s.scale);
@@ -464,6 +466,14 @@ export class Companion {
       { type: 'separator' },
       { label: 'Come by and talk', type: 'checkbox', checked: s.talk, click: () => this.change({ talk: !s.talk }) },
       { label: 'Calm mode', type: 'checkbox', checked: s.calm, click: () => this.change({ calm: !s.calm }) },
+      {
+        label: 'Sound',
+        submenu: VOLUMES.map(([label, volume]) => ({
+          label, type: 'radio', checked: VOLUMES.reduce((a, b) => (Math.abs(b[1] - s.volume) < Math.abs(a[1] - s.volume) ? b : a))[1] === volume,
+          // A little bark shows how loud it is.
+          click: () => { this.change({ volume }); if (volume) this.trick('play-bow'); },
+        })),
+      },
       { label: 'Size', submenu: SIZES.map(([label, scale]) => ({ label, type: 'radio', checked: s.scale === scale, click: () => this.setSize(scale) })) },
       { type: 'separator' },
       { label: 'Quit Pocoloco', click: () => this.sayGoodbye() },

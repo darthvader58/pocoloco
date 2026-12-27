@@ -1,4 +1,5 @@
 import type { PetBridge } from '../preload/pet.ts';
+import { playSound } from './sounds.ts';
 
 declare global { interface Window { pet: PetBridge } }
 
@@ -10,6 +11,7 @@ window.pet.onSize((grid, scale) => {
   canvas.style.width = canvas.style.height = `${canvas.width * scale}px`;
 });
 window.pet.onFrame(frame => {
+  if (frame.sound) playSound(frame.sound.id, frame.sound.volume);
   if (frame.pixels.length !== canvas.width * canvas.height * 4) return;
   context.putImageData(new ImageData(new Uint8ClampedArray(frame.pixels), canvas.width, canvas.height), 0, 0);
   window.pet.shown();

@@ -35,7 +35,7 @@ export class PetWindow {
       minimizable: false, maximizable: false, fullscreenable: false, focusable: false, skipTaskbar: true,
       acceptFirstMouse: true, alwaysOnTop: true, enableLargerThanScreen: true, roundedCorners: false, title: 'Poco',
       ...(mac ? { type: 'panel' } : {}),
-      webPreferences: { ...SAFE_PAGE, preload: join(import.meta.dirname, 'pet-preload.cjs'), backgroundThrottling: false },
+      webPreferences: { ...SAFE_PAGE, preload: join(import.meta.dirname, 'pet-preload.cjs'), backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
     });
     this.window.setAlwaysOnTop(true, 'screen-saver');
     this.setOverFullscreen(o.overFullscreen);
