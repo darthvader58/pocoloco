@@ -93,7 +93,8 @@ export function kubectl(home: string, platform: NodeJS.Platform): Kubectl {
     run: args => new Promise(done => {
       const program = folders.filter(f => f).map(f => join(f, windows ? 'kubectl.exe' : 'kubectl')).find(f => existsSync(f));
       if (!program) { done(null); return; }
-      execFile(program, args, { timeout: 20_000, maxBuffer: 32e6, windowsHide: true }, (e, out) => done(e ? null : out));
+      // A cluster that is just starting, or broken, may take a question and never answer.
+      execFile(program, args, { timeout: 10_000, maxBuffer: 32e6, windowsHide: true }, (e, out) => done(e ? null : out));
     }),
     changedAt: () => { const times = files.flatMap(f => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? []); return times.length ? Math.max(...times) : null; },
   };
