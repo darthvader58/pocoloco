@@ -140,12 +140,6 @@ test('overheat: a short burst is not enough', () => {
   expect(count('overheat')).toBe(0);
 });
 
-test('scrolling starts once and ends 1.2 s after it stops', () => {
-  for (let t = 0; t < 1000; t += 50) seen.push(...s.wheel(t), ...s.cursor(FAR, t, pet));
-  seen.push(...s.cursor(FAR, 2300, pet));
-  expect(seen).toEqual(['scroll', 'scroll-end']);
-});
-
 test('back: only after 10 minutes away', () => {
   s.idle(9 * 60, 540_000);
   expect(s.idle(0, 541_000)).not.toContain('back');

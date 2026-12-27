@@ -4,6 +4,10 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Removed
+
+- Tug-of-war. It only started when you scrolled with **React to typing** switched on, so hardly anybody ever saw it. Poco no longer notices scrolling at all.
+
 ## [1.0.1] - 2026-12-27
 
 ### Changed

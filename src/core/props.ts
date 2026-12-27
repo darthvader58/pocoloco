@@ -1,7 +1,7 @@
 import { rgba } from './look.ts';
 import type { PixelBuffer, Point, RGBA } from './pixels.ts';
 
-export const PROPS = ['bone', 'sock', 'key', 'crown', 'slipper', 'stick', 'rope', 'ball', 'keyboard', 'clock', 'sign', 'treasure', 'bigkeys'] as const;
+export const PROPS = ['bone', 'sock', 'key', 'crown', 'slipper', 'stick', 'ball', 'keyboard', 'clock', 'sign', 'treasure', 'bigkeys'] as const;
 export type PropId = typeof PROPS[number];
 
 export interface CueContext {
@@ -79,17 +79,6 @@ export const DRAW_PROP: Record<PropId, DrawCue> = {
     b.capsule(at.x - f * 30, at.y + 1, at.x + f * 24, at.y, 1.5, WOOD);
     b.capsule(at.x - f * 20, at.y, at.x - f * 25, at.y - 6, 1, WOOD);
     b.capsule(at.x + f * 14, at.y, at.x + f * 18, at.y - 5, 1, WOOD);
-  }),
-  rope: (out, at, _k, c) => out(rgba('#6B4A22'), b => {
-    // Pulled tight, from the mouth to a knot that something out there will not let go of.
-    const end = c.facing > 0 ? 93 : 2, y1 = 62;
-    for (let i = 0, n = Math.abs(end - at.x) - 7; i <= n; i++) {
-      const x = at.x + c.facing * i, y = at.y + 1 + (y1 - at.y - 1) * (i / n);
-      for (let d = -1; d <= 1; d++) b.set(x, y + d, (Math.round(x) + d + 96) % 4 === 0 ? WOOD_DARK : WOOD_LIGHT);
-    }
-    b.ellipse(end - c.facing * 7, y1, 2.6, 3, WOOD_LIGHT);
-    b.set(end - c.facing * 7, y1, WOOD_DARK);
-    for (const d of [-3, 0, 3]) b.capsule(end - c.facing * 4, y1, end, y1 + d, 0.5, WOOD_LIGHT);
   }),
   ball: (out, at, _k, c) => out(rgba('#6E1D14'), b => {
     const x = at.x + c.facing * BALL.dx, y = at.y + BALL.dy, r = BALL.r;

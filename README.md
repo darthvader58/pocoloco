@@ -27,12 +27,12 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center"><img src="docs/hero.gif" width="1000" alt="Poco, a small pixel puppy with a halo, gives a high five, runs zoomies, digs up a crown, stomps on two big keys and howls at the moon"></p>
+<p align="center"><img src="docs/hero.gif" width="1000" alt="Poco, a small pixel puppy with a halo, gives a high five, tilts their head, runs zoomies, digs up a crown, rolls over and howls at the moon"></p>
 
 ## What Poco does
 
 - **Lives with you.** Poco watches your cursor, gets sleepy when you are away, and wiggles from nose to tail when you return.
-- **Plays.** Pet Poco, throw them, play fetch, or point somewhere and Poco runs there. There are [more than 50 animations](#everything-poco-can-do), from zoomies to digging up a tiny crown.
+- **Plays.** Pet Poco, throw them, play fetch, or point somewhere and Poco runs there. There are [50 animations](#everything-poco-can-do), from zoomies to digging up a tiny crown.
 - **Looks after you.** Poco reminds you to rest, stretch and drink, breathes with you, and stands guard while you focus.
 - **Looks how you like.** Eight coats or your own colors, a pure black and white look, three tails, and a switch for every trick.
 - **Keeps to themselves.** No account, no tracking, no server. Poco never goes online.
@@ -127,7 +127,6 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 - **Paw typing**: types along on a tiny keyboard.
 - **Key stomp**: stomps on two very big keys.
 - **Overheat**: you are typing too fast.
-- **Tug-of-war**: pulls back when you scroll.
 - **Fetch**: runs after the ball.
 - **Welcome home**: a wiggle from nose to tail when you return.
 
@@ -180,7 +179,7 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 
 Poco never goes online. There is no account, no tracking, no update check and no server. Every network request is blocked in the app itself, and tests check that. Your settings are one file on your computer, `settings.json` in Poco's folder.
 
-Poco only notices typing, scrolling and clicks in other apps if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Of a click, Poco only uses the place, right after you clicked Poco. Nothing of this is stored.
+Poco only notices typing and clicks in other apps if you switch on **React to typing, and share keys with other apps**. On a Mac this needs the Accessibility permission. Even then Poco counts taps, and only looks at which key it was while the two shortcut keys are held. Of a click, Poco only uses the place, right after you clicked Poco. Nothing of this is stored.
 
 With Claude Code switched on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or Claude write is kept. Switch this off before you delete Poco, so that the hooks are removed as well.
 

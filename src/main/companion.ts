@@ -38,13 +38,13 @@ const REACTIONS: Partial<Record<Sense, { id: string; level: Level }>> = {
   near: { id: 'head-tilt', level: 2 }, hunt: { id: 'pounce', level: 2 }, pat: { id: 'head-pats', level: 4 },
   thump: { id: 'leg-thump', level: 4 }, belly: { id: 'belly-rub', level: 4 }, boop: { id: 'boop', level: 4 },
   grab: { id: 'scruff-carry', level: 4 }, throw: { id: 'ear-glide', level: 4 },
-  overheat: { id: 'overheat', level: 2 }, scroll: { id: 'tug-of-war', level: 2 }, back: { id: 'welcome-home', level: 2 },
+  overheat: { id: 'overheat', level: 2 }, back: { id: 'welcome-home', level: 2 },
   ignored: { id: 'puppy-eyes', level: 2 },
   'on-halo': { id: 'halo-slip', level: 2 }, 'on-head': { id: 'puppy-eyes', level: 2 }, 'on-belly': { id: 'roll-over', level: 2 },
   'on-paws': { id: 'high-five', level: 2 }, 'on-tail': { id: 'tail-chase', level: 2 },
 };
 const ENDS: Partial<Record<Sense, string[]>> = {
-  'pat-end': ['head-pats', 'leg-thump', 'belly-rub'], 'type-end': [...TYPING, 'overheat'], 'scroll-end': ['tug-of-war'],
+  'pat-end': ['head-pats', 'leg-thump', 'belly-rub'], 'type-end': [...TYPING, 'overheat'],
   type: ['overheat'], drop: ['scruff-carry'], throw: ['scruff-carry'],
 };
 const REMINDER_CLIPS: Record<Kind, string> = { relax: 'sign-holder', stretch: 'downward-dog', water: 'raincloud', message: 'sign-holder' };
@@ -147,7 +147,6 @@ export class Companion {
     this.keys = new Keys({
       settings, pretend: o.pretend ?? false, run: shortcut => this.act(shortcut),
       key: () => this.sense(this.senses.key(Date.now())),
-      wheel: () => this.sense(this.senses.wheel(Date.now())),
       click: () => this.sense(this.senses.clicked(this.readCursor(), Date.now())),
       changed: listening => { this.senses.seesClicks = listening; this.changed(); },
     });

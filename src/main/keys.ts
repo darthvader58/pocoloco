@@ -10,7 +10,7 @@ const MAC = process.platform === 'darwin';
  * listening alongside other apps is on, and allowed, those apps receive the keys as well.
  */
 export class Keys {
-  private readonly o: { settings: () => Settings; /** Leaves the real keyboard alone. */ pretend?: boolean; run: (s: Shortcut) => void; key: () => void; wheel: () => void; click: () => void; changed: (listening: boolean) => void };
+  private readonly o: { settings: () => Settings; /** Leaves the real keyboard alone. */ pretend?: boolean; run: (s: Shortcut) => void; key: () => void; click: () => void; changed: (listening: boolean) => void };
   private input: Input | null = null;
   private working = false;
   private again = false;
@@ -35,7 +35,7 @@ export class Keys {
         mac: MAC,
         trusted: () => !MAC || systemPreferences.isTrustedAccessibilityClient(false),
         load: async () => await import('uiohook-napi') as never,
-        on: { key: this.o.key, wheel: this.o.wheel, click: this.o.click, shortcut: s => { if (this.o.settings().shortcuts) this.o.run(s); } },
+        on: { key: this.o.key, click: this.o.click, shortcut: s => { if (this.o.settings().shortcuts) this.o.run(s); } },
       });
       if (input.status === 'on') this.input = input;
       else if (input.status === 'needs-permission') this.timer = setTimeout(() => void this.update(), 3000);

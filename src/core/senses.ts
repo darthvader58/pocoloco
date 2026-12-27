@@ -4,7 +4,7 @@ import { GRID, type Anchors } from './poco.ts';
 export type Sense =
   | 'near' | 'hunt' | 'pat' | 'thump' | 'belly' | 'pat-end' | 'boop' | 'click' | 'grab' | 'shake' | 'drop' | 'throw'
   | 'on-halo' | 'on-head' | 'on-belly' | 'on-paws' | 'on-tail' | 'come'
-  | 'type' | 'overheat' | 'type-end' | 'scroll' | 'scroll-end' | 'back' | 'ignored';
+  | 'type' | 'overheat' | 'type-end' | 'back' | 'ignored';
 
 /** Where Poco is drawn: the screen position of the picture, its scale, and the parts in it. */
 export interface PetPlace {
@@ -69,7 +69,7 @@ class Swing {
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Turns raw cursor, key and wheel activity into things Poco can react to. Times are in milliseconds. */
+/** Turns raw cursor and key activity into things Poco can react to. Times are in milliseconds. */
 export class Senses {
   private trail: { t: number; p: Point }[] = [];
   private pet: PetPlace | null = null;
@@ -85,7 +85,6 @@ export class Senses {
   private held: { at: Point; since: number; nose: boolean; grabbed: boolean } | null = null;
   private keys: number[] = [];
   private typing: 'no' | 'yes' | 'hot' = 'no';
-  private wheelAt: number | null = null;
   private away = false;
   private touchedAt: number;
   private calledUntil = -Infinity;
@@ -142,7 +141,6 @@ export class Senses {
       this.whileMoving(p, now, pet, out);
     }
     if (this.typing !== 'no' && now - this.keys.at(-1)! >= TYPING.quiet) { this.typing = 'no'; this.keys = []; out.push('type-end'); }
-    if (this.wheelAt !== null && now - this.wheelAt >= TYPING.quiet) { this.wheelAt = null; out.push('scroll-end'); }
     return out;
   }
 
@@ -278,12 +276,6 @@ export class Senses {
 
   /** What your typing asks for right now, for when something else came in between. */
   get typed(): Sense | null { return this.typing === 'no' ? null : this.typing === 'hot' ? 'overheat' : 'type'; }
-
-  wheel(now: number): Sense[] {
-    const started = this.wheelAt === null;
-    this.wheelAt = now;
-    return started ? ['scroll'] : [];
-  }
 
   /** `seconds` is how long the whole computer has been idle. Call about once a second. */
   idle(seconds: number, now: number): Sense[] {

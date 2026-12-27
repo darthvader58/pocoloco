@@ -14,7 +14,7 @@ const { Keys } = await import('../src/main/keys.ts');
 test('switching shared keys off while they are still starting really switches them off', async () => {
   let typing = true;
   const heard: boolean[] = [];
-  const keys = new Keys({ settings: () => parseSettings({ typing }), run: () => {}, key: () => {}, wheel: () => {}, click: () => {}, changed: on => heard.push(on) });
+  const keys = new Keys({ settings: () => parseSettings({ typing }), run: () => {}, key: () => {}, click: () => {}, changed: on => heard.push(on) });
   const starting = keys.update();
   typing = false;
   void keys.update();

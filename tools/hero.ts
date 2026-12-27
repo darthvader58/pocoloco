@@ -52,7 +52,7 @@ function film(): void {
       frames.push(page);
     }
   };
-  for (const [id, night] of [['high-five', false], ['zoomies', false], ['treasure', false], ['key-stomp', false], ['howl', true], ['golden-blessing', true]] as const) {
+  for (const [id, night] of [['high-five', false], ['head-tilt', false], ['zoomies', false], ['treasure', false], ['roll-over', false], ['howl', true], ['golden-blessing', true]] as const) {
     const clip = clips.get(id)!;
     roll(clip, clip.loop ? clip.seconds * 3 : clip.seconds, night);
     roll(null, 0.6, night);
@@ -63,7 +63,7 @@ function film(): void {
 /** Every trick at once. The last places show Poco running, sleeping and in two colors. */
 function wall(): void {
   const cast: { clip: Clip; look: Look }[] = [...clips.values(), RUN, SLEEP].map(clip => ({ clip, look: DEFAULT_LOOK }));
-  cast.push({ clip: clips.get('high-five')!, look: { ...DEFAULT_LOOK, ink: 'on' } });
+  for (const ink of ['on', 'inverted'] as const) cast.push({ clip: clips.get('high-five')!, look: { ...DEFAULT_LOOK, ink } });
   const columns = 9, frames: PixelBuffer[] = [], tall = 92;
   for (let t = 0; t < 6; t += 1 / FPS) {
     const page = new PixelBuffer(columns * GRID, Math.ceil(cast.length / columns) * tall);
