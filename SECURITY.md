@@ -22,7 +22,8 @@ A way around any of these is a security problem:
 
 - **Poco never goes online.** Every network request is blocked in the app itself.
 - **Poco does not keep what you type.** With **React to typing, and share keys with other apps** switched on, Poco counts taps. It only looks at which key it was while the two shortcut keys are held.
-- **Poco only changes files of its own**, with one exception. If you switch on Claude Code, Poco adds four hooks to `~/.claude/settings.json`, makes a backup first, and takes the hooks out again when you switch it off.
+- **Poco only changes files of its own**, with one exception. For each coding agent that you switch on, Poco adds a few hooks to that agent's settings, and takes them out again when you switch it off. A file that also holds your own settings is copied first. The README lists [every file](README.md#poco-keeps-watch).
+- **Poco only watches what you switch on.** Poco sees the names of running programs, but not what was typed after them, and never stops a program.
 - **Settings and animations are only data.** Opening one can never run a program.
 
 Your computer's warning when you open Poco for the first time is not a security problem. It appears because Poco has no paid certificate. The README explains [how to open Poco](README.md#opening-poco-for-the-first-time).

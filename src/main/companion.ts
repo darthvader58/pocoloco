@@ -1,7 +1,9 @@
 import { Menu, powerMonitor, screen, systemPreferences, type MenuItemConstructorOptions } from 'electron';
+import { AGENT_IDS } from '../core/agents.ts';
 import { Brain, RUN, type Level } from '../core/brain.ts';
 import { GROUPS, type Clip, type Group } from '../core/clip.ts';
 import { Motion } from '../core/motion.ts';
+import type { Mood } from '../core/news.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { lineOf } from '../core/ink.ts';
 import { drawPoco, GRID, type Anchors } from '../core/poco.ts';
@@ -13,13 +15,12 @@ import { zoom, type Settings } from '../core/settings.ts';
 import { accelerator, SHORTCUTS, type Shortcut } from '../core/shortcuts.ts';
 import { pace, Stage, type Busy } from '../core/stage.ts';
 import { Wander } from '../core/wander.ts';
-import type { AgentWatch } from './agentWatch.ts';
 import { BubbleWindow } from './bubbleWindow.ts';
-import type { Outcome } from './claudeHook.ts';
 import { Keys } from './keys.ts';
 import { PetWindow } from './petWindow.ts';
 import type { Store } from './store.ts';
 import { Toy } from './toy.ts';
+import type { Watching } from './watching.ts';
 
 const MAC = process.platform === 'darwin';
 const HEARTS_MS = 1600;
@@ -48,6 +49,7 @@ const ENDS: Partial<Record<Sense, string[]>> = {
   type: ['overheat'], drop: ['scruff-carry'], throw: ['scruff-carry'],
 };
 const REMINDER_CLIPS: Record<Kind, string> = { relax: 'sign-holder', stretch: 'downward-dog', water: 'raincloud', message: 'sign-holder' };
+const NEWS_CLIPS: Record<Mood, string> = { question: 'paw-on-glass', trouble: 'paw-on-glass', done: 'done-dance' };
 const GREETINGS = ['head-tilt', 'play-bow', 'high-five', 'welcome-home'];
 
 const screens = () => {
@@ -79,7 +81,7 @@ export class Companion {
   private readonly quit: () => void;
   private readonly login: (on: boolean) => void;
   private readonly openSettings: () => void;
-  private readonly claude: { watch: AgentWatch; connect: (on: boolean) => Promise<Outcome> };
+  readonly watching: Watching;
   /** Called after every change, so that the settings window can follow. */
   private readonly changed: () => void;
   private readonly report: (problem: string) => void;
@@ -119,12 +121,13 @@ export class Companion {
   private focusPhase: 'work' | 'rest' | null = null;
   private guarding = false;
   private thinking = false;
-  /** Why Claude Code could not be connected, if that failed. */
-  claudeProblem = '';
+  /** The news in the bubble, and whether it stays there until you are back. */
+  private told: { mood: Mood; text: string } | null = null;
+  private holding = false;
   private connecting: Promise<void> = Promise.resolve();
 
   /** `readCursor` and `readIdle` let the start-up test pretend to be a person, and `pretend` leaves the real keyboard and the system's wishes alone. */
-  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; report: (problem: string) => void; claude: Companion['claude']; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
+  constructor(o: { store: Store; clips: Map<string, Clip>; quit: () => void; login: (on: boolean) => void; openSettings: () => void; changed: () => void; report: (problem: string) => void; watching: Watching; pretend?: boolean; readCursor?: () => Point; readIdle?: () => number }) {
     this.readCursor = o.readCursor ?? (() => screen.getCursorScreenPoint());
     this.readIdle = o.readIdle ?? (() => powerMonitor.getSystemIdleTime());
     this.pretend = o.pretend ?? false;
@@ -135,7 +138,7 @@ export class Companion {
     this.openSettings = o.openSettings;
     this.changed = o.changed;
     this.report = o.report;
-    this.claude = o.claude;
+    this.watching = o.watching;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
     this.pet = new PetWindow({ grid: GRID, scale: zoom(s.scale), overFullscreen: s.overFullscreen });
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
@@ -183,6 +186,7 @@ export class Companion {
     };
     loop();
     void this.keys.update();
+    this.connecting = this.watching.start(this.store.get());
     if (this.pretend) return;
     powerMonitor.on('lock-screen', () => this.lock(true));
     powerMonitor.on('unlock-screen', () => this.lock(false));
@@ -197,6 +201,7 @@ export class Companion {
     clearTimeout(this.timer);
     this.rememberSeen(Date.now(), 0);
     this.keys.stop();
+    this.watching.stop();
     this.toy.putAway();
     this.bubble.close();
     this.pet.close();
@@ -217,16 +222,15 @@ export class Companion {
     // Turning this on is the only thing that makes the system ask for permission.
     if (after.typing && !before.typing) this.keys.askPermission();
     void this.keys.update();
-    if (after.claudeCode !== before.claudeCode) this.connecting = this.connecting.then(() => this.connect(after.claudeCode));
+    if (AGENT_IDS.some(id => after.watch.agents[id] !== before.watch.agents[id])) this.connecting = this.connecting.then(() => this.connect(before, after));
     this.drawnAt = -Infinity;
     this.changed();
   }
 
-  /** Connects to Claude Code or lets go of it. If that fails, the switch goes back and says why. */
-  private async connect(on: boolean): Promise<void> {
-    const result = await this.claude.connect(on);
-    this.claudeProblem = result.ok ? '' : result.reason;
-    if (!result.ok) this.store.patch({ claudeCode: !on });
+  /** Connects agents or lets go of them. If that fails, the switch goes back. */
+  private async connect(before: Settings, after: Settings): Promise<void> {
+    const failed = await this.watching.change(before, after);
+    if (failed.length) this.store.patch({ watch: { agents: Object.fromEntries(failed.map(id => [id, before.watch.agents[id]])) } });
     this.changed();
   }
 
@@ -280,7 +284,15 @@ export class Companion {
       else { this.heartsAt = now; this.motion.endVisit(); }
       return true;
     }
-    if (this.speech) { this.brain.stop('paw-on-glass'); this.speech = null; this.heartsAt = now; return true; }
+    if (this.speech) {
+      // You have read it. Whatever came in after that is still news.
+      const { desk } = this.watching;
+      if (desk.look()?.text === this.speech.text) desk.clear();
+      this.brain.stop('paw-on-glass');
+      this.speech = null;
+      this.heartsAt = now;
+      return true;
+    }
     return false;
   }
 
@@ -445,18 +457,26 @@ export class Companion {
     return phase === 'work';
   }
 
-  /** Thinks along with Claude Code, cheers when it is done, and calls you when it asks something. */
-  private watchClaude(now: number): void {
-    const { watch } = this.claude, { agents } = watch, on = this.settings().claudeCode, free = !this.reminder && this.relaxing === 'no';
-    if (on) watch.read(now);
-    const done = agents.takeDone(), asked = agents.takeAsk(), state = on ? agents.current(now) : null;
-    if (state !== 'needs-you' && this.brain.level === 3) this.brain.stop('paw-on-glass');
-    if (on && asked && state === 'needs-you') {
-      this.brain.play('paw-on-glass', 3, now);
-      if (free) this.say('Claude is asking you something.', 20);
-    } else if (on && done) {
-      this.brain.play('done-dance', 3, now);
-      if (free) this.say('Claude is done!', 6);
+  /** Thinks along with your agents, and tells you what is new as soon as there is a moment for it. */
+  private tellNews(now: number, focusing: boolean): void {
+    const { watching } = this, away = this.idleSeconds >= PATIENCE;
+    watching.look(now, this.store.get());
+    const state = watching.state(now), news = watching.desk.look();
+    // It was there long enough, you clicked it away, or the question was answered.
+    if (this.told?.mood === 'question' && (this.holding ? !news : state !== 'needs-you') && this.speech?.text === this.told.text) this.speech = null;
+    if (this.told && this.speech?.text !== this.told.text) { this.told = null; this.holding = false; this.brain.stop('paw-on-glass'); }
+    if (news && news.text !== this.told?.text && !this.reminder && this.relaxing === 'no' && !focusing && (!this.speech || this.holding)) {
+      this.told = news;
+      this.brain.stop('paw-on-glass');
+      this.brain.tick(now, this.surroundings());
+      this.brain.play(NEWS_CLIPS[news.mood], 3, now);
+      this.say(news.text, news.mood === 'done' ? 6 : 20);
+    }
+    if (this.told) {
+      // While you are away the bubble stays, and more news joins it.
+      if (away || this.holding) this.speech!.until = Math.max(this.speech!.until, now + 8000);
+      if (!away) watching.desk.clear();
+      this.holding = away;
     }
     if (state && !this.brain.current) this.thinking = this.brain.play('thinking-tilt', 1, now);
     if (!state && this.thinking) { this.thinking = false; this.brain.stop('thinking-tilt'); }
@@ -486,7 +506,7 @@ export class Companion {
     if (typed && !this.brain.current) this.sense([typed]);
 
     const focusing = this.watchFocus(now);
-    this.watchClaude(now);
+    this.tellNews(now, focusing);
     const hour = new Date(now).getHours();
     const busy = this.brain.current !== '' || this.motion.away || this.motion.held || this.motion.gliding || this.toy.out || this.peeking
       || this.speech !== null || this.relaxing !== 'no' || focusing || this.senses.over || this.senses.listening(now);

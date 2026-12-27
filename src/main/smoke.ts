@@ -1,7 +1,9 @@
 import { app, globalShortcut, nativeTheme, screen } from 'electron';
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AGENTS } from '../core/agents.ts';
 import type { Clip } from '../core/clip.ts';
+import type { Proc } from '../core/commands.ts';
 import { DEFAULT_LOOK } from '../core/look.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { BALL } from '../core/effects.ts';
@@ -10,10 +12,13 @@ import { drawClip } from '../core/scene.ts';
 import { Reminders } from '../core/reminders.ts';
 import { DEFAULTS, zoom } from '../core/settings.ts';
 import { accelerator, SHORTCUTS } from '../core/shortcuts.ts';
+import { placeOf } from './agentHooks.ts';
 import type { Companion } from './companion.ts';
 import type { SettingsWindow } from './settingsWindow.ts';
 import { Store } from './store.ts';
 
+/** What seems to be running on the computer during the start-up test. */
+export const pretendPrograms: Proc[] = [];
 /** The start-up test: it runs the real app with a pretend person, in a folder of its own. */
 interface Setup { poco: Companion; clips: Map<string, Clip>; cursor: Point; person: { idle: number }; settings: SettingsWindow; store: Store; parts: string[]; report: (problem: string) => void; forgive: (problem: string) => void }
 let report: Setup['report'] = () => {};
@@ -689,26 +694,72 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(poco.menuItems().some(i => i.label === 'Peek from the edge'), 'the menu should know that Poco is home after a screen change');
   await calmDown();
 
-  // Claude Code
-  const agents = join(app.getPath('userData'), '.pocoloco', 'agents');
-  mkdirSync(join(app.getPath('userData'), '.claude'), { recursive: true });
-  poco.change({ claudeCode: true });
-  await settle(poco, 500);
+  // News from agents and commands
+  const home = app.getPath('userData'), agents = join(home, '.pocoloco', 'agents');
+  for (const dir of ['.claude', '.codex']) mkdirSync(join(home, dir), { recursive: true });
+  poco.change({ watch: { agents: { claude: true, codex: true }, commands: true } });
+  expectThat(await settle(poco, 5000, () => existsSync(agents) && existsSync(join(home, '.codex', 'hooks.json'))), 'agents should be connected');
   await pass(1.2);
-  const claude = async (state: string, until: () => boolean, what: string): Promise<void> => {
-    const file = join(agents, 'abc-1');
+  const note = (session: string, state: string): void => {
+    const file = join(agents, session);
     writeFileSync(file, `${state}\n`);
     utimesSync(file, Date.now() / 1000, Date.now() / 1000);
+  };
+  const agent = async (session: string, state: string, until: () => boolean, what: string): Promise<void> => {
+    note(session, state);
     expectThat(await pass(3, until), `${what}, not ${poco.brain.current || 'nothing'} and "${poco.words()}"`);
   };
-  await claude('working', plays('thinking-tilt'), 'Poco should think along');
+  await agent('claude.1', 'working', plays('thinking-tilt'), 'Poco should think along');
   await pass(2);
   expectThat(poco.tick() === 'resting', 'thinking along can take hours, so it should cost little');
-  await claude('needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you');
+  await agent('claude.1', 'needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you');
+  await agent('claude.1', 'working', () => !plays('paw-on-glass')() && poco.words() === null, 'Poco should stop calling once you have answered');
+  await agent('claude.1', 'needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you again');
   click();
-  await claude('done', () => plays('done-dance')() && says('Claude is done')(), 'Poco should cheer');
-  await pass(1);
-  poco.change({ claudeCode: false });
+  await agent('claude.1', 'done', () => plays('done-dance')() && says('Claude is done')(), 'Poco should cheer');
+  await pass(8);
+  expectThat(poco.words() === null, 'good news should not stay for long');
+
+  // Somebody who is away finds all of it when they are back.
+  person.idle = 200;
+  await agent('codex.1', 'done', says('Codex is done!'), 'Poco should say it while you are away');
+  await pass(30);
+  expectThat(says('Codex is done!')(), 'news should wait until you are back');
+  await agent('claude.1', 'failed', () => poco.words() === 'Claude ran into a problem. Codex is done!', 'more news should join it');
+  person.idle = 0;
+  await pass(3);
+  expectThat(says('Claude ran into a problem.')(), 'there should be time to read it');
+  expectThat(await pass(25, () => poco.words() === null), 'then it should go');
+  await calmDown();
+
+  // Whoever clicks it away right after coming back does not want to hear it again.
+  person.idle = 200;
+  await agent('codex.1', 'done', says('Codex is done!'), 'Poco should say it while you are away');
+  await pass(3);
+  person.idle = 0;
+  click();
+  await pass(5);
+  expectThat(poco.words() === null, `news that was clicked away should not come back, but Poco says "${poco.words()}"`);
+  await calmDown();
+
+  // A long command
+  const terminal: Proc[] = [{ pid: 10, parent: 1, group: 10, tty: 's1', name: '-zsh', age: 9000, cpu: 1 }], make: Proc = { pid: 20, parent: 10, group: 20, tty: 's1', name: 'make', age: 725, cpu: 700 };
+  pretendPrograms.splice(0, Infinity, ...terminal, make);
+  await pass(12);
+  expectThat(poco.words() === null, 'nothing should be said while a command runs');
+  pretendPrograms.pop();
+  expectThat(await pass(15, says('make finished after 12 minutes.')), `Poco should tell you when a long command ends, not "${poco.words()}"`);
+  await calmDown();
+
+  // Nothing of this disturbs you while you focus.
+  poco.reminders.startFocus(Date.now());
+  await pass(3);
+  note('claude.1', 'done');
+  await pass(6);
+  expectThat(!says('Claude')() && plays('guard-dog')(), 'news should wait while you focus');
+  poco.reminders.stopFocus();
+  expectThat(await pass(12, says('Claude is done!')), `news should come after that, not "${poco.words()}"`);
+  poco.change({ watch: { agents: { claude: false, codex: false }, commands: false } });
   await calmDown();
 
   // Focus
@@ -746,14 +797,14 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
   window.setOpacity(0);
   window.setIgnoreMouseEvents(true);
   window.showInactive();
-  for (let i = 0; i < 100 && await page<number>(`document.querySelectorAll('[role=tabpanel]').length`) < 5; i++) await settle(poco, 30);
+  for (let i = 0; i < 100 && await page<number>(`document.querySelectorAll('[role=tabpanel]').length`) < 6; i++) await settle(poco, 30);
 
-  // Without Claude Code the switch goes back and says why.
-  const file = join(app.getPath('userData'), '.claude', 'settings.json');
-  poco.change({ claudeCode: true });
-  expectThat(await settle(poco, 5000, () => !poco.settings().claudeCode), 'connecting should fail without Claude Code');
-  expectThat(await answers(`document.querySelector('[role=status]').textContent`, 'Claude Code was not found on this computer.'), 'the window should say why');
-  mkdirSync(join(file, '..'), { recursive: true });
+  // Without an agent the switch goes back and says why.
+  const home = app.getPath('userData'), file = join(home, '.codex', 'hooks.json');
+  poco.change({ watch: { agents: { codex: true } } });
+  expectThat(await settle(poco, 5000, () => !poco.settings().watch.agents.codex), 'connecting should fail without Codex');
+  expectThat(await answers(`document.querySelector('[role=status]').textContent`, 'Codex was not found on this computer.'), 'the window should say why');
+  for (const { id } of AGENTS) mkdirSync(placeOf(id, home, process.platform)!.folder, { recursive: true });
 
   // Sharing keys is left out, because it asks the person at the computer for permission.
   const controls = await page<string[]>(`(() => {
@@ -785,7 +836,9 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
 
   await page(`(() => { const [text, time] = document.querySelectorAll('.add input'); text.value = 'Tea time'; time.value = '16:30'; document.querySelector('.add button').click(); })()`);
   expectThat(await settle(poco, 5000, () => poco.settings().messages.some(m => m.text === 'Tea time' && m.at === '16:30')), 'a new message should be saved');
-  expectThat(await settle(poco, 5000, () => poco.settings().claudeCode && existsSync(file) && readFileSync(file, 'utf8').includes('.pocoloco/agents')), 'Claude Code should be connected');
+  const connected = () => AGENTS.every(({ id }) => { const at = placeOf(id, home, process.platform)!.file; return poco.settings().watch.agents[id] && existsSync(at) && readFileSync(at, 'utf8').includes('.pocoloco'); });
+  expectThat(await settle(poco, 5000, connected), 'every agent should be connected');
+  expectThat(existsSync(file), 'Codex should have its hooks');
   await store.flush();
   expectThat(JSON.stringify(new Store(store.dir).get()) === JSON.stringify(store.get()), 'everything should still be there after a restart');
   await page(`document.querySelector('.messages button').click()`);
@@ -826,10 +879,10 @@ async function pictures(poco: Companion, window: NonNullable<SettingsWindow['win
   const folder = process.env['POCO_SHOTS'];
   if (!folder) return;
   mkdirSync(folder, { recursive: true });
-  poco.change({ ...DEFAULTS, animations: {} });
+  poco.change({ ...DEFAULTS, animations: {}, watch: { agents: { claude: true, other: true } } });
   for (const theme of ['light', 'dark'] as const) {
     nativeTheme.themeSource = theme;
-    for (let tab = 0; tab < 5; tab++) {
+    for (let tab = 0; tab < 6; tab++) {
       await window.webContents.executeJavaScript(`document.querySelectorAll('[role=tab]')[${tab}].click()`);
       await settle(poco, 500);
       for (const part of ['top', 'end']) {

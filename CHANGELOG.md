@@ -4,6 +4,18 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Poco keeps watch. The new **Watching** tab in the settings has a switch for each thing, and all of them are off at first.
+- Coding agents: besides Claude Code, Poco now watches Codex, Grok Build, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode and Devin CLI, and says which one is done, has a question or ran into a problem. Warp and any other tool can tell Poco with one short command.
+- Long commands: Poco tells you when a command in a terminal ends after 5 minutes or more. You can change the time.
+
+### Changed
+
+- News waits while you focus or breathe, and stays until you are back if you are away. Several things share one bubble.
+- The switch for Claude Code moved to **Watching**. If it was on, it stays on.
+- The done dance barks instead of howling, if sound is on.
+
 ### Removed
 
 - Tug-of-war. It only started when you scrolled with **React to typing** switched on, so hardly anybody ever saw it. Poco no longer notices scrolling at all.
