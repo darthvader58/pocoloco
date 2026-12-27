@@ -24,7 +24,7 @@
     "package": "node tools/package.mjs"
   },
   "devDependencies": {
-    "@electron/asar": "3.4.1",
+    "@electron/asar": "4.3.4",
     "@types/node": "24.10.1",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
