@@ -25,7 +25,7 @@ export interface Settings {
   focus: { work: number; rest: number; rounds: number };
   messages: Message[];
   note: string;
-  /** Listens alongside other apps, for typing, scrolling, clicks and shared shortcuts. */
+  /** Listens alongside other apps, for typing, clicks and shared shortcuts. */
   typing: boolean;
   shortcuts: boolean;
   /** Whether Poco comes by now and then to say something. */

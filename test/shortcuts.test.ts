@@ -48,16 +48,17 @@ const listen = async (o: { trusted?: boolean; broken?: boolean } = {}) => {
     mac: true,
     trusted: () => o.trusted ?? true,
     load: async () => { if (o.broken) throw new Error('missing'); return { uIOhook: hook as never, UiohookKey: codes }; },
-    on: { key: () => heard.push('key'), wheel: () => heard.push('wheel'), click: () => heard.push('click'), shortcut: s => heard.push(s.letter) },
+    on: { key: () => heard.push('key'), click: () => heard.push('click'), shortcut: s => heard.push(s.letter) },
   });
   return { hook, heard, input };
 };
-test('typing, scrolling, clicks and shortcuts are heard', async () => {
+test('typing, clicks and shortcuts are heard, and scrolling is not', async () => {
   const { hook, heard, input } = await listen();
   expect(input.status).toBe('on');
   hook.send('keydown'); hook.send('keyup'); hook.send('wheel'); hook.send('mousedown');
   hook.send('keydown', { ctrlKey: true, altKey: true });
-  expect(heard).toEqual(['key', 'wheel', 'click', 'Z']);
+  expect(heard).toEqual(['key', 'click', 'Z']);
+  expect([...hook.fns.keys()]).not.toContain('wheel');
   input.stop();
   expect(hook.running).toBe(false);
 });

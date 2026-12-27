@@ -8,7 +8,7 @@ import { drawClip } from '../src/core/scene.ts';
 import { loadClips } from '../src/main/clips.ts';
 
 const EXPECTED = `eye-follow head-tilt puppy-eyes pounce head-pats leg-thump belly-rub boop scruff-carry dizzy ear-glide paw-typing
-overheat tug-of-war fetch welcome-home zoomies dig treasure howl tail-chase butt-scoot play-bow roll-over ear-scratch shake-off
+overheat fetch welcome-home zoomies dig treasure howl tail-chase butt-scoot play-bow roll-over ear-scratch shake-off
 big-yawn nap-circles dream-run sploot sniff-trail bone-chew slipper-thief wide-stick butterfly-snap bark-at-nothing hiccups
 high-five peekaboo halo-slip cloud-ride golden-blessing raincloud breathe downward-dog guard-dog sign-holder thinking-tilt
 done-dance paw-on-glass key-stomp`.split(/\s+/);
@@ -21,8 +21,8 @@ const frameOf = (c: Clip, seconds: number, look = DEFAULT_LOOK): Uint8ClampedArr
   drawClip(b, c, seconds, look, 1);
   return b.data;
 };
-/** Effects may leave the picture, and so may a rope or a stick that is too wide. Poco may not. */
-const pocoOnly = (c: Clip): Clip => ({ ...c, cues: c.cues.filter(q => (PROPS as readonly string[]).includes(q.kind) && q.kind !== 'rope' && q.kind !== 'stick') });
+/** Effects may leave the picture, and so may a stick that is too wide. Poco may not. */
+const pocoOnly = (c: Clip): Clip => ({ ...c, cues: c.cues.filter(q => (PROPS as readonly string[]).includes(q.kind) && q.kind !== 'stick') });
 const edgeTouched = (d: Uint8ClampedArray): boolean => {
   for (let i = 0; i < GRID; i++) for (const [x, y] of [[i, 0], [i, GRID - 1], [0, i], [GRID - 1, i]] as const) if (d[(y * GRID + x) * 4 + 3]) return true;
   return false;

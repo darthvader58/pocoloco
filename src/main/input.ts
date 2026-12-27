@@ -2,7 +2,7 @@ import { shortcutFor, type KeyPress, type Shortcut } from '../core/shortcuts.ts'
 
 interface Hook {
   on(name: 'keydown' | 'keyup', fn: (e: KeyPress) => void): unknown;
-  on(name: 'wheel' | 'mousedown', fn: () => void): unknown;
+  on(name: 'mousedown', fn: () => void): unknown;
   removeAllListeners?(): unknown;
   start(): void;
   stop(): void;
@@ -17,7 +17,7 @@ export async function startInput(o: {
   trusted: () => boolean;
   load: () => Promise<{ uIOhook: Hook; UiohookKey: Record<string, number> }>;
   mac: boolean;
-  on: { key(): void; wheel(): void; click(): void; shortcut(s: Shortcut): void };
+  on: { key(): void; click(): void; shortcut(s: Shortcut): void };
 }): Promise<Input> {
   const off = (status: Input['status']): Input => ({ status, stop: () => {} });
   if (!o.trusted()) return off('needs-permission');
@@ -33,7 +33,6 @@ export async function startInput(o: {
       if (held++ < 2) o.on.key();
     });
     hook.on('keyup', () => { held = 0; used = false; });
-    hook.on('wheel', () => o.on.wheel());
     hook.on('mousedown', () => o.on.click());
     hook.start();
     return { status: 'on', stop: () => { hook.removeAllListeners?.(); hook.stop(); } };
