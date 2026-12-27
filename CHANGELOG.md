@@ -4,6 +4,8 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
 ### Added
 
 - Poco keeps watch. The new **Watching** tab in the settings has a switch for each thing, and all of them are off at first.
@@ -48,6 +50,7 @@ The first version.
 - Poco thinks along with Claude Code, if you switch it on.
 - Downloads for Mac, Windows and Linux.
 
-[Unreleased]: https://github.com/darthvader58/pocoloco/compare/v1.0.1...main
+[Unreleased]: https://github.com/darthvader58/pocoloco/compare/v1.1.0...main
+[1.1.0]: https://github.com/darthvader58/pocoloco/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/darthvader58/pocoloco/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/darthvader58/pocoloco/releases/tag/v1.0.0
