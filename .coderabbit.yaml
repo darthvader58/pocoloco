@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reads pull requests and leaves comments. It never decides: the maintainer does.
+language: en-US
+tone_instructions: Be kind, brief and concrete. For many people this is their first pull request ever. Use plain words, say why something matters, and praise what is good. Refer to Poco as "they".
+reviews:
+  profile: chill
+  auto_approvals: { enabled: false }
+  # The description of a pull request holds the contributor agreement, so the summary goes into the comment instead.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  suggested_reviewers: false
+  sequence_diagrams: false
+  in_progress_fortune: false
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_usernames: ["dependabot[bot]"]
+  path_filters: ["!package-lock.json", "!licenses/**", "!**/*.gif", "!**/*.png"]
+  path_instructions:
+    - path: "src/**"
+      instructions: |
+        Poco never goes online. Flag anything that could open a connection, load something from elsewhere, or weaken src/main/offline.ts or a page's Content-Security-Policy.
+        Flag new packages, and code or art that looks copied from another project.
+        TypeScript runs without a build step in tests and tools: no enums, no parameter properties, and imports end in .ts.
+    - path: "src/core/**"
+      instructions: This part is pure. It must not import Electron or Node modules, and takes the time as an argument instead of reading the clock.
+    - path: "src/main/{keys,input,claudeHook,agentWatch,store}.ts"
+      instructions: |
+        This is about people's privacy and files. Nothing that somebody types may be stored, logged or passed on.
+        Only files of Poco's own may change, except the four hooks in ~/.claude/settings.json, which need a backup first.
+    - path: "clips/*.json"
+      instructions: |
+        This is an animation, explained in docs/make-an-animation.md. Check that it starts and ends in a calm pose, and that the README lists it as "- **Name**: what happens."
+        Do not judge whether a trick is useful. Being cute is reason enough.
+    - path: "test/**"
+      instructions: A fix needs a test that fails without it. Flag tests that depend on fixed waiting times or on the speed of the computer.
+    - path: ".github/workflows/**"
+      instructions: Flag more permissions than needed, text from a pull request used inside a script, and code from a pull request running under pull_request_target.
+issue_enrichment:
+  planning: { enabled: false }
+knowledge_base:
+  automatic_linking_mode: disabled

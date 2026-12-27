@@ -1,0 +1,31 @@
+name: An idea
+description: A new trick, or anything else that would make Poco better.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options: [A new trick, How Poco behaves, How Poco looks, Reminders and breaks, Settings, Something else]
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a trick, tell what Poco does from start to end. What makes it funny or sweet?
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?
+      description: Not needed for a trick. Being cute is reason enough.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Good to know
+      options:
+        - label: It works without the internet, because Poco never goes online.
+          required: true
+        - label: It is not copied from another desktop pet.
+          required: true
+        - label: I would like to build it myself.

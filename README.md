@@ -1,14 +1,45 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo-light.png" width="462" alt="pocoloco, next to Poco, a small pixel puppy with a halo">
+  </picture>
+</p>
+
+<p align="center">
+  <b>The tiny puppy god who lives on your desktop.</b><br>
+  Poco plays with you, reminds you to rest, and never goes online.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-C98A4B"></a>
+  <a href="https://github.com/darthvader58/pocoloco/actions/workflows/ci.yml"><img alt="Checks on Mac, Windows and Linux" src="https://img.shields.io/github/actions/workflow/status/darthvader58/pocoloco/ci.yml?branch=main&label=ci&logo=github"></a>
+  <a href="https://github.com/darthvader58/pocoloco/releases/latest"><img alt="Newest version" src="https://img.shields.io/github/v/release/darthvader58/pocoloco?label=version&color=D9483B"></a>
+  <a href="#get-poco"><img alt="Runs on Mac, Windows and Linux" src="https://img.shields.io/badge/runs%20on-Mac%20%7C%20Windows%20%7C%20Linux-1f1f1f"></a>
+  <a href="CONTRIBUTING.md"><img alt="Pull requests are welcome" src="https://img.shields.io/badge/PRs-welcome-4c9a52"></a>
+</p>
+
+<p align="center">
+  <a href="#get-poco">Download</a> ·
+  <a href="#what-poco-does">Features</a> ·
+  <a href="#make-poco-yours">Make Poco yours</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
 <p align="center"><img src="docs/hero.gif" width="1000" alt="Poco, a small pixel puppy with a halo, gives a high five, runs zoomies, digs up a crown, stomps on two big keys and howls at the moon"></p>
 
-# Pocoloco
+## What Poco does
 
-Meet **Poco**, a tiny puppy god who lives on your desktop. Poco watches your cursor, answers when you pet them, brings you messages, reminds you to rest, and gets up to more than 50 kinds of nonsense in between.
-
-Free, open source, and completely offline. For Mac, Windows and Linux.
+- **Lives with you.** Poco watches your cursor, gets sleepy when you are away, and wiggles from nose to tail when you return.
+- **Plays.** Pet Poco, throw them, play fetch, or point somewhere and Poco runs there. There are [more than 50 animations](#everything-poco-can-do), from zoomies to digging up a tiny crown.
+- **Looks after you.** Poco reminds you to rest, stretch and drink, breathes with you, and stands guard while you focus.
+- **Looks how you like.** Eight coats or your own colors, a pure black and white look, three tails, and a switch for every trick.
+- **Keeps to themselves.** No account, no tracking, no server. Poco never goes online.
 
 ## Get Poco
 
-| | |
+| Your computer | Download |
 |---|---|
 | **Mac** (Apple chip) | [Pocoloco-mac-arm64.dmg](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-mac-arm64.dmg) |
 | **Mac** (Intel) | [Pocoloco-mac-x64.dmg](https://github.com/darthvader58/pocoloco/releases/latest/download/Pocoloco-mac-x64.dmg) |
@@ -77,6 +108,9 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 
 <p align="center"><img src="docs/tricks.gif" alt="All of Poco's animations playing at once"></p>
 
+<details>
+<summary><b>The whole list</b></summary>
+
 **With you**
 
 - **Eye follow**: the eyes follow your cursor, and then the whole head.
@@ -140,6 +174,8 @@ Switch it on in the settings, and Poco thinks along while [Claude Code](https://
 - **Done dance**: Claude Code is done.
 - **Paw on the glass**: Claude Code has a question.
 
+</details>
+
 ## Privacy
 
 Poco never goes online. There is no account, no tracking, no update check and no server. Every network request is blocked in the app itself, and tests check that. Your settings are one file on your computer, `settings.json` in Poco's folder.
@@ -150,13 +186,34 @@ With Claude Code switched on, one word per session (such as `working`) is kept i
 
 ## Good to know
 
-- Tried out on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues) what is odd.
+- Tried out on a Mac. On Windows and Linux, Poco is only tested automatically so far, so please [report](https://github.com/darthvader58/pocoloco/issues/new/choose) what is odd.
 - On Linux with Wayland, Poco runs through XWayland. Following the cursor may be patchy there.
-- On a recent Mac, Poco uses about 2% of one processor core while napping, 3 to 5% when awake, and up to 10% while you play. Like every Electron app, Poco needs some memory: about 350 MB.
+- On a recent Mac, Poco uses about 2% of one processor core while napping, 4 to 7% when awake, and up to 15% for a moment while running. Like every Electron app, Poco needs some memory: about 350 MB.
+- Poco cannot update on their own, because they never go online. What is new is in the [changelog](CHANGELOG.md).
 
-## Make your own animation
+## Roadmap
 
-Every trick is a small text file, and no programming is needed. The [guide](docs/make-an-animation.md) builds one from start to finish. New tricks are welcome: see [CONTRIBUTING](CONTRIBUTING.md).
+Plans and ideas, not promises. If you would like to take one on, [say so in an issue](https://github.com/darthvader58/pocoloco/issues/new/choose).
+
+**Next**
+
+- Real people trying Poco on Windows, on Linux and with several screens
+- Smoother endings: a bone or a ball should not vanish the moment a trick is over
+- Pictures that show how to open Poco for the first time
+
+**Ideas**
+
+- More tricks, and yours are welcome
+- Installing Poco through a package manager
+- Poco's words in other languages
+
+**Not planned**
+
+- Accounts, tracking, ads, or anything else that needs the internet
+
+## Contributing
+
+Bug reports, ideas and new tricks are all welcome. A trick is a small text file, so you do not need to program: the [guide](docs/make-an-animation.md) builds one from start to finish.
 
 To run Poco from the source code, you need [Node.js](https://nodejs.org) 24:
 
@@ -166,6 +223,8 @@ cd pocoloco
 npm install
 npm start
 ```
+
+[CONTRIBUTING](CONTRIBUTING.md) explains the rest. Everybody who takes part follows the [code of conduct](CODE_OF_CONDUCT.md). Please report security problems [privately](SECURITY.md).
 
 ## Thanks
 
