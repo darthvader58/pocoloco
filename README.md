@@ -269,7 +269,7 @@ npm start
 
 ## Thanks
 
-Poco was inspired by [Comnyang](https://comnyang.com), a lovely desktop cat. The two projects are not affiliated, and Poco shares no code or art with it. Keys are heard through [uiohook-napi](https://github.com/SnosMe/uiohook-napi).
+Poco was inspired by [Comnyang](https://comnyang.com), a lovely desktop cat, and [Mochi](https://github.com/koustavdatascience/mochi), a tiny cat companion for your browser tabs. The projects are not affiliated, and Poco shares no code or art with them. Keys are heard through [uiohook-napi](https://github.com/SnosMe/uiohook-napi).
 
 ## License
 
