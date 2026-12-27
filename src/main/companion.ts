@@ -23,6 +23,8 @@ import { Toy } from './toy.ts';
 
 const MAC = process.platform === 'darwin';
 const HEARTS_MS = 1600;
+/** Quiet poses that can go on for hours. They get by with few pictures. */
+const QUIET = new Set(['guard-dog', 'thinking-tilt']);
 /** One of these is picked each time you start to type. */
 const TYPING = ['paw-typing', 'key-stomp'];
 /** How long a reminder waits for you before Poco gives up and goes home, in seconds. */
@@ -547,7 +549,7 @@ export class Companion {
     const moving = this.motion.gliding || this.motion.held || heading !== 0 || this.toy.busy;
     const keen = this.senses.over || this.senses.listening(now), dozing = this.brain.asleep && this.brain.level <= 1;
     const busy: Busy = this.locked ? 'unseen' : moving ? 'moving'
-      : sinceHearts < 1 || (keen && now - this.cursor.movedAt < 1500) || (clip && clip.id !== 'guard-dog' && !dozing) ? 'active'
+      : sinceHearts < 1 || (keen && now - this.cursor.movedAt < 1500) || (clip && !QUIET.has(clip.id) && !dozing) ? 'active'
       : dozing ? 'asleep' : 'resting';
 
     const key = clip ? `${clip.id}@${playing.startedAt}` : '', view = `${key} ${heading} ${this.motion.held}`;

@@ -699,6 +699,8 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
     expectThat(await pass(3, until), `${what}, not ${poco.brain.current || 'nothing'} and "${poco.words()}"`);
   };
   await claude('working', plays('thinking-tilt'), 'Poco should think along');
+  await pass(2);
+  expectThat(poco.tick() === 'resting', 'thinking along can take hours, so it should cost little');
   await claude('needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you');
   click();
   await claude('done', () => plays('done-dance')() && says('Claude is done')(), 'Poco should cheer');
@@ -713,6 +715,8 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   start('Start a focus timer');
   await pass(3);
   expectThat(says('Focus')() && plays('guard-dog')(), 'Poco should stand guard while you focus');
+  await pass(2);
+  expectThat(poco.tick() === 'resting', 'standing guard should cost little');
   expectThat(await pass(300, says('Break time'), 200), 'Poco should say when it is time for a break');
   expectThat(await pass(70, says('Back to it'), 200), 'Poco should say when the break is over');
   expectThat(await pass(400, says('All done'), 200), 'Poco should celebrate after the last round');
