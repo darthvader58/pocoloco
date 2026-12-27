@@ -183,6 +183,19 @@ test('other agents that read Claude’s hooks are not mistaken for Claude', asyn
   await run(home, stop, INPUT['claude']!);
   expect(notes(home)).toEqual({ 'claude.abc-1': 'done' });
 }, 60_000);
+test('Codex shows a name for the hooks when it asks whether to allow them', async () => {
+  const { home, json } = homeWith('codex');
+  await connect('codex', home, HERE);
+  for (const event of ['UserPromptSubmit', 'Stop', 'PermissionRequest', 'SessionEnd']) expect(hookOf(json(), event)).toMatchObject({ statusMessage: 'Telling Poco' });
+});
+test.each(['', '\n'])('switching off leaves a file as it was, down to its last character (%j)', async end => {
+  const { home } = homeWith('codex'), { file } = placeOf('codex', home, HERE)!, text = JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'mine' }] }] } }, null, 4) + end;
+  writeFileSync(file, text);
+  await connect('codex', home, HERE);
+  expect(readFileSync(file, 'utf8')).toContain('.pocoloco');
+  await disconnect('codex', home, HERE);
+  expect(readFileSync(file, 'utf8')).toBe(text);
+});
 test('strange session names write nothing, and neither does a hook that outlived Poco', async () => {
   const { home, json } = homeWith('codex');
   await connect('codex', home, HERE);

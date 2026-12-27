@@ -116,7 +116,7 @@ Each switch adds a few small hooks to that agent. Your own hooks stay. Before Po
 | Agent | File |
 | --- | --- |
 | Claude Code | `~/.claude/settings.json` |
-| Codex | `~/.codex/hooks.json`, then type `/hooks` in Codex once to allow them |
+| Codex | `~/.codex/hooks.json`. The next time you start Codex, it asks about the new hooks. Allow them |
 | Grok Build | `~/.grok/hooks/pocoloco.json` |
 | Cursor, now the Grok desktop app | `~/.cursor/hooks.json`, without questions |
 | Gemini CLI | `~/.gemini/settings.json` |
@@ -124,7 +124,7 @@ Each switch adds a few small hooks to that agent. Your own hooks stay. Before Po
 | OpenCode 1.18.29 or newer | `~/.config/opencode/plugins/pocoloco.js` |
 | Devin CLI | `~/.config/devin/config.json`, on Windows `%APPDATA%\devin\config.json` |
 
-The hooks follow each agent's own guide, but only Claude Code has been tried with the real program so far. If another one stays quiet, please [tell us](https://github.com/darthvader58/pocoloco/issues).
+The hooks follow each agent's own guide, but only Claude Code and Codex have been tried with the real program so far. If another one stays quiet, please [tell us](https://github.com/darthvader58/pocoloco/issues).
 
 **Warp and other tools:** switch on **Warp and other tools**, and anything that can run a command can talk to Poco. The first part of the file name is the name that Poco says:
 
