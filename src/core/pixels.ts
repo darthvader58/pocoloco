@@ -106,10 +106,19 @@ export class PixelBuffer {
 
   /** Lays another buffer of the same size on top, optionally mirrored. */
   draw(top: PixelBuffer, mirror = false): void {
+    if (top.right < 0) return;
+    const from = top.data, to = this.data, right = top.w - 1;
     for (let y = top.top; y <= top.bottom; y++) for (let x = top.left; x <= top.right; x++) {
-      const i = (y * top.w + x) * 4;
-      const a = top.data[i + 3]!;
-      if (a > 0) this.set(mirror ? top.w - 1 - x : x, y, [top.data[i]!, top.data[i + 1]!, top.data[i + 2]!, a]);
+      const i = (y * top.w + x) * 4, a = from[i + 3]!;
+      if (a === 0) continue;
+      const j = mirror ? (y * top.w + right - x) * 4 : i;
+      // Nearly every pixel is solid, and those only need copying.
+      if (a < 255 || this.inside) { this.set(mirror ? right - x : x, y, [from[i]!, from[i + 1]!, from[i + 2]!, a]); continue; }
+      to[j] = from[i]!; to[j + 1] = from[i + 1]!; to[j + 2] = from[i + 2]!; to[j + 3] = 255;
     }
+    this.left = Math.min(this.left, mirror ? right - top.right : top.left);
+    this.right = Math.max(this.right, mirror ? right - top.left : top.right);
+    this.top = Math.min(this.top, top.top);
+    this.bottom = Math.max(this.bottom, top.bottom);
   }
 }

@@ -3,7 +3,7 @@ import { PixelBuffer, type RGBA } from '../src/core/pixels.ts';
 import { drawPoco, GRID } from '../src/core/poco.ts';
 import { DEFAULT_LOOK } from '../src/core/look.ts';
 import { REST } from '../src/core/pose.ts';
-import { resize } from '../src/core/resize.ts';
+import { changed, resize, scaled } from '../src/core/resize.ts';
 
 const RED: RGBA = [200, 0, 0, 255], BLUE: RGBA = [0, 0, 200, 255], DARK: RGBA = [20, 20, 20, 255], LIGHT: RGBA = [255, 255, 255, 255];
 const picture = (rows: (RGBA | null)[][]): PixelBuffer => {
@@ -47,6 +47,25 @@ test('a line of one pixel never gets lost when Poco gets smaller', () => {
     const rows = Array.from({ length: GRID }, () => Array.from({ length: GRID }, (_, i) => (i === x ? line : paper)));
     const to = resize(picture(rows).data, GRID, size, wins);
     expect(Array.from({ length: size }, (_, i) => at(to, size, i, 7)[0]).filter(c => c === line[0]).length, `line ${x} at ${size}`).toBeGreaterThan(0);
+  }
+});
+
+test('only the part that changed has to be drawn again', () => {
+  const a = poco('off'), b = poco('off');
+  expect(changed(a.data, b.data, GRID)).toBe(null);
+  b.set(10, 20, RED); b.set(14, 21, BLUE);
+  expect(changed(a.data, b.data, GRID)).toEqual({ x: 10, y: 20, w: 5, h: 2 });
+});
+
+test('drawing only the part that changed gives the same picture as drawing all of it', () => {
+  const pose = { ...REST, squash: 0.1, eyeOpen: 0, headX: 1 };
+  for (const ink of ['off', 'on'] as const) for (const size of [50, 100, 144, 150, 300]) {
+    const line = ink === 'on' ? 'dark' as const : null, before = poco(ink), after = new PixelBuffer(GRID, GRID);
+    drawPoco(after, pose, { ...DEFAULT_LOOK, ink }, 0.4);
+    const part = scaled(changed(before.data, after.data, GRID)!, GRID, size), out = resize(before.data, GRID, size, line);
+    expect(part.w * part.h).toBeLessThan(size * size);
+    resize(after.data, GRID, size, line, out, part);
+    expect(Buffer.compare(Buffer.from(out), Buffer.from(resize(after.data, GRID, size, line)))).toBe(0);
   }
 });
 

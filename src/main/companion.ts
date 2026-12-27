@@ -100,6 +100,9 @@ export class Companion {
   private peeking = false;
   private leaving = false;
   private heartsAt = -Infinity;
+  private drawnAt = -Infinity;
+  private locked = false;
+  private drawnView = '';
   private timer: NodeJS.Timeout | undefined;
   /** Where Poco is on a visit, what for, and how important it is. */
   private trip: { phase: Motion['visiting']; level: Level; arrive: (() => void) | null } = { phase: null, level: 1, arrive: null };
@@ -174,11 +177,19 @@ export class Companion {
     const loop = (): void => {
       let wait = 1000;
       // Whatever goes wrong in one step, Poco carries on with the next.
-      try { wait = pace(this.tick(), Date.now() - this.cursor.movedAt); } catch (e) { this.report(e instanceof Error ? e.stack ?? e.message : String(e)); }
+      try { wait = pace(this.tick(), Date.now() - this.cursor.movedAt).step; } catch (e) { this.report(e instanceof Error ? e.stack ?? e.message : String(e)); }
       this.timer = setTimeout(loop, wait);
     };
     loop();
     void this.keys.update();
+    if (this.pretend) return;
+    powerMonitor.on('lock-screen', () => this.lock(true));
+    powerMonitor.on('unlock-screen', () => this.lock(false));
+  }
+
+  /** Behind a locked screen nobody sees Poco, so there is no need to draw. */
+  lock(on: boolean): void {
+    this.locked = on;
   }
 
   stop(): void {
@@ -206,6 +217,7 @@ export class Companion {
     if (after.typing && !before.typing) this.keys.askPermission();
     void this.keys.update();
     if (after.claudeCode !== before.claudeCode) this.connecting = this.connecting.then(() => this.connect(after.claudeCode));
+    this.drawnAt = -Infinity;
     this.changed();
   }
 
@@ -495,7 +507,11 @@ export class Companion {
     const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     const s = this.settings(), cursor = this.readCursor(), scale = zoom(s.scale), size = GRID * scale;
-    if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) this.cursor = { ...cursor, movedAt: now };
+    if (cursor.x !== this.cursor.x || cursor.y !== this.cursor.y) {
+      this.cursor = { ...cursor, movedAt: now };
+      // Somebody is there, even if the system never says that the screen is unlocked.
+      this.locked = false;
+    }
     if (now - this.idleAt >= 1000) { this.idleAt = now; this.everySecond(now); }
     if (this.speech && now >= this.speech.until) {
       // Nobody touched anything, or the computer was asleep, so nobody has seen it.
@@ -527,30 +543,36 @@ export class Companion {
     }
     this.toy.tick(now, dt, cursor);
 
-    const head = inPicture(cursor, origin, scale);
-    const sliding = this.motion.sliding && this.motion.heading !== 0 && !playing.clip?.roam;
-    const { pose, cues, seconds } = this.stage.frame({
-      now, playing: sliding ? { ...playing, clip: RUN, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
-      keen: this.senses.over || this.senses.listening(now),
-      pointer: { x: head.x - this.anchors.head.x, y: head.y - this.anchors.head.y },
-    });
-    if (this.motion.heading) pose.facing = this.motion.heading;
-    const sinceHearts = (now - this.heartsAt) / HEARTS_MS;
-    if (sinceHearts < 1) cues.push({ cue: { kind: 'hearts', from: 0, to: 1, anchor: 'crown' }, progress: sinceHearts });
-    this.picture.clear();
-    this.anchors = drawScene(this.picture, pose, cues, s.look, seconds, playing.seed);
-    const key = playing.clip ? `${playing.clip.id}@${playing.startedAt}` : '';
-    const sound = playing.clip?.sound && now >= playing.startedAt + playing.clip.sound.at * playing.clip.seconds * 1000 && this.playingKey !== key
-      ? { id: playing.clip.sound.id, volume: s.volume } : null;
+    const head = inPicture(cursor, origin, scale), { heading } = this.motion, { clip } = playing, sinceHearts = (now - this.heartsAt) / HEARTS_MS;
+    const moving = this.motion.gliding || this.motion.held || heading !== 0 || this.toy.busy;
+    const keen = this.senses.over || this.senses.listening(now), dozing = this.brain.asleep && this.brain.level <= 1;
+    const busy: Busy = this.locked ? 'unseen' : moving ? 'moving'
+      : sinceHearts < 1 || (keen && now - this.cursor.movedAt < 1500) || (clip && clip.id !== 'guard-dog' && !dozing) ? 'active'
+      : dozing ? 'asleep' : 'resting';
+
+    const key = clip ? `${clip.id}@${playing.startedAt}` : '', view = `${key} ${heading} ${this.motion.held}`;
+    const sound = clip?.sound && now >= playing.startedAt + clip.sound.at * clip.seconds * 1000 && this.playingKey !== key
+      ? { id: clip.sound.id, volume: s.volume } : null;
     if (sound) this.playingKey = key;
     this.pet.moveTo(origin);
-    this.pet.show({ pixels: this.picture.data, line: lineOf(s.look.ink), sound: sound && s.volume > 0 ? sound : null });
+    // Something new shows at once. Apart from that a picture stays for a while, because each one costs processor time.
+    if (sound || view !== this.drawnView || Math.abs(now - this.drawnAt) >= pace(busy, 0).picture - 10) {
+      this.drawnAt = now;
+      this.drawnView = view;
+      const sliding = this.motion.sliding && heading !== 0 && !clip?.roam;
+      const { pose, cues, seconds } = this.stage.frame({
+        now, playing: sliding ? { ...playing, clip: RUN, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
+        keen, pointer: { x: head.x - this.anchors.head.x, y: head.y - this.anchors.head.y },
+      });
+      if (heading) pose.facing = heading;
+      if (sinceHearts < 1) cues.push({ cue: { kind: 'hearts', from: 0, to: 1, anchor: 'crown' }, progress: sinceHearts });
+      this.picture.clear();
+      this.anchors = drawScene(this.picture, pose, cues, s.look, seconds, playing.seed);
+      this.pet.show({ pixels: this.picture.data, line: lineOf(s.look.ink), sound: sound && s.volume > 0 ? sound : null });
+    }
     this.pet.setClickable(this.pressed || this.picture.alphaAt(head.x, head.y) > 0);
     this.bubble.say(this.words(now), this.speech !== null || this.relaxing === 'now', { ...origin, size }, screen.getDisplayNearestPoint({ x: Math.round(origin.x + size / 2), y: Math.round(origin.y + size / 2) }).workArea);
-
-    const moving = this.motion.gliding || this.motion.held || this.motion.heading !== 0 || this.toy.busy || sinceHearts < 1;
-    if (this.brain.asleep && this.brain.level <= 1 && !moving) return 'asleep';
-    return moving || (playing.clip && playing.clip.id !== 'guard-dog') ? 'active' : 'resting';
+    return busy;
   }
 
   /** The nose's place on screen, for the start-up test. */

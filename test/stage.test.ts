@@ -74,13 +74,26 @@ test('the cloud puffs up when needed and goes away again', () => {
   expect(settle(stage, { onCloud: false }, 3100).cloud).toBe(0);
 });
 
-test('Poco redraws less often when nothing is going on', () => {
-  expect(pace('active', 60_000)).toBe(33);
-  expect(pace('resting', 0)).toBe(50);
-  expect(pace('resting', 1499)).toBe(50);
-  expect(pace('resting', 1500)).toBe(100);
-  expect(pace('asleep', 60_000)).toBe(250);
-  expect(pace('asleep', 0)).toBe(50);
+test('Poco looks around less often when nothing is going on', () => {
+  expect(pace('moving', 60_000).step).toBe(33);
+  expect(pace('active', 60_000).step).toBe(50);
+  expect(pace('resting', 1499).step).toBe(50);
+  expect(pace('resting', 1500).step).toBe(125);
+  expect(pace('asleep', 0).step).toBe(50);
+  expect(pace('asleep', 60_000).step).toBe(250);
+});
+
+test('nothing is drawn while nobody can see it', () => {
+  expect(pace('unseen', 60_000)).toEqual({ step: 1000, picture: Infinity });
+});
+
+test('a moving cursor does not cost more pictures, because they are the expensive part', () => {
+  for (const since of [0, 60_000]) {
+    expect(pace('moving', since).picture).toBe(66);
+    expect(pace('active', since).picture).toBe(50);
+    expect(pace('resting', since).picture).toBe(100);
+    expect(pace('asleep', since).picture).toBe(500);
+  }
 });
 
 test('Poco perks up when you hover or call', () => {

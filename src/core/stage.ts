@@ -17,13 +17,18 @@ export interface StageInput {
   breath: number | null;
 }
 
-export type Busy = 'active' | 'resting' | 'asleep';
+/** `moving` is across the screen, `active` is on the spot, and `unseen` is behind a locked screen. */
+export type Busy = 'moving' | 'active' | 'resting' | 'asleep' | 'unseen';
 
-/** Milliseconds until the next picture. A still Poco with a still cursor needs few of them. */
-export function pace(busy: Busy, sinceCursorMoved: number): number {
-  if (busy === 'active') return 33;
-  if (sinceCursorMoved < 1500) return 50;
-  return busy === 'asleep' ? 250 : 100;
+const STEP = { moving: 33, active: 50, resting: 125, asleep: 250, unseen: 1000 };
+const PICTURE = { moving: 66, active: 50, resting: 100, asleep: 500, unseen: Infinity };
+
+/**
+ * Milliseconds until Poco looks around again, and how long a picture stays. Poco has to notice a hand quickly, but
+ * looking around is cheap. Getting a picture onto the screen is what costs processor time.
+ */
+export function pace(busy: Busy, sinceCursorMoved: number): { step: number; picture: number } {
+  return { step: sinceCursorMoved < 1500 ? Math.min(50, STEP[busy]) : STEP[busy], picture: PICTURE[busy] };
 }
 
 const BLEND = 160;

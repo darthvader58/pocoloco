@@ -513,7 +513,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
 /** Breaks things on purpose, to see whether Poco carries on. */
 async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   const until = async (ms: number, ok: () => boolean): Promise<boolean> => { for (const end = realNow() + ms; realNow() < end;) { if (ok()) return true; await wait(50); } return ok(); };
-  const alive = async (): Promise<boolean> => { const before = poco.pet.shown; return await until(15_000, () => poco.pet.shown > before + 5); };
+  const alive = async (): Promise<boolean> => { const before = poco.pet.shown; return await until(15_000, () => poco.pet.shown > before + 1); };
   Object.assign(cursor, middleOf(poco));
   poco.start();
   expectThat(await alive(), 'Poco should move');
@@ -523,6 +523,13 @@ async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   poco.tick = () => { if (faults++ < 2) throw new Error('a pretend fault'); return tick.call(poco); };
   await until(4000, () => faults > 2);
   expectThat(await alive(), 'Poco should carry on after a fault');
+  poco.lock(true);
+  await wait(1200);
+  const { shown } = poco.pet;
+  await wait(1500);
+  expectThat(poco.pet.shown === shown, 'Poco should not draw while the screen is locked');
+  cursor.x += 3;
+  expectThat(await alive(), 'Poco should move again when somebody is back');
   forgive('a window crashed');
   poco.pet.window.webContents.forcefullyCrashRenderer();
   await wait(300);
@@ -664,7 +671,8 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(await pass(30, () => poco.brain.asleep), 'Poco should fall asleep');
   poco.remind({ kind: 'water', text: 'Time for some water.' });
   await pass(0.3);
-  expectThat(poco.tick() === 'active', 'a reminder during a nap should run smoothly');
+  const busy = poco.tick();
+  expectThat(busy === 'moving' || busy === 'active', `a reminder during a nap should run smoothly, not ${busy}`);
   person.idle = 0;
   await calmDown();
 

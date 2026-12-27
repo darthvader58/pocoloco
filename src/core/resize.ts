@@ -1,4 +1,27 @@
 type Line = 'dark' | 'light' | null;
+/** A part of a picture, in pixels. */
+export interface Part { x: number; y: number; w: number; h: number }
+
+/** The part in which two square pictures differ, or null if they are the same. */
+export function changed(before: Uint8ClampedArray, after: Uint8ClampedArray, side: number): Part | null {
+  let left = side, top = side, right = -1, bottom = -1;
+  for (let y = 0, i = 0; y < side; y++) for (let x = 0; x < side; x++, i += 4) {
+    if (before[i] === after[i] && before[i + 1] === after[i + 1] && before[i + 2] === after[i + 2] && before[i + 3] === after[i + 3]) continue;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    bottom = y;
+  }
+  return bottom < 0 ? null : { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+}
+
+/** Everything that a part of the old picture touches in the new size. */
+export function scaled(part: Part, old: number, size: number): Part {
+  const from = (v: number) => Math.max(0, Math.floor((v * size) / old - 1e-6)), to = (v: number) => Math.min(size, Math.ceil((v * size) / old + 1e-6));
+  const x = from(part.x), y = from(part.y);
+  return { x, y, w: to(part.x + part.w) - x, h: to(part.y + part.h) - y };
+}
+
 /** For each new pixel, the old pixels it covers and how much of it each one fills. */
 type Spans = { from: number; parts: number[] }[];
 
@@ -22,11 +45,12 @@ const LINE_WINS = 0.48;
 /**
  * Draws a square picture at another size. Where a new pixel covers several old ones it becomes a fair mix of them, so
  * that no line gets lost or thicker than its neighbours. A picture in two colors must not get any grays: `line` says
- * which of the two its lines have.
+ * which of the two its lines have. To save time, `part` of an earlier result can be drawn again in place.
  */
-export function resize(pixels: Uint8ClampedArray, old: number, size: number, line: Line): Uint8ClampedArray<ArrayBuffer> {
-  const out = new Uint8ClampedArray(size * size * 4), spans = spansFor(old, size), wins = LINE_WINS * Math.min(1, size / old);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+export function resize(pixels: Uint8ClampedArray, old: number, size: number, line: Line, out = new Uint8ClampedArray(size * size * 4), part: Part = { x: 0, y: 0, w: size, h: size }): Uint8ClampedArray<ArrayBuffer> {
+  const spans = spansFor(old, size), wins = LINE_WINS * Math.min(1, size / old);
+  for (let y = part.y; y < part.y + part.h; y++) out.fill(0, (y * size + part.x) * 4, (y * size + part.x + part.w) * 4);
+  for (let y = part.y; y < part.y + part.h; y++) for (let x = part.x; x < part.x + part.w; x++) {
     const h = spans[x]!, v = spans[y]!, to = (y * size + x) * 4;
     if (h.parts.length === 1 && v.parts.length === 1) {
       const i = (v.from * old + h.from) * 4;
