@@ -20,11 +20,18 @@ export class AgentWatch {
     this.agents.keep(id => on.has(id));
     let names: string[] = [];
     if (on.size) try { names = readdirSync(this.dir); } catch { /* the folder comes with the first agent */ }
-    for (const name of names) { const id = agentOf(name); if (id && on.has(id)) this.look(name, now, !this.known.has(id)); }
+    for (const name of names) {
+      const id = agentOf(name);
+      if (!id || !on.has(id)) continue;
+      // Poco 1.0 left out the name of the agent. Its hooks may have been replaced in the middle of a session.
+      const session = name.includes('.') ? name : `claude.${name}`;
+      if (session === name || !names.includes(session)) this.look(name, session, now, !this.known.has(id));
+      else try { rmSync(join(this.dir, name), { force: true }); } catch { /* next time */ }
+    }
     this.known = on;
   }
 
-  private look(name: string, now: number, first: boolean): void {
+  private look(name: string, session: string, now: number, first: boolean): void {
     const file = join(this.dir, name);
     try {
       const { mtimeMs, size } = statSync(file);
@@ -35,7 +42,7 @@ export class AgentWatch {
       if (!AGENT_STATES.includes(state)) return;
       if (state === 'ended' || now - mtimeMs > DAY) { rmSync(file); this.seen.delete(name); }
       // Work that finished before Poco was watching is old news.
-      if (!first || state === 'working' || state === 'needs-you') this.agents.report(name, state, mtimeMs);
+      if (!first || state === 'working' || state === 'needs-you') this.agents.report(session, state, mtimeMs);
     } catch { /* it is being written or was just removed */ }
   }
 }

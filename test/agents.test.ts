@@ -103,6 +103,29 @@ test('what finished before Poco started is not celebrated, and old or ended file
   expect(w.agents.current(now)).toBeNull();
   expect(readdirSync(dir)).toEqual(['early']);
 });
+test('a session that changes from the hooks of Poco 1.0 to the new ones stays one session', () => {
+  const { dir, now, put } = folder(), w = new AgentWatch(dir);
+  w.read(now, all);
+  put('abc-1', 'needs-you');
+  w.read(now, all);
+  expect(texts(w.agents)).toEqual(['Claude is asking you something.']);
+  put('claude.abc-1', 'done', now + 1000);
+  w.read(now + 1000, all);
+  expect(texts(w.agents)).toEqual(['Claude is done!']);
+  expect(w.agents.current(now + 1000)).toBeNull();
+  expect(readdirSync(dir)).toEqual(['claude.abc-1']);
+});
+test('a note that Poco 1.0 left behind is not told again after a start', () => {
+  const { dir, now, put } = folder(), w = new AgentWatch(dir);
+  put('abc-1', 'needs-you', now - 2000); put('claude.abc-1', 'done', now - 1000); put('abc-2', 'working', now - 1000);
+  w.read(now, all);
+  expect(texts(w.agents)).toEqual([]);
+  expect(readdirSync(dir).sort()).toEqual(['abc-2', 'claude.abc-1']);
+  put('claude.abc-2', 'ended', now + 1000);
+  w.read(now + 1000, all);
+  expect(w.agents.current(now + 1000)).toBeNull();
+  expect(readdirSync(dir)).toEqual(['claude.abc-1']);
+});
 test('an agent that is switched off is not looked at, and its old news stay old when it is switched on', () => {
   const { dir, now, put } = folder(), w = new AgentWatch(dir);
   let on = ['claude'];
