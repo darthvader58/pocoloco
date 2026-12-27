@@ -17,9 +17,9 @@ test('the defaults match the design', () => {
 });
 
 test('Poco watches nothing until you choose something', () => {
-  const { agents, commands, commandMinutes } = DEFAULTS.watch;
+  const { agents, ...others } = DEFAULTS.watch;
   expect(Object.values(agents)).toEqual(Array(9).fill(false));
-  expect({ commands, commandMinutes }).toEqual({ commands: false, commandMinutes: 5 });
+  expect(others).toEqual({ commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [] });
 });
 test('whoever watched Claude Code with Poco 1.0 still does, and can switch it off', () => {
   const s = parseSettings({ version: 2, claudeCode: true });
@@ -32,6 +32,15 @@ test('whoever watched Claude Code with Poco 1.0 still does, and can switch it of
 test('changing one thing that Poco watches keeps the others', () => {
   const s = cleanPatch({ watch: { agents: { codex: true }, commandMinutes: 0 } }, cleanPatch({ watch: { commands: true, commandMinutes: 30, agents: { grok: true } } }, DEFAULTS));
   expect(s.watch).toMatchObject({ commands: true, commandMinutes: 30, agents: { codex: true, grok: true, claude: false } });
+});
+test('the list of programs without warnings only holds names, each one once', () => {
+  const ignored = (list: unknown) => cleanPatch({ watch: { ignored: list } }, DEFAULTS).watch.ignored;
+  expect(ignored(['Xcode', ' Xcode ', 'make', '', 7, null, 'x'.repeat(500)])).toEqual(['Xcode', 'make', 'x'.repeat(100)]);
+  expect(ignored('Xcode')).toEqual([]);
+  expect(ignored(Array.from({ length: 80 }, (_, i) => `p${i}`))).toHaveLength(50);
+  const s = cleanPatch({ watch: { ignored: ['Xcode'], loadPercent: 500 } }, DEFAULTS);
+  expect(cleanPatch({ watch: { load: true } }, s).watch).toMatchObject({ load: true, loadPercent: 50, ignored: ['Xcode'] });
+  expect(DEFAULTS.watch.ignored).toEqual([]);
 });
 
 test('good settings come back unchanged', () => {

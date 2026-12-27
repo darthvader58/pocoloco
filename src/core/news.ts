@@ -1,5 +1,5 @@
 /** What kind of news it is, from the most to the least important. */
-export const MOODS = ['question', 'trouble', 'done'] as const;
+export const MOODS = ['question', 'trouble', 'hot', 'calm', 'done'] as const;
 export type Mood = typeof MOODS[number];
 /** `id` tells what the news is about. Newer news about the same thing takes the place of older news. */
 export interface News { id: string; mood: Mood; text: string }
@@ -23,6 +23,8 @@ export class NewsDesk {
     if (!news.length) return null;
     return { mood: news[0]!.mood, text: said.length > 3 ? `${said.slice(0, 2).join(' ')} And ${said.length - 2} more.` : said.join(' ') };
   }
+
+  has(id: string): boolean { return this.waiting.has(id); }
 
   clear(): void { this.waiting.clear(); }
 }

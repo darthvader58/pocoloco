@@ -13,7 +13,7 @@ const setup = (change: object = {}) => {
   let settings: Settings = cleanPatch(change, DEFAULTS), asked = 0;
   const o = { list: [shell] as Proc[] | null };
   mkdirSync(join(home, '.codex'));
-  const w = new Watching({ home, platform: 'linux', processes: { read: async () => { asked++; return o.list; }, stop() {}, every: 10_000 } });
+  const w = new Watching({ home, platform: 'linux', cores: 8, processes: { read: async () => { asked++; return o.list; }, stop() {}, every: 10_000 } });
   const at = async (seconds: number): Promise<void> => { w.look(now + seconds * 1000, settings); await new Promise(r => setTimeout(r)); };
   return {
     w, o, home, at, asked: () => asked,
@@ -77,4 +77,32 @@ test('a question that was answered while Poco was busy is no news any more', asy
   put('codex.1', 'working', 5);
   await at(5);
   expect(w.desk.look()).toBeNull();
+});
+test('a busy program is news, and calming down first takes that back', async () => {
+  const { w, o, at } = setup({ watch: { load: true, loadMinutes: 1 } });
+  const busy = async (from: number, to: number, load: number): Promise<void> => {
+    for (let i = from; i < to; i += 10) { const b = o.list!.find(x => x.pid === 20)!; o.list = [shell, { ...b, age: b.age + 10, cpu: b.cpu + load * 10 }]; await at(i); }
+  };
+  o.list = [shell, p(20, 1, 'Blender', 100)];
+  await busy(0, 100, 6);
+  expect(w.desk.look()).toEqual({ mood: 'hot', text: 'Blender has kept about 6 processor cores busy for 1 minute.' });
+  expect(w.recent(Date.now() + 100_000)).toEqual(['Blender']);
+  await busy(100, 200, 0);
+  expect(w.desk.look()).toBeNull();
+});
+test('calming down is news if the warning was heard', async () => {
+  const { w, o, at } = setup({ watch: { load: true, loadMinutes: 1 } });
+  let cpu = 0;
+  for (let i = 0; i < 100; i += 10) { cpu += 60; o.list = [shell, { ...p(20, 1, 'Blender', 100 + i), cpu }]; await at(i); }
+  w.desk.clear();
+  for (let i = 100; i < 200; i += 10) { o.list = [shell, { ...p(20, 1, 'Blender', 100 + i), cpu }]; await at(i); }
+  expect(w.desk.look()).toEqual({ mood: 'calm', text: 'Blender has calmed down.' });
+});
+test('a busy command that ends is told once, with its time', async () => {
+  const { w, o, at } = setup({ watch: { load: true, loadMinutes: 1, commands: true, commandMinutes: 1 } });
+  for (let i = 0; i < 100; i += 10) { o.list = [shell, { ...p(20, 11, 'make', 100 + i), cpu: i * 6 }]; await at(i); }
+  w.desk.clear();
+  o.list = [shell];
+  await at(110);
+  expect(w.desk.look()).toEqual({ mood: 'done', text: 'make finished after 3 minutes.' });
 });

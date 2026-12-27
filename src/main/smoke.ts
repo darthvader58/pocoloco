@@ -1,5 +1,6 @@
 import { app, globalShortcut, nativeTheme, screen } from 'electron';
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { AGENTS } from '../core/agents.ts';
 import type { Clip } from '../core/clip.ts';
@@ -17,6 +18,11 @@ import type { Companion } from './companion.ts';
 import type { SettingsWindow } from './settingsWindow.ts';
 import { Store } from './store.ts';
 
+/** Switches the alarm on, and tells how many cores are more than enough for it. */
+function watchLoad(poco: Companion): { cores: number } {
+  poco.change({ watch: { load: true, loadMinutes: 1 } });
+  return { cores: availableParallelism() };
+}
 /** What seems to be running on the computer during the start-up test. */
 export const pretendPrograms: Proc[] = [];
 /** The start-up test: it runs the real app with a pretend person, in a folder of its own. */
@@ -749,6 +755,26 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(poco.words() === null, 'nothing should be said while a command runs');
   pretendPrograms.pop();
   expectThat(await pass(15, says('make finished after 12 minutes.')), `Poco should tell you when a long command ends, not "${poco.words()}"`);
+  await calmDown();
+
+  // A busy program
+  const { cores } = watchLoad(poco), blender: Proc = { pid: 30, parent: 1, group: 30, tty: null, name: 'Blender', age: 500, cpu: 100 };
+  const work = async (seconds: number, load: number, until: () => boolean): Promise<boolean> => {
+    for (let i = 0; i < seconds; i++) { blender.age++; blender.cpu += load; if (await pass(1, until)) return true; }
+    return false;
+  };
+  pretendPrograms.push(blender);
+  expectThat(await work(100, cores, says('Blender has kept')), `Poco should warn about a busy program, not say "${poco.words()}"`);
+  expectThat(plays('overheat')(), `Poco should pant, not ${poco.brain.current || 'nothing'}`);
+  const leaveOut = poco.menuItems().find(i => i.label === 'Don’t warn about Blender');
+  expectThat(leaveOut !== undefined, 'the menu should offer to leave Blender out');
+  click();
+  expectThat(await pass(3, () => !plays('overheat')() && poco.words() === null), 'a click should end the warning');
+  expectThat(await work(120, 0, says('Blender has calmed down.')), `Poco should say that it calmed down, not "${poco.words()}"`);
+  (leaveOut?.click as (() => void) | undefined)?.();
+  expectThat(poco.settings().watch.ignored.includes('Blender') && !poco.menuItems().some(i => i.label === leaveOut?.label), 'Blender should be left out');
+  pretendPrograms.pop();
+  poco.change({ watch: { load: false, ignored: [] } });
   await calmDown();
 
   // Nothing of this disturbs you while you focus.

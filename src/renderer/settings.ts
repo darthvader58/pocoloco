@@ -256,6 +256,16 @@ function watching(): HTMLElement[] {
   copy.addEventListener('click', () => { rule.select(); document.execCommand('copy'); copy.textContent = 'Copied'; });
   const recipe = make('div', { className: 'recipe' }, make('p', {}, 'For Warp’s own agent, add this under Warp Drive, Personal, Rules, Global. Other tools and scripts can use the same command with their own name in place of “warp”.'), make('div', {}, rule, copy));
   follow.push(s => { recipe.hidden = !s.watch.agents.other; });
+  const cores = (percent: number): string => { const n = Math.round(percent * navigator.hardwareConcurrency / 10) / 10; return `${n} core${n === 1 ? '' : 's'}`; };
+  const ignored = make('ul', { className: 'messages' }), ignoredTitle = make('p', { className: 'note' }, 'No warnings about these:');
+  follow.push(({ watch }) => {
+    ignoredTitle.hidden = watch.ignored.length === 0;
+    ignored.replaceChildren(...watch.ignored.map(name => {
+      const remove = make('button', { type: 'button', className: 'button', 'aria-label': `Warn about ${name} again` }, 'Warn again');
+      remove.addEventListener('click', () => save({ watch: { ignored: state.settings.watch.ignored.filter(x => x !== name) } }));
+      return make('li', {}, make('span', { className: 'text' }, name), remove);
+    }));
+  });
   const agent = (id: AgentId, label: string, help = ''): HTMLElement => toggle(label, s => s.watch.agents[id], on => ({ watch: { agents: { [id]: on } } }), help);
   return [
     section('Coding agents',
@@ -266,6 +276,11 @@ function watching(): HTMLElement[] {
     section('Long commands',
       toggle('Tell me when a long command ends', s => s.watch.commands, commands => ({ watch: { commands } }), 'In any terminal on this computer. Poco sees the name of the program, but not what you typed after it.'),
       slider('Only if it ran for at least', [1, 60, 1], minutes, s => s.watch.commandMinutes, commandMinutes => ({ watch: { commandMinutes } }))),
+    section('Busy programs',
+      toggle('Warn me when a program keeps the processor busy', s => s.watch.load, load => ({ watch: { load } }), 'Poco also says when it has calmed down. If a warning is no use to you, right-click Poco and choose “Don’t warn about” that program. Poco never stops a program.'),
+      slider('Only if it uses at least', [5, 90, 5], cores, s => s.watch.loadPercent, loadPercent => ({ watch: { loadPercent } })),
+      slider('For at least', [1, 60, 1], minutes, s => s.watch.loadMinutes, loadMinutes => ({ watch: { loadMinutes } })),
+      ignoredTitle, ignored),
   ];
 }
 

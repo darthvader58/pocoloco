@@ -9,6 +9,7 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 - Poco keeps watch. The new **Watching** tab in the settings has a switch for each thing, and all of them are off at first.
 - Coding agents: besides Claude Code, Poco now watches Codex, Grok Build, Cursor, Gemini CLI, GitHub Copilot CLI, OpenCode and Devin CLI, and says which one is done, has a question or ran into a problem. Warp and any other tool can tell Poco with one short command.
 - Long commands: Poco tells you when a command in a terminal ends after 5 minutes or more. You can change the time.
+- Busy programs: Poco pants when an app or a command has kept half of the processor cores busy for 10 minutes, and says when it has calmed down. You can change both numbers and leave out programs.
 
 ### Changed
 

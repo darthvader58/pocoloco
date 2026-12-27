@@ -98,7 +98,7 @@ Other apps do not get these keys while Poco uses them. On a Mac hardly any app n
 - **Tail:** short, curly or long. It wags gently, happily or like a helicopter, as fast and as far as you like.
 - **Tricks:** switch each one off, or choose how often Poco has the idea.
 - **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
-- **Watching:** coding agents and long commands, see [below](#poco-keeps-watch).
+- **Watching:** coding agents, long commands and busy programs, see [below](#poco-keeps-watch).
 - **Everyday:** size, sound (off by default), calm mode, shortcuts, and starting at login.
 
 ### Poco keeps watch
@@ -107,6 +107,7 @@ Under **Watching** in the settings, Poco can keep an eye on your work while you 
 
 - **Coding agents:** Poco thinks along while an agent works, dances when it is done, and calls you when it has a question. There is a switch for each one.
 - **Long commands:** Poco tells you when a command in any terminal ends after running for at least 5 minutes, or as long as you choose.
+- **Busy programs:** Poco pants when an app or a command has kept half of your processor cores busy for 10 minutes, and says when it has calmed down. You can change both numbers, and leave out programs in Poco's menu. Poco never stops a program.
 
 <details>
 <summary><b>Which agents, and what Poco changes there</b></summary>
@@ -159,7 +160,7 @@ The words are `working`, `done`, `failed`, `needs-you` and `ended`. For Warp's o
 - **Ear glide**: spreads both ears and sails down.
 - **Paw typing**: types along on a tiny keyboard.
 - **Key stomp**: stomps on two very big keys.
-- **Overheat**: you are typing too fast.
+- **Overheat**: you are typing too fast, or a program keeps the processor busy.
 - **Fetch**: runs after the ball.
 - **Welcome home**: a wiggle from nose to tail when you return.
 
@@ -216,7 +217,7 @@ Poco only notices typing and clicks in other apps if you switch on **React to ty
 
 For each coding agent that you switch on, one word per session (such as `working`) is kept in `~/.pocoloco` and cleaned up later. Nothing that you or the agent write is kept. Switch the agents off before you delete Poco, so that the hooks are removed as well.
 
-To notice long commands, Poco looks at the list of running programs every 10 seconds (30 on Windows): their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it.
+To notice long commands and busy programs, Poco looks at the list of running programs every 10 seconds (30 on Windows): their names, how long they have run, and how much processor time they took. Poco does not see what you typed after the name, and stores nothing of it except the names of programs that you left out.
 
 ## Good to know
 

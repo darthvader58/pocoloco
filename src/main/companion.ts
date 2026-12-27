@@ -49,7 +49,9 @@ const ENDS: Partial<Record<Sense, string[]>> = {
   type: ['overheat'], drop: ['scruff-carry'], throw: ['scruff-carry'],
 };
 const REMINDER_CLIPS: Record<Kind, string> = { relax: 'sign-holder', stretch: 'downward-dog', water: 'raincloud', message: 'sign-holder' };
-const NEWS_CLIPS: Record<Mood, string> = { question: 'paw-on-glass', trouble: 'paw-on-glass', done: 'done-dance' };
+const NEWS_CLIPS: Record<Mood, string> = { question: 'paw-on-glass', trouble: 'paw-on-glass', hot: 'overheat', calm: 'shake-off', done: 'done-dance' };
+/** How long Poco calls you, in seconds. The bubble may stay for longer. */
+const CALLING = 20;
 const GREETINGS = ['head-tilt', 'play-bow', 'high-five', 'welcome-home'];
 
 const screens = () => {
@@ -122,7 +124,7 @@ export class Companion {
   private guarding = false;
   private thinking = false;
   /** The news in the bubble, and whether it stays there until you are back. */
-  private told: { mood: Mood; text: string } | null = null;
+  private told: { mood: Mood; text: string; at: number } | null = null;
   private holding = false;
   private connecting: Promise<void> = Promise.resolve();
 
@@ -288,7 +290,7 @@ export class Companion {
       // You have read it. Whatever came in after that is still news.
       const { desk } = this.watching;
       if (desk.look()?.text === this.speech.text) desk.clear();
-      this.brain.stop('paw-on-glass');
+      this.stopCalling();
       this.speech = null;
       this.heartsAt = now;
       return true;
@@ -457,26 +459,30 @@ export class Companion {
     return phase === 'work';
   }
 
+  private stopCalling(): void { if (this.told && this.clips.get(NEWS_CLIPS[this.told.mood])?.loop) this.brain.stop(NEWS_CLIPS[this.told.mood]); }
+
   /** Thinks along with your agents, and tells you what is new as soon as there is a moment for it. */
   private tellNews(now: number, focusing: boolean): void {
     const { watching } = this, away = this.idleSeconds >= PATIENCE;
     watching.look(now, this.store.get());
     const state = watching.state(now), news = watching.desk.look();
     // It was there long enough, you clicked it away, or the question was answered.
-    if (this.told?.mood === 'question' && (this.holding ? !news : state !== 'needs-you') && this.speech?.text === this.told.text) this.speech = null;
-    if (this.told && this.speech?.text !== this.told.text) { this.told = null; this.holding = false; this.brain.stop('paw-on-glass'); }
+    if (this.told && this.speech?.text === this.told.text && (this.holding ? !news : this.told.mood === 'question' && state !== 'needs-you')) this.speech = null;
+    if (this.told && this.speech?.text !== this.told.text) { this.stopCalling(); this.told = null; this.holding = false; }
     if (news && news.text !== this.told?.text && !this.reminder && this.relaxing === 'no' && !focusing && (!this.speech || this.holding)) {
-      this.told = news;
-      this.brain.stop('paw-on-glass');
+      this.stopCalling();
+      this.told = { ...news, at: now };
       this.brain.tick(now, this.surroundings());
       this.brain.play(NEWS_CLIPS[news.mood], 3, now);
-      this.say(news.text, news.mood === 'done' ? 6 : 20);
+      this.say(news.text, news.mood === 'done' || news.mood === 'calm' ? 6 : CALLING);
     }
     if (this.told) {
       // While you are away the bubble stays, and more news joins it.
       if (away || this.holding) this.speech!.until = Math.max(this.speech!.until, now + 8000);
       if (!away) watching.desk.clear();
       this.holding = away;
+      // Nobody sees it, so it would only cost processor time.
+      if (now - this.told.at > CALLING * 1000) this.stopCalling();
     }
     if (state && !this.brain.current) this.thinking = this.brain.play('thinking-tilt', 1, now);
     if (!state && this.thinking) { this.thinking = false; this.brain.stop('thinking-tilt'); }
@@ -642,6 +648,8 @@ export class Companion {
       action('ball'),
       ...(this.toy.out ? [{ label: 'Put the ball away', click: () => this.toy.putAway() }] : []),
       { label: 'Do a trick', submenu: GROUPS.map(group => ({ label: GROUP_NAMES[group], submenu: [...this.clips.values()].filter(c => c.group === group).map(trick) })) },
+      ...this.watching.recent(Date.now()).filter(name => !s.watch.ignored.includes(name)).slice(0, 3).map(name => (
+        { label: `Don’t warn about ${name}`, click: () => this.change({ watch: { ignored: [...this.store.get().watch.ignored, name] } }) })),
       { type: 'separator' },
       {
         label: 'Keyboard shortcuts',

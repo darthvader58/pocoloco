@@ -31,8 +31,8 @@ export interface Settings {
   shortcuts: boolean;
   /** Whether Poco comes by now and then to say something. */
   talk: boolean;
-  /** What Poco keeps an eye on for you. Nothing, until you choose something. */
-  watch: { agents: Record<AgentId, boolean>; commands: boolean; commandMinutes: number };
+  /** What Poco keeps an eye on for you. Nothing, until you choose something. `loadPercent` is a share of all processor cores. */
+  watch: { agents: Record<AgentId, boolean>; commands: boolean; commandMinutes: number; load: boolean; loadPercent: number; loadMinutes: number; ignored: string[] };
   /** Until when all of your messages have been dealt with. Later ones are still due, even after a restart. */
   lastSeen: number | null;
 }
@@ -60,7 +60,7 @@ export const DEFAULTS: Settings = {
   typing: false,
   shortcuts: true,
   talk: true,
-  watch: { agents: Object.fromEntries(AGENT_IDS.map(id => [id, false])) as Record<AgentId, boolean>, commands: false, commandMinutes: 5 },
+  watch: { agents: Object.fromEntries(AGENT_IDS.map(id => [id, false])) as Record<AgentId, boolean>, commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [] },
   lastSeen: null,
 };
 
@@ -112,11 +112,15 @@ function repairAnimations(raw: unknown, or: Settings['animations']): Settings['a
 }
 
 function repairWatch(raw: unknown, or: Settings['watch']): Settings['watch'] {
-  const w = loose(raw), agents = loose(w['agents']);
+  const w = loose(raw), agents = loose(w['agents']), names = Array.isArray(w['ignored']) ? w['ignored'].map(n => text(n, 100, '').trim()).filter(n => n) : or.ignored;
   return {
     agents: Object.fromEntries(AGENT_IDS.map(id => [id, flag(agents[id], or.agents[id])])) as Record<AgentId, boolean>,
     commands: flag(w['commands'], or.commands),
     commandMinutes: whole(w['commandMinutes'], 1, 120, or.commandMinutes),
+    load: flag(w['load'], or.load),
+    loadPercent: whole(w['loadPercent'], 5, 90, or.loadPercent),
+    loadMinutes: whole(w['loadMinutes'], 1, 120, or.loadMinutes),
+    ignored: [...new Set(names)].slice(0, 50),
   };
 }
 
