@@ -18,6 +18,6 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           if [ "$AUTHOR" = "$OWNER" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then echo "Not needed for $AUTHOR."; exit 0; fi
-          if grep -qE '^[[:space:]]*[-*][[:space:]]+\[[xX]\].*CLA\.md' <<< "$BODY"; then echo "Thank you!"; exit 0; fi
+          if grep -qE '^[[:space:]]*[-*][[:space:]]+\[[xX]\][[:space:]]+I agree to the \[?contributor agreement.*CLA\.md' <<< "$BODY"; then echo "Thank you!"; exit 0; fi
           echo "::error::Please read CLA.md and tick the box about the contributor agreement in the description of your pull request. If the box is missing, add this line: - [x] I agree to the contributor agreement (CLA.md)"
           exit 1

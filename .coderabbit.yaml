@@ -6,7 +6,7 @@ reviews:
   profile: chill
   auto_approvals: { enabled: false }
   # The description of a pull request holds the contributor agreement, so the summary goes into the comment instead.
-  high_level_summary: false
+  high_level_summary: true
   high_level_summary_in_walkthrough: true
   suggested_reviewers: false
   sequence_diagrams: false

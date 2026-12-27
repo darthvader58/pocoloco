@@ -32,8 +32,12 @@ test.each(documents)('every place that %s links to exists', file => {
     if (part) expect(jumps(target), `${target} has a part called ${part}`).toContain(part);
   }
 });
+const commands = (text: string): string[] => [...text.matchAll(/npm run ([\w-]+(?::[\w-]+)*)/g)].map(m => m[1]!);
+test('a command is read with its whole name', () => {
+  expect(commands('`npm run check-types`, `npm run test:e2e_2 -- --slow` and npm run sheet: it draws.')).toEqual(['check-types', 'test:e2e_2', 'sheet']);
+});
 test.each(documents)('every command in %s exists', file => {
-  for (const [, name] of readFileSync(file, 'utf8').matchAll(/npm run ([a-z]+)/g)) expect(manifest.scripts, name).toHaveProperty(name!);
+  for (const name of commands(readFileSync(file, 'utf8'))) expect(Object.keys(manifest.scripts), file).toContain(name);
 });
 test('everything that helps people to take part is there', () => {
   for (const f of ['CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'CHANGELOG.md', 'CLA.md', 'LICENSE', '.github/pull_request_template.md']) expect(existsSync(f), f).toBe(true);
@@ -44,6 +48,8 @@ test('the pull request template asks for the agreement, and nobody has agreed ye
   const asked = new RegExp(/grep -qE '([^']+)'/.exec(check)![1]!.replaceAll('[[:space:]]', '\\s'), 'm');
   expect(asked.test(template)).toBe(false);
   expect(asked.test(template.replace(/- \[ \] (I agree)/, '- [x] $1'))).toBe(true);
+  expect(asked.test('- [x] I agree to the contributor agreement (CLA.md)')).toBe(true);
+  for (const other of ['- [x] Fix CLA.md formatting', '- [x] I do not agree to the contributor agreement (CLA.md)', '- [ ] I agree to the contributor agreement (CLA.md)']) expect(asked.test(other), other).toBe(false);
 });
 test('the changelog tells what is new in this version', () => {
   expect(readFileSync('CHANGELOG.md', 'utf8')).toContain(`## [${manifest.version}] - 20`);
