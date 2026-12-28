@@ -13,9 +13,10 @@ const FASTEST = 2600;
 const BOUNCE = 0.6;
 /** How hard Poco jumps when thrown along the floor. */
 const HOP = 260;
-const RUN_SPEED = 620;
-/** The fastest Poco gets on the way home after an interruption. */
-const HURRY = 1400;
+/** The usual pace, in screen pixels a second. Slow enough to see the legs move. */
+export const RUN_SPEED = 260;
+/** How long Poco takes to get going, and to stop again, in seconds. */
+const RAMP = 0.3;
 /** How far beside the cursor Poco stops, so as not to cover what you are looking at. */
 const BESIDE = 12;
 
@@ -29,6 +30,15 @@ type Mode =
   | { kind: 'path'; stops: Stop[]; seconds: number; t: number; stay: boolean };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+/** How much of the way is done after `t` seconds: getting going, a steady run, and slowing down. */
+function along(t: number, seconds: number): number {
+  const ramp = Math.min(RAMP, seconds / 2), steady = 1 / (seconds - ramp);
+  if (t >= seconds) return 1;
+  if (t < ramp) return (steady * t * t) / (2 * ramp);
+  if (t > seconds - ramp) return 1 - (steady * (seconds - t) ** 2) / (2 * ramp);
+  return steady * (t - ramp / 2);
+}
 
 /** The screen under a point, or the closest one. */
 function areaAt(areas: Area[], p: Point): Area {
@@ -46,6 +56,8 @@ export class Motion {
   home: Point;
   /** 1 while moving right, -1 while moving left, 0 otherwise. */
   heading: 1 | -1 | 0 = 0;
+  /** How fast Poco runs: 1 is the usual pace. A trip that has begun goes on as it is. Tricks have their own speed. */
+  pace = 1;
 
   constructor(o: { areas: Area[]; home: Point | null; size: number }) {
     this.areas = o.areas;
@@ -207,8 +219,14 @@ export class Motion {
   }
 
   private travel(phase: 'go' | 'back', to: Point, stay: number): void {
-    const seconds = clamp(Math.hypot(to.x - this.at.x, to.y - this.at.y) / RUN_SPEED, 0.45, 2.4);
+    const seconds = Math.max(0.45, this.time(to) + RAMP);
     this.mode = { kind: 'visit', phase, from: { ...this.at }, to: { ...to }, t: 0, seconds, stay };
+    if (Math.abs(to.x - this.at.x) > 1) this.heading = to.x < this.at.x ? -1 : 1;
+  }
+
+  /** How many seconds it takes to run to a place. */
+  private time(to: Point): number {
+    return Math.hypot(to.x - this.at.x, to.y - this.at.y) / (RUN_SPEED * this.pace);
   }
 
   /** Where to stand next to a point: on the side Poco comes from, unless there is no room. */
@@ -230,10 +248,8 @@ export class Motion {
     if (!on) { this.cancelRoam(); return; }
     const b = this.bounds(areaAt(this.areas, this.middle(this.home)));
     const right = b.x1 - this.home.x <= this.home.x - b.x0;
-    this.mode = {
-      kind: 'path', seconds: 1.2, t: 0, stay: true,
-      stops: [{ at: 0, ...this.at }, { at: 1, x: this.hidden(b, right), y: this.home.y }],
-    };
+    const to = { x: this.hidden(b, right), y: this.home.y };
+    this.mode = { kind: 'path', seconds: Math.max(1.2, this.time(to)), t: 0, stay: true, stops: [{ at: 0, ...this.at }, { at: 1, ...to }] };
   }
 
   cancelRoam(): void {
@@ -249,7 +265,7 @@ export class Motion {
     else if (m.kind === 'visit') this.call(m, dt);
     else if (m.kind === 'returning') {
       const far = Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y);
-      const k = far > 0 ? Math.min(1 - 0.0008 ** dt, (HURRY * dt) / far) : 1;
+      const k = far > 0 ? Math.min(1 - 0.0008 ** dt, (RUN_SPEED * this.pace * dt) / far) : 1;
       this.at = { x: this.at.x + (this.home.x - this.at.x) * k, y: this.at.y + (this.home.y - this.at.y) * k };
       if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
     }
@@ -266,8 +282,8 @@ export class Motion {
       if (m.t >= m.stay) this.travel('back', this.home, 0);
       return;
     }
-    const k = Math.min(1, m.t / m.seconds), smooth = k * k * (3 - 2 * k);
-    this.at = { x: m.from.x + (m.to.x - m.from.x) * smooth, y: m.from.y + (m.to.y - m.from.y) * smooth };
+    const k = along(m.t, m.seconds);
+    this.at = { x: m.from.x + (m.to.x - m.from.x) * k, y: m.from.y + (m.to.y - m.from.y) * k };
     if (k < 1) return;
     if (m.phase === 'back') this.settle(this.home);
     else { m.phase = 'stay'; m.t = 0; }

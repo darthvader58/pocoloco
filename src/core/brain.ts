@@ -23,18 +23,6 @@ export const SLEEP: Clip = {
   cues: [{ kind: 'zzz', from: 0, to: 1, anchor: 'head' }],
 };
 
-/** How Poco gets from one place to another. Not in the animation picker either. */
-export const RUN: Clip = {
-  id: 'run', name: 'Run', group: 'alone', seconds: 0.7, loop: true,
-  keys: [{ at: 0, pose: { view: 'side', sit: 0, wag: 2, mouth: 0.5, tongue: 0.5, eyeSize: 1.1 } }],
-  cycles: [{ from: 0, to: 1, times: 2, keys: [
-    { at: 0, pose: { pawL: 1, pawR: 0.7, hindL: -1, hindR: -0.7, bodyY: -4, earL: 0.6, earR: 0.6 } },
-    { at: 0.5, pose: { pawL: -0.8, pawR: -0.5, hindL: 0.8, hindR: 0.5, bodyY: 0, earL: 0.2, earR: 0.2 } },
-    { at: 1, pose: { pawL: 1, pawR: 0.7, hindL: -1, hindR: -0.7, bodyY: -4, earL: 0.6, earR: 0.6 } },
-  ] }],
-  cues: [],
-};
-
 const NOT_IDEAS = new Set(['treasure', 'dream-run', 'nap-circles']);
 const GOD_IDEAS = new Set(['halo-slip', 'cloud-ride', 'golden-blessing']);
 const WEIGHT: Record<Often, number> = { rare: 0.3, normal: 1, often: 3 };

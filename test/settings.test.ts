@@ -12,6 +12,7 @@ test('the defaults match the design', () => {
     version: 2, scale: 1, volume: 0, calm: false, typing: false, startAtLogin: false,
     relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
     stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
+    running: { style: 'trot', speed: 1 },
   });
   expect(DEFAULTS.look).toEqual(DEFAULT_LOOK);
 });
@@ -43,11 +44,18 @@ test('the list of programs without warnings only holds names, each one once', ()
   expect(DEFAULTS.watch.ignored).toEqual([]);
 });
 
+test('how Poco runs can be changed one thing at a time, within limits', () => {
+  const s = cleanPatch({ running: { style: 'gallop' } }, cleanPatch({ running: { speed: 0.6 } }, DEFAULTS));
+  expect(s.running).toEqual({ style: 'gallop', speed: 0.6 });
+  for (const running of [{ style: 'moonwalk' }, { speed: 0 }, { speed: 50 }, { speed: 'fast' }, 7, null]) expect(cleanPatch({ running }, s).running).toEqual(s.running);
+  expect(parseSettings({ name: 'Mina' }).running).toEqual(DEFAULTS.running);
+});
+
 test('good settings come back unchanged', () => {
   const s = {
     ...DEFAULTS, name: 'Mina', scale: 3, home: { x: -200, y: 40 },
     look: { ...DEFAULT_LOOK, ink: 'inverted', marking: 'socks', tail: { speed: 2, width: 0.5, shape: 'curl', style: 'helicopter', followMood: false } },
-    animations: { howl: { on: false, often: 'rare' } },
+    animations: { howl: { on: false, often: 'rare' } }, running: { style: 'prance', speed: 1.7 },
     messages: [{ id: 'a', text: 'Call नानी 💛', at: '18:30', daily: true }],
   };
   expect(parseSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);

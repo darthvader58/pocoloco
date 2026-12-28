@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ROAMS } from '../src/core/clip.ts';
-import { Ball, BODY, Motion, type Area } from '../src/core/motion.ts';
+import { Ball, BODY, Motion, RUN_SPEED, type Area } from '../src/core/motion.ts';
 import type { Point } from '../src/core/pixels.ts';
 
 const SIZE = 288;
@@ -49,13 +49,13 @@ test('a visit goes on when only the menu bar or the Dock changes', () => {
     run(m, 1);
     m.setAreas([after]);
     expect(m.visiting).toBe('go');
-    run(m, 3);
+    run(m, 4.5);
     expect(m.visiting).toBe('stay');
     m.setAreas([left]);
     m.setAreas([after]);
     expect(m.visiting).toBe('stay');
     expect(inside(m.step(0), after)).toBe(true);
-    run(m, 9);
+    run(m, 12);
     expect(m.visiting).toBe(null);
     expect(m.step(0)).toEqual(m.home);
   }
@@ -111,7 +111,7 @@ test('peeking ends when its screen is gone', () => {
 test('a visit to a screen that is unplugged ends at home', () => {
   const m = motion([left, right], HOME);
   m.visit({ x: 2800, y: 500 }, 6);
-  run(m, 4);
+  run(m, 10);
   m.setAreas([left]);
   expect(m.visiting).toBe(null);
   expect(m.step(0)).toEqual(HOME);
@@ -239,7 +239,7 @@ test('a cancelled run walks home instead of jumping', () => {
   m.cancelRoam();
   const next = m.step(1 / 60);
   expect(Math.hypot(next.x - before.x, next.y - before.y)).toBeLessThan(120);
-  expect(run(m, 2).at(-1)).toEqual(HOME);
+  expect(run(m, 5).at(-1)).toEqual(HOME);
 });
 
 test('peeking hides about half of Poco at the edge until told to come back', () => {
@@ -250,7 +250,15 @@ test('peeking hides about half of Poco at the edge until told to come back', () 
   expect(shown / width).toBeGreaterThan(0.35);
   expect(shown / width).toBeLessThan(0.65);
   m.peek(false);
-  expect(run(m, 3).at(-1)).toEqual({ x: 900, y: 300 });
+  expect(run(m, 4).at(-1)).toEqual({ x: 900, y: 300 });
+});
+
+test('hiding far away takes longer, so that Poco never shoots across the screen', () => {
+  const m = motion([left], { x: 600, y: 300 });
+  m.peek(true);
+  let last = m.place;
+  for (const p of run(m, 8)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(RUN_SPEED * 1.6); last = p; }
+  expect(last.x + SIZE / 2).toBeGreaterThan(left.width - 60);
 });
 
 test('changing size keeps Poco on the floor and on screen', () => {
@@ -347,12 +355,12 @@ test('sliding: only while Poco moves without an animation that travels', () => {
   m.peek(true);
   run(m, 0.6);
   expect(m.sliding).toBe(true);
-  run(m, 2);
+  run(m, 4);
   expect(m.sliding).toBe(false);
   m.peek(false);
   run(m, 0.1);
   expect(m.sliding).toBe(true);
-  run(m, 3);
+  run(m, 5);
   expect(m.sliding).toBe(false);
   m.roam('dash', 4);
   run(m, 1);
@@ -376,7 +384,7 @@ test('an interrupted Poco runs home at a speed that you can follow', () => {
   let last = m.place;
   expect(Math.abs(last.x - m.home.x)).toBeGreaterThan(1500);
   m.cancelRoam();
-  for (const p of run(m, 3)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(1500); last = p; }
+  for (const p of run(m, 12)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(RUN_SPEED + 1); last = p; }
   expect(last).toEqual(m.home);
 });
 

@@ -2,6 +2,7 @@ import { AGENT_IDS, type AgentId } from './agents.ts';
 import { DEFAULT_LOOK, type Look, type TailSettings } from './look.ts';
 import type { Point } from './pixels.ts';
 import { FLOOR, GRID } from './poco.ts';
+import { RUN_STYLES, type Running } from './running.ts';
 
 export type Often = 'rare' | 'normal' | 'often';
 export interface Message { id: string; text: string; at: string; daily: boolean }
@@ -33,6 +34,7 @@ export interface Settings {
   talk: boolean;
   /** What Poco keeps an eye on for you. Nothing, until you choose something. `loadPercent` is a share of all processor cores. */
   watch: { agents: Record<AgentId, boolean>; commands: boolean; commandMinutes: number; load: boolean; loadPercent: number; loadMinutes: number; ignored: string[]; docker: boolean; kubernetes: boolean };
+  running: Running;
   /** Until when all of your messages have been dealt with. Later ones are still due, even after a restart. */
   lastSeen: number | null;
 }
@@ -61,6 +63,7 @@ export const DEFAULTS: Settings = {
   shortcuts: true,
   talk: true,
   watch: { agents: Object.fromEntries(AGENT_IDS.map(id => [id, false])) as Record<AgentId, boolean>, commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [], docker: false, kubernetes: false },
+  running: { style: 'trot', speed: 1 },
   lastSeen: null,
 };
 
@@ -150,7 +153,7 @@ function repairHome(raw: unknown, or: Point | null): Point | null {
 
 /** Rebuilds settings one field at a time, using `or` wherever a value is missing or makes no sense. */
 function repair(raw: unknown, or: Settings): Settings {
-  const s = loose(raw), relax = loose(s['relax']), focus = loose(s['focus']);
+  const s = loose(raw), relax = loose(s['relax']), focus = loose(s['focus']), running = loose(s['running']);
   return {
     version: 2,
     look: repairLook(s['look'], or.look),
@@ -181,6 +184,7 @@ function repair(raw: unknown, or: Settings): Settings {
     shortcuts: flag(s['shortcuts'], or.shortcuts),
     talk: flag(s['talk'], or.talk),
     watch: repairWatch(s['watch'], or.watch),
+    running: { style: pick(running['style'], RUN_STYLES, or.running.style), speed: num(running['speed'], 0.4, 2.4, or.running.speed) },
     lastSeen: typeof s['lastSeen'] === 'number' && Number.isFinite(s['lastSeen']) ? s['lastSeen'] : or.lastSeen,
   };
 }

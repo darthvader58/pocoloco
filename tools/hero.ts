@@ -1,12 +1,13 @@
 // Films Poco for the README: node tools/hero.ts. It needs ffmpeg.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { RUN, SLEEP } from '../src/core/brain.ts';
+import { SLEEP } from '../src/core/brain.ts';
 import type { Clip } from '../src/core/clip.ts';
 import { DEFAULT_LOOK, rgba, type Look } from '../src/core/look.ts';
 import { Motion } from '../src/core/motion.ts';
 import { PixelBuffer } from '../src/core/pixels.ts';
 import { FLOOR, GRID } from '../src/core/poco.ts';
+import { RUNS } from '../src/core/running.ts';
 import { drawClip, drawScene } from '../src/core/scene.ts';
 import { Stage } from '../src/core/stage.ts';
 import { drawYard } from '../src/core/yard.ts';
@@ -62,7 +63,7 @@ function film(): void {
 
 /** Every trick at once. The last places show Poco running, sleeping and in two colors. */
 function wall(): void {
-  const cast: { clip: Clip; look: Look }[] = [...clips.values(), RUN, SLEEP].map(clip => ({ clip, look: DEFAULT_LOOK }));
+  const cast: { clip: Clip; look: Look }[] = [...clips.values(), RUNS.trot, SLEEP].map(clip => ({ clip, look: DEFAULT_LOOK }));
   for (const ink of ['on', 'inverted'] as const) cast.push({ clip: clips.get('high-five')!, look: { ...DEFAULT_LOOK, ink } });
   const columns = 9, frames: PixelBuffer[] = [], tall = 92;
   for (let t = 0; t < 6; t += 1 / FPS) {
