@@ -90,6 +90,31 @@ test('a raised back leg reaches the ear', () => {
   expect(changed).toBeGreaterThan(15);
 });
 
+test.each([[-0.9, 1], [0.9, -1]])('a head tilted by %s lifts the cheek along with the ear', (headTilt, side) => {
+  const { b, anchors: { head } } = draw({ headTilt, earL: side < 0 ? 0.5 : -0.4, earR: side > 0 ? 0.5 : -0.4 });
+  const fur = [0xF6, 0xE3, 0xC0], cheek: { x: number; y: number }[] = [];
+  for (let y = 0; y < head.y + 14; y++) for (let x = 0; x < GRID; x++) if (fur.every((v, i) => b.data[(y * GRID + x) * 4 + i] === v)) cheek.push({ x, y });
+  const farthest = Math.max(...cheek.map(p => p.x * side)), tip = cheek.filter(p => p.x * side === farthest);
+  expect(tip.reduce((sum, p) => sum + p.y, 0) / tip.length).toBeLessThan(head.y);
+});
+test.each([-1, 0, 1])('at a tilt of %s the nose, the mouth and closed eyes lean along with the head', headTilt => {
+  const { b, anchors: { nose, mouth } } = draw({ headTilt, eyeOpen: 0 }), wide = Math.cos(headTilt * 0.42), high = Math.sin(headTilt * 0.42);
+  const dark: { x: number; y: number }[] = [];
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) { const i = (y * GRID + x) * 4; if (b.data[i + 3] && b.data[i]! + b.data[i + 1]! + b.data[i + 2]! < 150) dark.push({ x, y }); }
+  /** How much the dark pixels around a point rise or fall from left to right. */
+  const slope = (at: { x: number; y: number }, from: number, to: number) => {
+    const near = dark.filter(p => { const d = Math.hypot(p.x - at.x, p.y - at.y); return d >= from && d <= to; });
+    expect(near.length).toBeGreaterThan(5);
+    const mx = near.reduce((s, p) => s + p.x, 0) / near.length, my = near.reduce((s, p) => s + p.y, 0) / near.length;
+    return near.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / near.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+  };
+  const lip = { x: mouth.x + 1.5 * high, y: mouth.y - 1.5 * wide }, eye = (side: number) => ({ x: nose.x + side * 7.6 * wide + 5 * high, y: nose.y + side * 7.6 * high - 5 * wide });
+  for (const [what, at, from, to] of [['nose', nose, 0, 2.6], ['mouth', { x: lip.x - 0.5 * high, y: lip.y + 0.5 * wide }, 0, 3.2], ['left eye', eye(-1), 0, 4.2], ['right eye', eye(1), 0, 4.2]] as const) {
+    const s = slope(at, from, to);
+    if (headTilt === 0) expect(Math.abs(s), what).toBeLessThan(0.12);
+    else expect(s * Math.sign(headTilt), what).toBeGreaterThan(0.1);
+  }
+});
 test('from behind Poco has no face, and the tail is in front', () => {
   const eyes = (view: 'front' | 'back') => {
     const { b, anchors: { head } } = draw({ view });

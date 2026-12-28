@@ -138,22 +138,31 @@ function drawHalo(out: PixelBuffer, x: number, y: number, tilt: number): void {
   });
 }
 
-function drawEye(b: PixelBuffer, x: number, y: number, p: Pose, fur: string, narrow = 1): void {
+/** The point `dx` across and `dy` down from another one, on a head that leans by `tilt`. */
+const leaning = (from: Point, dx: number, dy: number, tilt: number): Point =>
+  ({ x: from.x + dx * Math.cos(tilt) - dy * Math.sin(tilt), y: from.y + dx * Math.sin(tilt) + dy * Math.cos(tilt) });
+
+/** How much thin lines on the face slope. A slight tilt would only make them rough. */
+const slopeOf = (tilt: number): number => Math.abs(tilt) < 0.15 ? 0 : Math.tan(tilt);
+
+function drawEye(b: PixelBuffer, x: number, y: number, tilt: number, p: Pose, fur: string, narrow = 1): void {
   const { eye, rim } = eyeColorsOn(fur);
   const dark = rgba(eye), pale = rgba(rim);
   const line = rim === fur ? dark : pale;
   if (p.eyeOpen < 0.22) {
     const way = p.eyeOpen < -0.3 ? -1 : 1; // happy eyes arch up, sleepy eyes hang down
+    const slope = slopeOf(tilt), middle = slope ? Math.round(y) : y;
     for (let i = -3; i <= 3; i++) {
       const drop = way * (2 - (i * i) / 4.5);
-      b.set(x + i * narrow, y + drop, line);
-      b.set(x + i * narrow, y + drop + 1, line);
+      b.set(x + i * narrow, middle + drop + i * slope, line);
+      b.set(x + i * narrow, middle + drop + i * slope + 1, line);
     }
     return;
   }
   const rx = 3.3 * lerp(1, p.eyeSize, 0.7) * narrow, ry = 4 * p.eyeSize * Math.min(1, p.eyeOpen);
-  if (rim !== fur) b.ellipse(x, y, rx + 0.75, ry + 0.75, pale);
-  b.ellipse(x, y, rx, ry, dark);
+  const turn = ry < rx * 0.8 ? tilt : 0; // open eyes are nearly round, and turning them only makes them rough
+  if (rim !== fur) b.ellipse(x, y, rx + 0.75, ry + 0.75, pale, turn);
+  b.ellipse(x, y, rx, ry, dark, turn);
   const gx = x + p.lookX * 1.3, gy = y + p.lookY * 1.3;
   // The small glint stays inside the eye, however far Poco looks.
   const sx = gx + rx * 0.45 - x, sy = gy + ry * 0.4 - y, out = Math.max(1, Math.hypot(sx / rx, sy / ry) / 0.7);
@@ -175,10 +184,7 @@ interface HeadAt { x: number; y: number; quarter: boolean; size: number; back?: 
 function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt): Pick<Anchors, 'head' | 'nose' | 'mouth' | 'crown'> {
   const tilt = p.headTilt * 0.42, s = at.size;
   const turn = at.quarter ? 1 : 0;
-  const spot = (dx: number, dy: number): Point => ({
-    x: at.x + (dx * Math.cos(tilt) - dy * Math.sin(tilt)) * s,
-    y: at.y + (dx * Math.sin(tilt) + dy * Math.cos(tilt)) * s,
-  });
+  const spot = (dx: number, dy: number): Point => leaning(at, dx * s, dy * s, tilt);
 
   const ear = (side: -1 | 1, lift: number) => {
     const root = spot(side * lerp(15.5, side < 0 ? 13.5 : 11.5, turn), -9.5);
@@ -197,11 +203,11 @@ function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt):
   const skull = spot(0, 0), cheeks = spot(turn * 1.5, 4.5), muzzle = spot(turn * 6.5, 8), nose = spot(turn * 7, 5);
   if (at.quarter) ear(1, p.earR);
   part(out, c.line, b => {
-    b.ellipse(skull.x, skull.y, 18.5 * s, 15.5 * s, c.body);
-    b.ellipse(cheeks.x, cheeks.y, 19.5 * s, 11.5 * s, c.body);
+    b.ellipse(skull.x, skull.y, 18.5 * s, 15.5 * s, c.body, tilt);
+    b.ellipse(cheeks.x, cheeks.y, 19.5 * s, 11.5 * s, c.body, tilt);
     b.inside = true;
     const chin = spot(0, 17);
-    b.ellipse(chin.x, chin.y, 17 * s, 4.5 * s, c.shade);
+    b.ellipse(chin.x, chin.y, 17 * s, 4.5 * s, c.shade, tilt);
     if (look.marking === 'patch') { const m = spot(8 + turn * 2, -1); b.ellipse(m.x, m.y, 8 * s, 8.5 * s, c.ears); }
     if (look.marking === 'spots') {
       for (const [dx, dy, r] of [[-7, -11, 4], [3, -13, 2.6], [12, -6, 3]] as const) { const m = spot(dx, dy); b.ellipse(m.x, m.y, r * s, r * 0.85 * s, c.ears); }
@@ -211,34 +217,38 @@ function drawHead(out: PixelBuffer, p: Pose, c: Colors, look: Look, at: HeadAt):
       for (let y = top; y < bottom; y++) for (let x = Math.round(skull.x - 20 * s); x < skull.x + 20 * s; x++) if ((x + y) % 2 === 0) b.set(x, y, c.line);
     }
     if (at.back) return;
-    b.ellipse(muzzle.x, muzzle.y, 7.6 * s, 5.4 * s, c.belly);
+    b.ellipse(muzzle.x, muzzle.y, 7.6 * s, 5.4 * s, c.belly, tilt);
 
     const glow = rgba('#F48A8A', Math.round(255 * clamp01(0.42 + p.blush * 0.5)));
     for (const side of [-1, 1] as const) {
       const m = spot(side * 12.5 + turn * 2.5, 6.8);
       if (at.quarter && side === 1) continue;
-      if (!c.ink) b.ellipse(m.x, m.y, 3.2 * s, 1.9 * s, p.heat > 0.4 ? BLUSH : glow);
+      if (!c.ink) b.ellipse(m.x, m.y, 3.2 * s, 1.9 * s, p.heat > 0.4 ? BLUSH : glow, tilt);
       else if (p.blush > 0.4) for (const dx of [-2, 0, 2]) b.capsule(m.x + dx + 0.6, m.y - 1, m.x + dx - 0.6, m.y + 1, 0.5, c.line);
     }
 
     const left = spot(-7.6 + turn * 5, 0), right = spot(7.6 + turn * 6.6, 0);
-    drawEye(b, left.x, left.y, p, look.body);
-    drawEye(b, right.x, right.y, p, look.marking === 'patch' ? look.ears : look.body, at.quarter ? 0.82 : 1);
+    drawEye(b, left.x, left.y, tilt, p, look.body);
+    drawEye(b, right.x, right.y, tilt, p, look.marking === 'patch' ? look.ears : look.body, at.quarter ? 0.82 : 1);
 
-    const lip = spot(turn * 6.8, 9);
+    const lip = spot(turn * 6.8, 9), onLip = (dx: number, dy: number): Point => leaning(lip, dx, dy, tilt);
+    const oval = (dy: number, rx: number, ry: number, color: RGBA) => { const m = onLip(0, dy); b.ellipse(m.x, m.y, rx, ry, color, tilt); };
     if (p.mouth > 0.12) {
-      b.ellipse(lip.x, lip.y + p.mouth * 1.8, 3.6 * s, (1.2 + p.mouth * 3.2) * s, c.mouth);
-      if (!c.ink || p.tongue <= 0.05) b.ellipse(lip.x, lip.y + p.mouth * 3.6, (c.ink ? 1.8 : 2.5) * s, (c.ink ? 0.4 : 0.8) * s + p.mouth * 1.6 * s, c.tongue);
+      oval(p.mouth * 1.8, 3.6 * s, (1.2 + p.mouth * 3.2) * s, c.mouth);
+      if (!c.ink || p.tongue <= 0.05) oval(p.mouth * 3.6, (c.ink ? 1.8 : 2.5) * s, (c.ink ? 0.4 : 0.8) * s + p.mouth * 1.6 * s, c.tongue);
     } else {
-      for (const [dx, dy] of [[0, 0], [-1, 1], [-2, 1], [-3, 0], [1, 1], [2, 1], [3, 0]] as const) b.set(lip.x + dx, lip.y + dy, NOSE);
+      // Its corners move by whole pixels. Turning such a small smile would tear it apart.
+      const slope = slopeOf(tilt), corner = Math.sign(slope) * Math.max(1, Math.round(Math.abs(slope * 2)));
+      for (const [dx, dy] of [[0, 0], [-1, 1], [-2, 1], [-3, 0], [1, 1], [2, 1], [3, 0]] as const) b.set(lip.x + dx, lip.y + dy + (Math.abs(dx) > 1 ? Math.sign(dx) * corner : 0), NOSE);
     }
     if (p.tongue > 0.05) {
-      const end = lip.y + 1 + p.tongue * 5;
-      if (c.tongueLine) b.capsule(lip.x + 1, lip.y + 1, lip.x + 1, end, 2.9 * s, c.tongueLine);
-      b.capsule(lip.x + 1, lip.y + (c.ink ? 2.5 : 1), lip.x + 1, end, 1.9 * s, c.tongue);
+      const lick = (from: number, r: number, color: RGBA) => { const a = onLip(1, from), e = onLip(1, 1 + p.tongue * 5); b.capsule(a.x, a.y, e.x, e.y, r, color); };
+      if (c.tongueLine) lick(1, 2.9 * s, c.tongueLine);
+      lick(c.ink ? 2.5 : 1, 1.9 * s, c.tongue);
     }
-    b.ellipse(nose.x, nose.y, 2.9 * s, 2 * s, NOSE);
-    b.set(nose.x - 1, nose.y - 1, rgba('#A98C88'));
+    b.ellipse(nose.x, nose.y, 2.9 * s, 2 * s, NOSE, tilt);
+    const gleam = leaning(nose, -1, -1, tilt);
+    b.set(gleam.x, gleam.y, rgba('#A98C88'));
   });
   if (!at.quarter) ear(1, p.earR);
   ear(-1, p.earL);

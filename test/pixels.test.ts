@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { PixelBuffer, type RGBA } from '../src/core/pixels.ts';
+import { opaqueBox } from './helpers.ts';
 
 const RED: RGBA = [255, 0, 0, 255];
 const INK: RGBA = [10, 20, 30, 255];
@@ -64,4 +65,13 @@ test('clear, outline and draw work at the very edges', () => {
   out.clear();
   out.draw(b);
   expect(out.data.every(v => v === 0)).toBe(true);
+});
+
+test('a turned ellipse is as wide as it was tall after a quarter turn, and leans in between', () => {
+  const box = (turn: number) => { const b = new PixelBuffer(41, 41); b.ellipse(20, 20, 15, 6, [1, 2, 3, 255], turn); return { b, ...opaqueBox(b) }; };
+  expect(box(0)).toMatchObject({ width: 31, height: 13 });
+  expect(box(Math.PI / 2)).toMatchObject({ width: 13, height: 31 });
+  const { b } = box(0.5);
+  expect([b.alphaAt(32, 26), b.alphaAt(8, 14)]).toEqual([255, 255]);
+  expect([b.alphaAt(32, 14), b.alphaAt(8, 26)]).toEqual([0, 0]);
 });
