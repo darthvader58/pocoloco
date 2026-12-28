@@ -146,3 +146,13 @@ test('Poco keeps standing in the same place after the update that made Poco smal
   }
   expect(parseSettings({ version: 1, home: null }).home).toBe(null);
 });
+
+test('a flood of bad messages does not hold Poco up', () => {
+  const long = 'x'.repeat(2_000_000), holes: unknown[] = [];
+  holes.length = 100_000_000;
+  const from = performance.now();
+  expect(parseSettings({ messages: Array(100).fill({ text: long }) }).messages).toEqual([]);
+  expect(parseSettings({ messages: holes }).messages).toEqual([]);
+  expect(parseSettings({ watch: { ignored: Array(100).fill(long) } }).watch.ignored).toEqual(['x'.repeat(100)]);
+  expect(performance.now() - from).toBeLessThan(300);
+});

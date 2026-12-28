@@ -74,7 +74,10 @@ const whole = (v: unknown, lo: number, hi: number, or: number): number => Math.r
 const flag = (v: unknown, or: boolean): boolean => (typeof v === 'boolean' ? v : or);
 const pick = <T>(v: unknown, from: readonly T[], or: T): T => (from.includes(v as T) ? v as T : or);
 const color = (v: unknown, or: string): string => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : or);
-const text = (v: unknown, max: number, or: string): string => (typeof v === 'string' ? [...v].slice(0, max).join('') : or);
+/** Cuts by letters and not by halves of an emoji. A letter takes up to two places, so the rest is never looked at. */
+const text = (v: unknown, max: number, or: string): string => (typeof v === 'string' ? [...v.slice(0, max * 2)].slice(0, max).join('') : or);
+/** The first entries of a list. Nobody needs more, and a longer list would hold Poco up. */
+const few = (list: unknown[]): unknown[] => list.slice(0, 500);
 
 function repairTail(raw: unknown, or: TailSettings): TailSettings {
   const t = loose(raw);
@@ -112,7 +115,7 @@ function repairAnimations(raw: unknown, or: Settings['animations']): Settings['a
 }
 
 function repairWatch(raw: unknown, or: Settings['watch']): Settings['watch'] {
-  const w = loose(raw), agents = loose(w['agents']), names = Array.isArray(w['ignored']) ? w['ignored'].map(n => text(n, 100, '').trim()).filter(n => n) : or.ignored;
+  const w = loose(raw), agents = loose(w['agents']), names = Array.isArray(w['ignored']) ? few(w['ignored']).map(n => text(n, 100, '').trim()).filter(n => n) : or.ignored;
   return {
     agents: Object.fromEntries(AGENT_IDS.map(id => [id, flag(agents[id], or.agents[id])])) as Record<AgentId, boolean>,
     commands: flag(w['commands'], or.commands),
@@ -129,7 +132,7 @@ function repairWatch(raw: unknown, or: Settings['watch']): Settings['watch'] {
 function repairMessages(raw: unknown, or: Message[]): Message[] {
   if (!Array.isArray(raw)) return or.map(m => ({ ...m }));
   const out: Message[] = [];
-  for (const item of raw) {
+  for (const item of few(raw)) {
     const m = loose(item), words = text(m['text'], 140, ''), at = m['at'], id = m['id'];
     if (out.length === 50) break;
     if (!words.trim() || typeof at !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) continue;
