@@ -1,6 +1,6 @@
 import { Menu, powerMonitor, screen, systemPreferences, type MenuItemConstructorOptions } from 'electron';
 import { AGENT_IDS } from '../core/agents.ts';
-import { Brain, RUN, type Level } from '../core/brain.ts';
+import { Brain, type Level } from '../core/brain.ts';
 import { GROUPS, type Clip, type Group } from '../core/clip.ts';
 import { Motion } from '../core/motion.ts';
 import type { Mood } from '../core/news.ts';
@@ -9,6 +9,7 @@ import { lineOf } from '../core/ink.ts';
 import { drawPoco, GRID, type Anchors } from '../core/poco.ts';
 import { REST } from '../core/pose.ts';
 import { Reminders, type Due, type Kind } from '../core/reminders.ts';
+import { runOf } from '../core/running.ts';
 import { drawScene } from '../core/scene.ts';
 import { Senses, type Sense } from '../core/senses.ts';
 import { zoom, type Settings } from '../core/settings.ts';
@@ -100,6 +101,7 @@ export class Companion {
   pressed = false;
   private playingKey = '';
   private roamKey = '';
+  private run: Clip;
   private dizzyNext = false;
   /** Whether Poco was thrown and has not landed yet, as far as Poco knows. */
   private flying = false;
@@ -147,6 +149,8 @@ export class Companion {
     this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
     this.brain = new Brain({ clips: o.clips, settings, random: Math.random });
     this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * zoom(s.scale) });
+    this.motion.pace = s.running.speed;
+    this.run = runOf(s.running);
     this.reminders = new Reminders({ settings, now, since: s.lastSeen });
     this.wander = new Wander({ settings, random: Math.random, now });
     this.toy = new Toy({ settings, screens, cursor: this.readCursor, velocity: () => this.senses.velocity(), motion: this.motion, brain: this.brain });
@@ -221,6 +225,8 @@ export class Companion {
       this.pet.setScale(zoom(after.scale));
       this.motion.resize(GRID * zoom(after.scale));
     }
+    this.motion.pace = after.running.speed;
+    this.run = runOf(after.running);
     if (after.startAtLogin !== before.startAtLogin) this.login(after.startAtLogin);
     // Turning this on is the only thing that makes the system ask for permission.
     if (after.typing && !before.typing) this.keys.askPermission();
@@ -349,7 +355,7 @@ export class Companion {
     const phase = this.motion.visiting, { trip } = this;
     if (phase !== trip.phase) {
       trip.phase = phase;
-      if (phase === 'go' || phase === 'back') { this.brain.perform(RUN, trip.level, now); return; }
+      if (phase === 'go' || phase === 'back') { this.brain.perform(this.run, trip.level, now); return; }
       this.end('run');
       if (phase === 'stay') this.arrive();
       const { wish } = this;
@@ -590,7 +596,7 @@ export class Companion {
       this.drawnView = view;
       const sliding = this.motion.sliding && heading !== 0 && !clip?.roam;
       const { pose, cues, seconds } = this.stage.frame({
-        now, playing: sliding ? { ...playing, clip: RUN, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
+        now, playing: sliding ? { ...playing, clip: this.run, startedAt: 0 } : playing, onCloud: this.motion.onCloud, breath: this.reminders.breath(now), eyeFollow: s.animations['eye-follow']?.on !== false,
         keen, pointer: { x: head.x - this.anchors.head.x, y: head.y - this.anchors.head.y },
       });
       if (heading) pose.facing = heading;

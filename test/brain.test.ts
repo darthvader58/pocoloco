@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { Brain, RUN, SLEEP } from '../src/core/brain.ts';
+import { Brain, SLEEP } from '../src/core/brain.ts';
 import type { Clip } from '../src/core/clip.ts';
+import { RUNS } from '../src/core/running.ts';
 import { parseSettings, type Settings } from '../src/core/settings.ts';
 
 const clip = (id: string, group: Clip['group'], more: Partial<Clip> = {}): Clip =>
@@ -176,7 +177,7 @@ test('Poco has no random ideas while you hover, but does soon after', () => {
   expect(clip).not.toBeNull();
 });
 test('running is not a trick, but Poco can do it', () => {
-  const b = make();
+  const b = make(), RUN = RUNS.trot;
   expect(b.perform(RUN, 4, 0)).toBe(true);
   expect(b.tick(60_000, here).clip).toBe(RUN);
   b.stop('run');

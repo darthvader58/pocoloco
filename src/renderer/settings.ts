@@ -5,6 +5,7 @@ import { DEFAULT_LOOK, PRESETS, type Look } from '../core/look.ts';
 import { PixelBuffer } from '../core/pixels.ts';
 import { drawPoco, FLOOR, GRID, type Anchors } from '../core/poco.ts';
 import { REST, type Pose } from '../core/pose.ts';
+import { runOf, RUNS, RUN_STYLES } from '../core/running.ts';
 import { drawClip, drawScene } from '../core/scene.ts';
 import { DEFAULTS, type Message, type Settings } from '../core/settings.ts';
 import { SHORTCUTS } from '../core/shortcuts.ts';
@@ -109,19 +110,21 @@ const buffer = new PixelBuffer(GRID, GRID);
 const paint = (canvas: HTMLCanvasElement, x = 0, y = 0): void =>
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(buffer.data), GRID, GRID), -x, -y);
 
-/** A small picture of Poco that moves while it can be seen. */
-function mini(look: () => Look, pose: Partial<Pose>, [x, y, w, h]: [number, number, number, number], zoom = 1): HTMLCanvasElement {
+type Part = [x: number, y: number, w: number, h: number];
+/** A small picture that moves while it can be seen. */
+function film(draw: (seconds: number) => void, [x, y, w, h]: Part): HTMLCanvasElement {
   const canvas = make('canvas', { width: w, height: h, 'aria-hidden': 'true' });
-  canvas.style.width = `${w * zoom}px`;
-  canvas.style.height = `${h * zoom}px`;
-  minis.set(canvas, { draw: t => { buffer.clear(); drawPoco(buffer, { ...REST, ...pose }, look(), t); paint(canvas, x, y); } });
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  minis.set(canvas, { draw: t => { buffer.clear(); draw(t); paint(canvas, x, y); } });
   watch.observe(canvas);
   return canvas;
 }
+const mini = (look: () => Look, pose: Partial<Pose>, part: Part): HTMLCanvasElement => film(t => drawPoco(buffer, { ...REST, ...pose }, look(), t), part);
 
 // Tabs
 
-const HEAD: [number, number, number, number] = [18, 14, 60, 54], WHOLE: [number, number, number, number] = [10, 28, 76, 60];
+const HEAD: Part = [18, 14, 60, 54], WHOLE: Part = [10, 28, 76, 60], ALL: Part = [6, 6, 84, 82];
 const look = (): Look => state.settings.look;
 const inColor = (more: Partial<Look>): Look => ({ ...DEFAULT_LOOK, ...look(), ink: 'off', ...more });
 const colors = {} as Record<'body' | 'ears' | 'belly' | 'collar', HTMLInputElement>;
@@ -153,7 +156,7 @@ function coat(): HTMLElement[] {
 }
 
 function tail(): HTMLElement[] {
-  const pose = { view: 'side', sit: 0 } as const, area: [number, number, number, number] = [6, 14, 84, 74];
+  const pose = { view: 'side', sit: 0 } as const, area: Part = [6, 14, 84, 74];
   const picture = (more: Partial<Look['tail']>) => mini(() => ({ ...look(), tail: { ...look().tail, ...more } }), pose, area);
   return [
     choices('Shape', ([['stub', 'Short'], ['curl', 'Curly'], ['long', 'Long']] as const).map(([id, name]) => ({ id, name, picture: picture({ shape: id }) })), s => s.look.tail.shape, shape => ({ look: { tail: { shape } } })),
@@ -298,12 +301,16 @@ function everyday(): HTMLElement[] {
   follow.push(s => { wait.hidden = !MAC || !s.typing || state.listening; });
   const project = make('button', { type: 'button', className: 'button' }, 'Open the project page');
   project.addEventListener('click', () => window.poco.open('project'));
+  const running = choices('How Poco runs', RUN_STYLES.map(id => ({ id, name: RUNS[id].name, picture: film(t => drawClip(buffer, runOf({ style: id, speed: state.settings.running.speed }), t, look(), 1), ALL) })),
+    s => s.running.style, style => { show(runOf({ ...state.settings.running, style })); return { running: { style } }; });
+  running.append(slider('Running speed', [0.4, 2.4, 0.1], v => `${Math.round(v * 100)}%`, s => s.running.speed, speed => ({ running: { speed } }), 'When Poco comes to you, strolls over or goes home. Tricks have their own speed.'));
   return [
     section('You and Poco',
       words('Your name', 40, 'Mina', s => s.name, name => ({ name }), 'Poco uses it in reminders. It stays on this computer.'),
       toggle('Come by and talk', s => s.talk, talk => ({ talk }), 'Every few minutes Poco strolls over to say something.'),
       toggle('Calm mode', s => s.calm, calm => ({ calm }), 'Poco stays in one place and moves less.')),
     choices('Size', ([['1', 'Small'], ['2', 'Medium'], ['3', 'Large']] as const).map(([id, name]) => ({ id, name })), s => String(s.scale) as '1', id => ({ scale: Number(id) as 1 })),
+    running,
     section('Sound', slider('Volume', [0, 1, 0.05], v => (v === 0 ? 'Off' : `${Math.round(v * 100)}%`), s => s.volume, volume => ({ volume }))),
     section('Keyboard',
       toggle('Shortcuts', s => s.shortcuts, shortcuts => ({ shortcuts }), 'They work in every app. Other apps do not get these keys, unless you share them below.'),
