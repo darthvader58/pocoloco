@@ -254,11 +254,22 @@ test('peeking hides about half of Poco at the edge until told to come back', () 
 });
 
 test('hiding far away takes longer, so that Poco never shoots across the screen', () => {
-  const m = motion([left], { x: 600, y: 300 });
+  const wide = { x: 0, y: 0, width: 3000, height: 900 }, m = motion([wide], { x: 1500, y: 300 });
   m.peek(true);
   let last = m.place;
-  for (const p of run(m, 8)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(RUN_SPEED * 1.6); last = p; }
-  expect(last.x + SIZE / 2).toBeGreaterThan(left.width - 60);
+  for (const p of run(m, 10)) { expect(Math.abs(p.x - last.x) * 60).toBeLessThan(RUN_SPEED * 1.01); last = p; }
+  expect(last.x + SIZE / 2).toBeGreaterThan(wide.width - 60);
+});
+
+test('Poco gets going gently on the way home after an interruption', () => {
+  const m = motion([left], { x: 600, y: 300 });
+  m.peek(true);
+  let last = run(m, 8).at(-1)!;
+  m.peek(false);
+  const speeds = run(m, 1).map(p => { const v = Math.abs(p.x - last.x) * 60; last = p; return v; });
+  expect(speeds[0]).toBeLessThan(RUN_SPEED * 0.2);
+  expect(speeds.at(-1)).toBeCloseTo(RUN_SPEED, 0);
+  expect(run(m, 8).at(-1)).toEqual({ x: 600, y: 300 });
 });
 
 test('changing size keeps Poco on the floor and on screen', () => {

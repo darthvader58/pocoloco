@@ -6,6 +6,7 @@ import { AGENTS } from '../core/agents.ts';
 import type { Clip } from '../core/clip.ts';
 import type { Proc } from '../core/commands.ts';
 import { DEFAULT_LOOK } from '../core/look.ts';
+import { RUN_SPEED } from '../core/motion.ts';
 import { PixelBuffer, type Point } from '../core/pixels.ts';
 import { BALL } from '../core/effects.ts';
 import { GRID } from '../core/poco.ts';
@@ -65,8 +66,12 @@ const settle = async (poco: Companion, ms: number, until?: () => boolean): Promi
   }
   return until === undefined;
 };
-/** The longest that Poco may take to get somewhere, in seconds. Large screens take a while at a calm pace. */
-const TRIP = 15;
+/** The longest that Poco may take to get somewhere, in seconds: the way across all screens at the usual pace, and time to spare. */
+const longest = (): number => {
+  const all = screen.getAllDisplays().map(d => d.workArea);
+  const across = (from: 'x' | 'y', size: 'width' | 'height') => Math.max(...all.map(a => a[from] + a[size])) - Math.min(...all.map(a => a[from]));
+  return Math.hypot(across('x', 'width'), across('y', 'height')) / RUN_SPEED + 10;
+};
 const expectThat = (ok: boolean, what: string): void => { if (!ok) report(`start-up test: ${what}`); };
 const click = (window: Companion['pet']['window'], cursor: Point, type: 'mouseDown' | 'mouseUp'): void => {
   const { x, y } = window.getBounds();
@@ -273,7 +278,7 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   const spot = { x: workArea.x + Math.round(workArea.width * 0.4), y: workArea.y + Math.round(workArea.height * 0.4) };
   await glideTo(poco, cursor, spot, 300);
   expectThat(await settle(poco, 1500, () => poco.brain.current === 'run'), 'Poco should run to where you point');
-  expectThat(await settle(poco, TRIP * 1000, () => poco.motion.visiting === 'stay'), 'Poco should arrive');
+  expectThat(await settle(poco, longest() * 1000, () => poco.motion.visiting === 'stay'), 'Poco should arrive');
   const at = poco.motion.step(0), gap = Math.abs(at.x + (GRID * zoom(poco.settings().scale)) / 2 - spot.x);
   expectThat(gap < 90, `Poco should stop beside the cursor, but was ${Math.round(gap)} px away`);
   Object.assign(cursor, away);
@@ -286,7 +291,7 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   await settle(poco, 12_000, () => poco.motion.visiting !== 'stay');
   const stayed = (Date.now() - arrived) / 1000;
   expectThat(stayed > 4.8 && stayed < 10.3, `Poco should stay 5 to 10 seconds, not ${stayed.toFixed(1)} (then: ${poco.motion.visiting}, ${poco.brain.current || 'nothing'}, "${poco.words() ?? ''}")`);
-  expectThat(await settle(poco, TRIP * 1000, () => poco.motion.visiting === null), 'Poco should go home');
+  expectThat(await settle(poco, longest() * 1000, () => poco.motion.visiting === null), 'Poco should go home');
   const back = poco.motion.step(0);
   // The test moves the ground by 2 pixels, and GitHub's Mac by another one whenever a program starts.
   expectThat(back.x === home.x && Math.abs(back.y - home.y) <= 3, `home should be where it was, but is off by ${back.x - home.x}, ${back.y - home.y}`);
@@ -357,13 +362,13 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
   poco.sense(['near']);
   await settle(poco, 60);
   expectThat(poco.motion.visiting !== 'go' || poco.brain.current === 'run', `Poco should keep running past the cursor, not ${poco.brain.current}`);
-  expectThat(await settle(poco, TRIP * 1000, () => poco.words() === 'Just checking on you.'), 'Poco should stroll over and say something');
+  expectThat(await settle(poco, longest() * 1000, () => poco.words() === 'Just checking on you.'), 'Poco should stroll over and say something');
   poco.motion.endVisit();
-  await settle(poco, TRIP * 1000, () => poco.motion.visiting === null);
+  await settle(poco, longest() * 1000, () => poco.motion.visiting === null);
 
   Object.assign(cursor, { x: a.x + 500, y: a.y + 300 });
   poco.remind({ kind: 'relax', text: 'Time for a little break.' });
-  expectThat(await settle(poco, TRIP * 1000, () => poco.brain.current === 'sign-holder'), 'Poco should come over with a sign');
+  expectThat(await settle(poco, longest() * 1000, () => poco.brain.current === 'sign-holder'), 'Poco should come over with a sign');
   expectThat(bubble.visible, 'the reminder should be readable');
   Object.assign(cursor, poco.nose());
   await settle(poco, 60);
@@ -374,7 +379,7 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
   Object.assign(cursor, { x: 5, y: 5 });
   expectThat(poco.brain.current === 'breathe' && (poco.words() ?? '').startsWith('Breathe in'), `a click should start breathing, not ${poco.brain.current || 'nothing'}`);
   poco.act(SHORTCUTS.find(s => s.action === 'relax')!);
-  expectThat(await settle(poco, TRIP * 1000, () => poco.motion.visiting === null), 'Poco should go home after relaxing');
+  expectThat(await settle(poco, longest() * 1000, () => poco.motion.visiting === null), 'Poco should go home after relaxing');
   for (const s of SHORTCUTS) if (s.trick) {
     poco.act(s);
     await settle(poco, 60);
@@ -426,7 +431,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
     poco.setPeek(false);
     poco.motion.endVisit();
     poco.brain.stop(poco.brain.current);
-    await pass(TRIP, () => poco.motion.visiting === null && !poco.motion.away && !poco.motion.gliding && !poco.brain.current);
+    await pass(longest(), () => poco.motion.visiting === null && !poco.motion.away && !poco.motion.gliding && !poco.brain.current);
   };
   /** Drags Poco along the floor, or up into the air, and lets go fast. */
   const throwAway = async (up: number): Promise<void> => {
@@ -506,7 +511,7 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
   const visit = async (): Promise<void> => {
     Object.assign(cursor, { x: a.x + Math.round(a.width * 0.3), y: a.y + Math.round(a.height * 0.5) });
     poco.act(SHORTCUTS.find(s => s.action === 'come')!);
-    expectThat(await pass(TRIP, () => poco.motion.visiting === 'stay'), 'Poco should arrive');
+    expectThat(await pass(longest(), () => poco.motion.visiting === 'stay'), 'Poco should arrive');
   };
   await visit();
   await pass(0.1);
@@ -540,6 +545,10 @@ async function touch({ poco, cursor }: Setup): Promise<void> {
   poco.act(SHORTCUTS.find(s => s.action === 'come')!);
   await pass(0.1);
   expectThat(poco.brain.tick(Date.now(), { hour: 12, idleSeconds: 0, canRoam: false }).clip?.name === 'Proud prance', 'Poco should run the way you chose');
+  poco.change({ running: { style: 'gallop' } });
+  poco.act(SHORTCUTS.find(s => s.action === 'come')!);
+  await pass(0.1);
+  expectThat(poco.brain.tick(Date.now(), { hour: 12, idleSeconds: 0, canRoam: false }).clip?.name === 'Puppy gallop', 'a new way of running should count when you call Poco again on the way');
   poco.change({ running: DEFAULTS.running });
   await rest();
 }
@@ -607,7 +616,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(await pass(125, says('first')), 'a message should arrive on time');
   await pass(3);
   key('R');
-  expectThat(await pass(TRIP, says('Breathe')), 'relaxing should start during a reminder');
+  expectThat(await pass(longest(), says('Breathe')), 'relaxing should start during a reminder');
   key('R');
   leave('second');
   expectThat(await pass(125, says('second')), 'relaxing during a reminder should not hold up the next one');
@@ -619,7 +628,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   key('C');
   await pass(0.2);
   expectThat(poco.motion.visiting === 'go' && plays('run')(), `Poco should run when called during a reminder, not ${poco.brain.current}`);
-  expectThat(await pass(TRIP, plays('sign-holder')) && says('second')(), 'Poco should still have the message after running over');
+  expectThat(await pass(longest(), plays('sign-holder')) && says('second')(), 'Poco should still have the message after running over');
   click();
   await pass(1);
   expectThat(store.get().messages.length === 0, 'a message that was read should be gone');
@@ -644,7 +653,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   poco.change({ messages: [] });
 
   key('R');
-  await pass(TRIP, says('Breathe'));
+  await pass(longest(), says('Breathe'));
   poco.trick('howl');
   await pass(9);
   expectThat(plays('breathe')(), `Poco should breathe again after a trick, not ${poco.brain.current || 'nothing'}`);
@@ -654,7 +663,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   expectThat(poco.motion.visiting === 'go' && plays('run')(), `Poco should run when called while relaxing, not ${poco.brain.current}`);
   await calmDown();
   key('R');
-  await pass(TRIP, says('Breathe'));
+  await pass(longest(), says('Breathe'));
   leave('later');
   const zero = await pass(70, () => (poco.words() ?? '').endsWith(' 0:00') || says('That was lovely')());
   expectThat(zero && says('That was lovely')(), `Poco should end with a kind word, not "${poco.words()}"`);
@@ -666,7 +675,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
     key('R');
     await pass(0.3);
     disturb();
-    expectThat(await pass(TRIP, says('Breathe')), `relaxing should still start when ${what} on the way`);
+    expectThat(await pass(longest(), says('Breathe')), `relaxing should still start when ${what} on the way`);
     await calmDown();
   }
 
@@ -686,7 +695,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   poco.trick('howl');
   await pass(0.1);
   expectThat(poco.motion.visiting !== 'go' || plays('run')(), 'Poco should not slide along while doing a trick');
-  expectThat(await pass(TRIP, plays('howl')), 'the trick should follow on arrival');
+  expectThat(await pass(longest(), plays('howl')), 'the trick should follow on arrival');
   await pass(4);
   expectThat(plays('howl')(), `the trick should play to its end, not ${poco.brain.current || 'nothing'}`);
   await calmDown();
