@@ -8,10 +8,13 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 - Three new ways to run: a happy trot, a puppy gallop and a proud prance. You can choose one under **Everyday** in the settings, and the run from before is still there as the classic run.
 - **Running speed**, also under **Everyday**.
+- **How long words stay**, also under **Everyday**: from 5 seconds to 2 minutes.
 
 ### Changed
 
 - Poco runs less than half as fast as before, so that you can see the legs move. Long ways no longer make Poco faster.
+- Everything Poco says goes away after 30 seconds, or as soon as you click it. Before, each kind of message had its own time. If you are away, news still waits until you are back.
+- A click on the words of a break reminder only takes them away. To breathe together, click Poco.
 
 ### Fixed
 

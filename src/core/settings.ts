@@ -32,6 +32,8 @@ export interface Settings {
   shortcuts: boolean;
   /** Whether Poco comes by now and then to say something. */
   talk: boolean;
+  /** How long Poco's words stay if you don't click them away, in seconds. */
+  wordsStay: number;
   /** What Poco keeps an eye on for you. Nothing, until you choose something. `loadPercent` is a share of all processor cores. */
   watch: { agents: Record<AgentId, boolean>; commands: boolean; commandMinutes: number; load: boolean; loadPercent: number; loadMinutes: number; ignored: string[]; docker: boolean; kubernetes: boolean };
   running: Running;
@@ -62,6 +64,7 @@ export const DEFAULTS: Settings = {
   typing: false,
   shortcuts: true,
   talk: true,
+  wordsStay: 30,
   watch: { agents: Object.fromEntries(AGENT_IDS.map(id => [id, false])) as Record<AgentId, boolean>, commands: false, commandMinutes: 5, load: false, loadPercent: 50, loadMinutes: 10, ignored: [], docker: false, kubernetes: false },
   running: { style: 'trot', speed: 1 },
   lastSeen: null,
@@ -183,6 +186,7 @@ function repair(raw: unknown, or: Settings): Settings {
     typing: flag(s['typing'], or.typing),
     shortcuts: flag(s['shortcuts'], or.shortcuts),
     talk: flag(s['talk'], or.talk),
+    wordsStay: whole(s['wordsStay'], 5, 120, or.wordsStay),
     watch: repairWatch(s['watch'], or.watch),
     running: { style: pick(running['style'], RUN_STYLES, or.running.style), speed: num(running['speed'], 0.4, 2.4, or.running.speed) },
     lastSeen: typeof s['lastSeen'] === 'number' && Number.isFinite(s['lastSeen']) ? s['lastSeen'] : or.lastSeen,

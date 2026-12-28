@@ -349,9 +349,18 @@ async function words(poco: Companion, cursor: Point): Promise<void> {
     expectThat(w.x >= a.x && w.y >= a.y && w.x + w.width <= a.x + a.width && w.y + w.height <= a.y + a.height, 'the bubble should be on the screen');
   }
   expectThat(bubble.clickable, 'you should be able to click away what Poco says');
-  poco.say('', 0);
-  await settle(poco, 100);
-  expectThat(!bubble.visible, 'the bubble should go away');
+  const clickWords = async (): Promise<void> => {
+    await settle(poco, 300, () => bubble.visible);
+    const { width, height } = bubble.window.getBounds();
+    bubble.window.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(width / 2), y: Math.round(height / 2), button: 'left', clickCount: 1 });
+  };
+  poco.trick('high-five');
+  await clickWords();
+  expectThat(await settle(poco, 2000, () => !bubble.visible), 'the bubble should go away when you click it, whatever Poco is doing');
+  poco.remind({ kind: 'relax', text: 'Shall we slow down?' });
+  await clickWords();
+  expectThat(await settle(poco, 2000, () => poco.words() === null), `a click on the words should only take them away, but Poco says "${poco.words()}"`);
+  expectThat(await settle(poco, longest() * 1000, () => poco.motion.visiting === null), 'Poco should go home once you have read the reminder');
   poco.change({ note: 'Buy milk' });
   expectThat(await settle(poco, 2000, () => bubble.visible), 'a pinned note should show');
   expectThat(!bubble.clickable, 'a pinned note should not catch clicks that are meant for the app below');
@@ -709,6 +718,22 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   await pass(2);
   await calmDown();
 
+  // Words stay for as long as you like
+  for (const wordsStay of [5, 60]) {
+    poco.change({ wordsStay });
+    key('T');
+    expectThat(!await pass(wordsStay - 1, () => poco.words() === null), `words should stay for ${wordsStay} seconds`);
+    expectThat(await pass(2, () => poco.words() === null), `words should be gone after ${wordsStay} seconds, not still say "${poco.words()}"`);
+    Object.assign(cursor, { x: 200, y: 200 });
+    poco.remind({ kind: 'water', text: 'Time for some water.' });
+    expectThat(await pass(longest(), plays('raincloud')), 'a reminder should wait until Poco has come to you, however short the time');
+    expectThat(!await pass(wordsStay - 1, () => poco.words() === null), `a reminder should stay for ${wordsStay} seconds`);
+    expectThat(await pass(2, () => poco.words() === null), `a reminder should be gone after ${wordsStay} seconds`);
+    expectThat(await pass(longest(), () => poco.motion.visiting === null), 'Poco should go home after a reminder that nobody answered');
+    await calmDown();
+  }
+  poco.change({ wordsStay: DEFAULTS.wordsStay });
+
   // Naps
   person.idle = 4000;
   expectThat(await pass(30, () => poco.brain.asleep), 'Poco should fall asleep');
@@ -752,8 +777,16 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   await agent('claude.1', 'needs-you', () => plays('paw-on-glass')() && says('Claude is asking')(), 'Poco should call you again');
   click();
   await agent('claude.1', 'done', () => plays('done-dance')() && says('Claude is done')(), 'Poco should cheer');
-  await pass(8);
-  expectThat(poco.words() === null, 'good news should not stay for long');
+  await pass(20);
+  expectThat(says('Claude is done')(), 'there should be time to read good news');
+  await agent('claude.1', 'working', plays('thinking-tilt'), 'Poco should think along again');
+  await agent('claude.1', 'done', plays('done-dance'), 'Poco should cheer again, even if the last words are still there');
+  await pass(20);
+  expectThat(says('Claude is done')(), 'the time should start again with new words');
+  await agent('claude.1', 'working', plays('thinking-tilt'), 'Poco should think along once more');
+  await agent('claude.1', 'needs-you', says('Claude is asking'), 'a question should not wait until other words are gone');
+  expectThat(!await pass(26, () => poco.words() === null), 'a question should stay for 30 seconds too');
+  expectThat(await pass(6, () => poco.words() === null), 'words should go away on their own after 30 seconds');
 
   // Somebody who is away finds all of it when they are back.
   person.idle = 200;
@@ -764,7 +797,7 @@ async function time({ poco, person, store, cursor }: Setup): Promise<void> {
   person.idle = 0;
   await pass(3);
   expectThat(says('Claude ran into a problem.')(), 'there should be time to read it');
-  expectThat(await pass(25, () => poco.words() === null), 'then it should go');
+  expectThat(await pass(35, () => poco.words() === null), 'then it should go');
   await calmDown();
 
   // Whoever clicks it away right after coming back does not want to hear it again.

@@ -12,7 +12,7 @@ test('the defaults match the design', () => {
     version: 2, scale: 1, volume: 0, calm: false, typing: false, startAtLogin: false,
     relax: { minutes: 2, everyMinutes: 90, breatheIn: 4, breatheOut: 6 },
     stretchEvery: 50, waterEvery: 45, focus: { work: 25, rest: 5, rounds: 4 }, messages: [], note: '', name: '',
-    running: { style: 'trot', speed: 1 },
+    running: { style: 'trot', speed: 1 }, wordsStay: 30,
   });
   expect(DEFAULTS.look).toEqual(DEFAULT_LOOK);
 });
@@ -51,11 +51,18 @@ test('how Poco runs can be changed one thing at a time, within limits', () => {
   expect(parseSettings({ name: 'Mina' }).running).toEqual(DEFAULTS.running);
 });
 
+test('how long words stay can be changed, within limits', () => {
+  const s = cleanPatch({ wordsStay: 60 }, DEFAULTS);
+  expect(s.wordsStay).toBe(60);
+  for (const wordsStay of [0, 4, 121, -30, 'long', null]) expect(cleanPatch({ wordsStay }, s).wordsStay).toBe(60);
+  expect(parseSettings({ name: 'Mina' }).wordsStay).toBe(30);
+});
+
 test('good settings come back unchanged', () => {
   const s = {
     ...DEFAULTS, name: 'Mina', scale: 3, home: { x: -200, y: 40 },
     look: { ...DEFAULT_LOOK, ink: 'inverted', marking: 'socks', tail: { speed: 2, width: 0.5, shape: 'curl', style: 'helicopter', followMood: false } },
-    animations: { howl: { on: false, often: 'rare' } }, running: { style: 'prance', speed: 1.7 },
+    animations: { howl: { on: false, often: 'rare' } }, running: { style: 'prance', speed: 1.7 }, wordsStay: 45,
     messages: [{ id: 'a', text: 'Call नानी 💛', at: '18:30', daily: true }],
   };
   expect(parseSettings(JSON.parse(JSON.stringify(s)))).toEqual(s);

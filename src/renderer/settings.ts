@@ -26,6 +26,7 @@ const save = (change: Change): void => window.poco.patch(change);
 
 type Child = Node | string;
 const minutes = (v: number): string => (v === 1 ? '1 minute' : `${v} minutes`);
+const seconds = (v: number): string => `${v} seconds`;
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [name, v] of Object.entries(props)) {
@@ -202,7 +203,6 @@ function tricks(clips: Clip[]): HTMLElement[] {
 }
 
 function breaks(): HTMLElement[] {
-  const seconds = (v: number): string => `${v} seconds`;
   const list = make('ul', { className: 'messages' }), empty = make('p', { className: 'note' }, 'Nothing yet. Write something below, and Poco brings it to you at that time.');
   follow.push(s => {
     empty.hidden = s.messages.length > 0;
@@ -308,6 +308,7 @@ function everyday(): HTMLElement[] {
     section('You and Poco',
       words('Your name', 40, 'Mina', s => s.name, name => ({ name }), 'Poco uses it in reminders. It stays on this computer.'),
       toggle('Come by and talk', s => s.talk, talk => ({ talk }), 'Every few minutes Poco strolls over to say something.'),
+      slider('How long words stay', [5, 120, 5], seconds, s => s.wordsStay, wordsStay => ({ wordsStay }), 'Click them to make them go away sooner. If you are away, news waits until you are back.'),
       toggle('Calm mode', s => s.calm, calm => ({ calm }), 'Poco stays in one place and moves less.')),
     choices('Size', ([['1', 'Small'], ['2', 'Medium'], ['3', 'Large']] as const).map(([id, name]) => ({ id, name })), s => String(s.scale) as '1', id => ({ scale: Number(id) as 1 })),
     running,

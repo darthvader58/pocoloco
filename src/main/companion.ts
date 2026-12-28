@@ -29,7 +29,7 @@ const HEARTS_MS = 1600;
 const QUIET = new Set(['guard-dog', 'thinking-tilt']);
 /** One of these is picked each time you start to type. */
 const TYPING = ['paw-typing', 'key-stomp'];
-/** How long a reminder waits for you before Poco gives up and goes home, in seconds. */
+/** After how long without a sign of you Poco takes it that you are away, and how long Poco waits beside you to breathe, in seconds. */
 const PATIENCE = 60;
 const GROUP_NAMES: Record<Group, string> = { touch: 'With you', alone: 'On their own', god: 'Small miracles', helper: 'Helping out' };
 const VOLUMES = [['Off', 0], ['Quiet', 0.25], ['Normal', 0.6], ['Loud', 1]] as const;
@@ -51,7 +51,7 @@ const ENDS: Partial<Record<Sense, string[]>> = {
 };
 const REMINDER_CLIPS: Record<Kind, string> = { relax: 'sign-holder', stretch: 'downward-dog', water: 'raincloud', message: 'sign-holder' };
 const NEWS_CLIPS: Record<Mood, string> = { question: 'paw-on-glass', trouble: 'paw-on-glass', hot: 'overheat', calm: 'shake-off', done: 'done-dance' };
-/** How long Poco calls you, in seconds. The bubble may stay for longer. */
+/** How long Poco calls you, in seconds. The words may stay for longer. */
 const CALLING = 20;
 const GREETINGS = ['head-tilt', 'play-bow', 'high-five', 'welcome-home'];
 
@@ -116,7 +116,8 @@ export class Companion {
   private trip: { phase: Motion['visiting']; level: Level; arrive: (() => void) | null } = { phase: null, level: 1, arrive: null };
   /** A trick that you asked for on the way, which has to wait until Poco gets there. */
   private wish = '';
-  private speech: { text: string; until: number } | null = null;
+  /** What Poco says, until when it stays, and until when nothing newer may take its place. */
+  private speech: { text: string; until: number; least: number } | null = null;
   private reminder: Due | null = null;
   private waiting: Due[] = [];
   /** Your own messages that came while nobody was there. */
@@ -146,7 +147,7 @@ export class Companion {
     this.watching = o.watching;
     const s = this.settings(), settings = () => this.settings(), now = Date.now();
     this.pet = new PetWindow({ grid: GRID, scale: zoom(s.scale), overFullscreen: s.overFullscreen });
-    this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.answer() });
+    this.bubble = new BubbleWindow({ overFullscreen: s.overFullscreen, onClick: () => this.acknowledge() });
     this.brain = new Brain({ clips: o.clips, settings, random: Math.random });
     this.motion = new Motion({ areas: screens(), home: s.home, size: GRID * zoom(s.scale) });
     this.motion.pace = s.running.speed;
@@ -279,30 +280,30 @@ export class Companion {
     }
   }
 
-  /** A click on Poco or on the bubble. Returns whether it answered something Poco asked. */
+  /** A click on Poco. Returns whether it answered something Poco asked. */
   private answer(): boolean {
     const now = Date.now();
     if (this.peeking) { this.setPeek(false); return true; }
     if (this.brain.current === 'high-five') { this.brain.stop('high-five'); this.heartsAt = now; return true; }
     if (this.relaxing === 'soon') return true;
+    if (this.reminder?.kind === 'relax') { this.relax(); return true; }
+    return this.acknowledge();
+  }
+
+  /** You have read what Poco says, so it goes away. Returns whether there was something. */
+  private acknowledge(): boolean {
     if (this.relaxing === 'now') { this.endRelax(false); return true; }
-    if (this.reminder) {
-      const { kind } = this.reminder;
-      this.endReminder();
-      if (kind === 'relax') this.relax();
-      else { this.heartsAt = now; this.motion.endVisit(); }
-      return true;
-    }
-    if (this.speech) {
-      // You have read it. Whatever came in after that is still news.
+    if (!this.speech) return false;
+    if (this.reminder) { this.endReminder(); this.motion.endVisit(); }
+    else {
+      // Whatever came in after that is still news.
       const { desk } = this.watching;
       if (desk.look()?.text === this.speech.text) desk.clear();
       this.stopCalling();
       this.speech = null;
-      this.heartsAt = now;
-      return true;
     }
-    return false;
+    this.heartsAt = Date.now();
+    return true;
   }
 
   act(shortcut: Shortcut): void {
@@ -393,19 +394,32 @@ export class Companion {
 
   // Talking
 
-  say(text: string, seconds: number): void { this.speech = { text, until: Date.now() + seconds * 1000 }; }
+  /** Says something, for as long as you like words to stay. After `least` seconds something newer may take its place. */
+  say(text: string, least: number): void {
+    const now = Date.now();
+    this.speech = { text, until: now + this.settings().wordsStay * 1000, least: now + least * 1000 };
+  }
 
-  /** Comes over to tell you something, and waits a minute for a click. */
+  /** Whether something new has to wait, because Poco has only just begun to say something. */
+  private talking(now: number): boolean { return this.speech !== null && (this.holding || now < this.speech.least); }
+
+  /** Comes over to tell you something, and waits for a click. */
   remind(due: Due): void {
     this.reminder = due;
-    this.say(due.text, PATIENCE);
+    this.say(due.text, this.settings().wordsStay);
     this.bring(due);
   }
 
   private bring(due: Due): void {
-    const tell = (): void => { if (this.reminder === due) this.brain.play(REMINDER_CLIPS[due.kind], 5, Date.now()); };
-    if (this.settings().calm) tell();
-    else this.go(this.readCursor(), PATIENCE, 5, tell);
+    const { calm, wordsStay } = this.settings();
+    const tell = (): void => {
+      if (this.reminder !== due) return;
+      // The time counts from when Poco is with you.
+      this.say(due.text, wordsStay);
+      this.brain.play(REMINDER_CLIPS[due.kind], 5, Date.now());
+    };
+    if (calm) tell();
+    else this.go(this.readCursor(), wordsStay, 5, tell);
   }
 
   /** `seen` is false when nobody was there. Your own messages then come back later. */
@@ -477,7 +491,7 @@ export class Companion {
     // It was there long enough, you clicked it away, or the question was answered.
     if (this.told && this.speech?.text === this.told.text && (this.holding ? !news : this.told.mood === 'question' && state !== 'needs-you')) this.speech = null;
     if (this.told && this.speech?.text !== this.told.text) { this.stopCalling(); this.told = null; this.holding = false; }
-    if (news && news.text !== this.told?.text && !this.reminder && this.relaxing === 'no' && !focusing && (!this.speech || this.holding)) {
+    if (news && (news.text !== this.told?.text || !this.talking(now)) && !this.reminder && this.relaxing === 'no' && !focusing && (!this.talking(now) || this.holding)) {
       this.stopCalling();
       this.told = { ...news, at: now };
       this.brain.tick(now, this.surroundings());
@@ -486,7 +500,7 @@ export class Companion {
     }
     if (this.told) {
       // While you are away the bubble stays, and more news joins it.
-      if (away || this.holding) this.speech!.until = Math.max(this.speech!.until, now + 8000);
+      if (away || this.holding) this.speech = { text: this.told.text, until: now + this.settings().wordsStay * 1000, least: Math.max(this.speech!.least, now + 8000) };
       if (!away) watching.desk.clear();
       this.holding = away;
       // Nobody sees it, so it would only cost processor time.
@@ -512,7 +526,7 @@ export class Companion {
     if (this.idleSeconds > 300) this.reminders.away(now);
     this.waiting.push(...this.reminders.tick(now));
     if (this.idleSeconds < 5) this.waiting.push(...this.unseen.splice(0));
-    if (!this.reminder && !this.speech && this.relaxing === 'no' && this.waiting.length) this.remind(this.waiting.shift()!);
+    if (!this.reminder && !this.talking(now) && this.relaxing === 'no' && this.waiting.length) this.remind(this.waiting.shift()!);
     this.rememberSeen(now, 60_000);
     // A trick or a trip came in between, but you are still typing or breathing.
     if (this.relaxing === 'now' && !this.brain.current) this.brain.play('breathe', 5, now);
@@ -548,9 +562,10 @@ export class Companion {
       this.locked = false;
     }
     if (now - this.idleAt >= 1000) { this.idleAt = now; this.everySecond(now); }
-    if (this.speech && now >= this.speech.until) {
+    // A reminder stays at least until Poco has brought it to you.
+    if (this.speech && now >= this.speech.until && !(this.reminder && this.trip.arrive)) {
       // Nobody touched anything, or the computer was asleep, so nobody has seen it.
-      if (this.reminder) this.endReminder(this.idleSeconds < PATIENCE - 5 && now - this.speech.until < 5000); else this.speech = null;
+      if (this.reminder) { this.endReminder(this.idleSeconds < s.wordsStay * 0.9 && now - this.speech.until < 5000); this.motion.endVisit(); } else this.speech = null;
     }
     if (this.relaxing === 'now' && this.reminders.breath(now) === null) this.endRelax(true);
 
