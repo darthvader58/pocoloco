@@ -4,6 +4,13 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- On Linux, **Start when I log in** works for any folder and file name, even with quotes, percent signs or line breaks in it. A line break could have started something else.
+- Damaged settings with far too long texts or lists no longer hold Poco up, and neither does a pipe in place of an agent's file.
+- When Poco saves something, a link in place of the new file is no longer followed.
+- The start-up test for developers uses a folder with a random name that only you can open.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added
