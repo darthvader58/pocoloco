@@ -286,7 +286,8 @@ async function visit(poco: Companion, cursor: Point): Promise<void> {
   expectThat(stayed > 4.8 && stayed < 10.3, `Poco should stay 5 to 10 seconds, not ${stayed.toFixed(1)} (then: ${poco.motion.visiting}, ${poco.brain.current || 'nothing'}, "${poco.words() ?? ''}")`);
   expectThat(await settle(poco, 4000, () => poco.motion.visiting === null), 'Poco should go home');
   const back = poco.motion.step(0);
-  expectThat(back.x === home.x && Math.abs(back.y - home.y) <= 2, `home should be where it was, but is off by ${back.x - home.x}, ${back.y - home.y}`);
+  // The test moves the ground by 2 pixels, and GitHub's Mac by another one whenever a program starts.
+  expectThat(back.x === home.x && Math.abs(back.y - home.y) <= 3, `home should be where it was, but is off by ${back.x - home.x}, ${back.y - home.y}`);
 }
 
 /** Counts how often the window really uses the sound device. The volume is far too low to hear. */
