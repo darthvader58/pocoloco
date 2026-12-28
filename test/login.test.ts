@@ -32,3 +32,16 @@ test.each(['darwin', 'win32', 'linux'] as const)('a copy run from its source cod
   expect(system).not.toHaveBeenCalled();
   expect(existsSync(file)).toBe(false);
 });
+
+/** Reads the Exec line the way a desktop does: first the escapes of the file, then the quotes, then the percent signs. */
+const started = (entry: string): string | undefined => {
+  const exec = /^Exec=(.*)$/m.exec(entry)?.[1]?.replace(/\\([sntr\\])/g, (_, c: string) => ({ s: ' ', n: '\n', t: '\t', r: '\r' })[c] ?? c);
+  return /^"((?:[^"\\`$]|\\["\\`$])*)" --ozone-platform=x11$/.exec(exec ?? '')?.[1]?.replace(/\\(.)/gs, '$1').replace(/%(.)/gs, (_, c: string) => (c === '%' ? c : ''));
+};
+test.each(['/opt/poco', '/a b/"poco"', '/a/$HOME `id`', '/a\\b\\n', '/100%/%u', '/a\nExec=evil', '/a\r\n\tb'])('on Linux %j starts at login, and nothing else', program => {
+  const config = mkdtempSync(join(tmpdir(), 'poco-login-'));
+  startAtLogin(true, { platform: 'linux', packaged: true, config, program, system: () => {} });
+  const text = readFileSync(join(config, 'autostart', 'pocoloco.desktop'), 'utf8');
+  expect(text.trimEnd().split(/[\r\n]+/).map(line => line.split('=')[0])).toEqual(['[Desktop Entry]', 'Type', 'Name', 'Exec', 'X-GNOME-Autostart-enabled']);
+  expect(started(text)).toBe(program);
+});
