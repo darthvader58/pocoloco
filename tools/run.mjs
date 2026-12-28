@@ -17,7 +17,7 @@ const run = (args, part) => new Promise(done => {
   let text = '';
   // The start-up test keeps its settings in a new folder of its own, which nobody needs afterwards.
   const folder = args.some(a => a.startsWith('--smoke')) ? mkdtempSync(join(tmpdir(), 'pocoloco-smoke-')) : null;
-  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...args, ...(folder ? [`--folder=${folder}`] : [])], { stdio: part ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
+  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...(folder ? [`--folder=${folder}`] : []), ...args], { stdio: part ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
   child.stdout?.on('data', d => { text += d; });
   if (child.stderr) createInterface(child.stderr).on('line', line => console.error(`${part}: ${line}`));
   child.on('close', status => {
