@@ -1,6 +1,8 @@
-import { mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { expect, test } from 'vitest';
 import { agentOf, Agents } from '../src/core/agents.ts';
 import { AgentWatch } from '../src/main/agentWatch.ts';
@@ -150,4 +152,21 @@ test('anything unexpected in the folder is ignored', () => {
   expect(w.agents.current(now)).toBeNull();
   expect(readdirSync(dir).sort()).toEqual(['abc', 'big', 'x.y.txt']);
   expect(() => new AgentWatch(join(dir, 'missing')).read(now, all)).not.toThrow();
+});
+test('a file that holds more than one word is not read', () => {
+  const { dir, now, put } = folder(), w = new AgentWatch(dir);
+  put('long', `working${' '.repeat(26)}`);
+  w.read(now, all);
+  expect(w.agents.current(now)).toBeNull();
+});
+test.skipIf(process.platform === 'win32')('a pipe or a link in place of a file does not stop Poco', () => {
+  const { dir, put } = folder();
+  execFileSync('mkfifo', [join(dir, 'pipe'), join(dir, 'else.where.pipe')]);
+  symlinkSync(join(dir, 'else.where.pipe'), join(dir, 'link'));
+  put('real', 'working');
+  // Reading a pipe waits forever, so this runs in a program that can be stopped.
+  const code = `const { AgentWatch } = await import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, '../src/main/agentWatch.ts')).href)});
+    const w = new AgentWatch(${JSON.stringify(dir)}); w.read(Date.now(), () => true); console.log(w.agents.current(Date.now()));`;
+  const { stdout, signal } = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 3000 });
+  expect({ signal, said: stdout.trim() }).toEqual({ signal: null, said: 'working' });
 });
