@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { constants, copyFile, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { AGENTS, type AgentId, type AgentState } from '../core/agents.ts';
 
@@ -201,7 +201,7 @@ const read = (file: string): Promise<string | null> => readFile(file, 'utf8').ca
 async function write(file: string, text: string, mode: number): Promise<void> {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, text, { mode });
+    await writeFile(temporary, text, { mode, flag: 'wx' });
     await rename(temporary, file);
   } finally {
     await rm(temporary, { force: true });
@@ -224,7 +224,11 @@ async function rewrite(file: string, change: (settings: unknown) => Loose): Prom
       return { ok: false, reason: `Poco could not understand ${file}, so nothing was changed.` };
     }
     // Only a file without any of Poco's hooks is worth keeping.
-    if (before !== null && mine) await copyFile(target, `${file}.before-poco`);
+    if (before !== null && mine) {
+      // An older copy is removed first, so that a link in its place is never followed.
+      await rm(`${file}.before-poco`, { force: true });
+      await copyFile(target, `${file}.before-poco`, constants.COPYFILE_EXCL);
+    }
     await write(target, after, before === null ? 0o600 : (await stat(target)).mode & 0o777);
     return { ok: true };
   } catch (e) {

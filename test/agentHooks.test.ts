@@ -142,6 +142,14 @@ test.runIf(posix)('a linked and private settings file stays linked and private',
   expect(statSync(real).mode & 0o777).toBe(0o600);
   expect(readFileSync(real, 'utf8')).toContain('.pocoloco');
 });
+test.runIf(posix)('a link that waits in place of the copy is not followed', async () => {
+  const { home, file } = homeWith('claude', original), other = join(home, 'other');
+  writeFileSync(other, 'precious');
+  symlinkSync(other, `${file}.before-poco`);
+  expect(await connect('claude', home, HERE)).toEqual({ ok: true });
+  expect(readFileSync(other, 'utf8')).toBe('precious');
+  expect(readFileSync(`${file}.before-poco`, 'utf8')).toBe(original);
+});
 
 /** Runs a hook the way an agent does, and gives back everything it printed. */
 const run = (home: string, command: string, input: object, o: { shell?: string; env?: NodeJS.ProcessEnv } = {}): Promise<string> => new Promise((done, fail) => {
