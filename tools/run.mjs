@@ -1,6 +1,6 @@
 // Builds the app and runs it, passing on any options. `--app=path` runs a packaged copy instead. Linux runs through X11, because Wayland does not let apps place windows.
 import { spawn } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -15,12 +15,13 @@ if (process.env['CI'] && process.platform === 'linux') options.push('--no-sandbo
 /** Runs the app and gives back its exit code and what it printed. Problems are shown with the name of the part. */
 const run = (args, part) => new Promise(done => {
   let text = '';
-  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...args], { stdio: part ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
+  // The start-up test keeps its settings in a new folder of its own, which nobody needs afterwards.
+  const folder = args.some(a => a.startsWith('--smoke')) ? mkdtempSync(join(tmpdir(), 'pocoloco-smoke-')) : null;
+  const child = spawn(app ?? electron, [...(app ? [] : ['.']), ...options, ...args, ...(folder ? [`--folder=${folder}`] : [])], { stdio: part ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
   child.stdout?.on('data', d => { text += d; });
   if (child.stderr) createInterface(child.stderr).on('line', line => console.error(`${part}: ${line}`));
   child.on('close', status => {
-    // The start-up test keeps its settings in a folder of its own, which nobody needs afterwards.
-    rmSync(join(tmpdir(), `pocoloco-smoke-${child.pid}`), { recursive: true, force: true, maxRetries: 5 });
+    if (folder) rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
     done({ status: status ?? 1, text });
   });
 });

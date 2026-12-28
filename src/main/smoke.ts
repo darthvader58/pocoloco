@@ -1,5 +1,5 @@
 import { app, globalShortcut, nativeTheme, screen } from 'electron';
-import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { AGENTS } from '../core/agents.ts';
@@ -827,6 +827,7 @@ async function settings({ poco, settings, store }: Setup): Promise<void> {
 
   // Without an agent the switch goes back and says why.
   const home = app.getPath('userData'), file = join(home, '.codex', 'hooks.json');
+  expectThat(!home.endsWith(`-${process.pid}`) && (process.platform === 'win32' || (statSync(home).mode & 0o077) === 0), 'the start-up test should have a private folder that nobody can guess');
   poco.change({ watch: { agents: { codex: true } } });
   expectThat(await settle(poco, 5000, () => !poco.settings().watch.agents.codex), 'connecting should fail without Codex');
   expectThat(await answers(`document.querySelector('[role=status]').textContent`, 'Codex was not found on this computer.'), 'the window should say why');
