@@ -1,5 +1,6 @@
 import { app, Menu, session, Tray } from 'electron';
 import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Point } from '../core/pixels.ts';
 import { loadClips } from './clips.ts';
@@ -32,8 +33,8 @@ process.on('uncaughtException', e => report(e.stack ?? e.message));
 process.on('unhandledRejection', e => report(e instanceof Error ? e.stack ?? e.message : String(e)));
 
 app.commandLine.appendSwitch('disable-background-networking');
-// The start-up test uses its own empty folder, so it never touches real settings.
-if (SMOKE) app.setPath('userData', join(app.getPath('temp'), `pocoloco-smoke-${process.pid}`));
+// The start-up test uses its own empty folder, so it never touches real settings. Nobody can guess its name and put something there first.
+if (SMOKE) app.setPath('userData', process.argv.find(a => a.startsWith('--folder='))?.slice(9) ?? mkdtempSync(join(app.getPath('temp'), 'pocoloco-smoke-')));
 if (needsX11(process.platform, process.env, process.argv)) {
   // An AppImage has to be started as a whole, because its contents disappear when this copy ends.
   spawn(process.env['APPIMAGE'] ?? process.execPath, [...process.argv.slice(1), X11], { detached: true, stdio: 'inherit', env: { ...process.env, ...RESTARTED } }).unref();
