@@ -1,12 +1,22 @@
 {
-  "id": "head-tilt", "name": "Head tilt", "group": "touch", "seconds": 2.6, "loop": false,
+  "id": "head-tilt", "name": "Head tilt", "group": "touch", "seconds": 3.6, "loop": false,
   "keys": [
     { "at": 0, "pose": {} },
-    { "at": 0.12, "pose": { "headTilt": 0.9, "earL": 0.5, "earR": -0.4, "eyeSize": 1.12, "wag": 0.4 } },
-    { "at": 0.45, "pose": { "headTilt": 0.9 } },
-    { "at": 0.57, "pose": { "headTilt": -0.9, "earL": -0.4, "earR": 0.5 } },
-    { "at": 0.88, "pose": { "headTilt": -0.9 } },
-    { "at": 1, "pose": { "headTilt": 0, "earL": 0, "earR": 0, "eyeSize": 1, "wag": 1 } }
+    { "at": 0.07, "pose": { "earL": 0.3, "earR": 0.3, "eyeSize": 1.15, "headY": -1.5, "wag": 0.3 } },
+    { "at": 0.12, "pose": { "earL": 0.25, "earR": 0.25, "headY": -1.5 } },
+    { "at": 0.2, "pose": { "headTilt": 1.16, "headX": 8, "headY": 2, "earL": 0.4, "earR": 0.15, "haloTilt": -0.5 } },
+    { "at": 0.26, "pose": { "headTilt": 1, "headX": 7, "headY": 1.5, "earL": 0, "earR": 0, "haloTilt": 0.15 } },
+    { "at": 0.31, "pose": { "earL": 0.14, "haloTilt": 0, "eyeOpen": 1 } },
+    { "at": 0.38, "pose": { "eyeOpen": 1 } },
+    { "at": 0.4, "pose": { "eyeOpen": 0.1 } },
+    { "at": 0.43, "pose": { "eyeOpen": 1 } },
+    { "at": 0.5, "pose": { "headTilt": 1, "headX": 7, "headY": 1.5, "earL": 0.14, "earR": 0, "haloTilt": 0 } },
+    { "at": 0.55, "pose": { "headTilt": 0, "headX": 0, "headY": -1.5, "earL": 0.25, "earR": 0.25 } },
+    { "at": 0.61, "pose": { "headTilt": -1.16, "headX": -8, "headY": 2, "earL": 0.15, "earR": 0.4, "haloTilt": 0.5 } },
+    { "at": 0.67, "pose": { "headTilt": -1, "headX": -7, "headY": 1.5, "earL": 0, "earR": 0, "haloTilt": -0.15 } },
+    { "at": 0.72, "pose": { "earR": 0.14, "haloTilt": 0, "wag": 1.6 } },
+    { "at": 0.9, "pose": { "headTilt": -1, "headX": -7, "headY": 1.5, "earR": 0.14, "eyeSize": 1.15 } },
+    { "at": 1, "pose": { "headTilt": 0, "headX": 0, "headY": 0, "earL": 0, "earR": 0, "eyeSize": 1, "wag": 1 } }
   ],
   "cues": []
 }

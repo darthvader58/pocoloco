@@ -19,6 +19,11 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 - News waits while you focus or breathe, and stays until you are back if you are away. Several things share one bubble.
 - The switch for Claude Code moved to **Watching**. If it was on, it stays on.
 - The done dance barks instead of howling, if sound is on.
+- The head tilt is new and looks more like a real puppy's: the ears go up first, the head tips over from the neck, and the upper ear flops back down.
+
+### Fixed
+
+- A tilted head keeps its shape in every trick, and the nose and mouth lean along. One cheek used to stick out to the side.
 
 ### Removed
 
