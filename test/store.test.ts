@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
@@ -65,4 +65,14 @@ test('settings that are there but cannot be read right now are never replaced', 
 test('shortcuts start switched off where they would take keys that other apps need', () => {
   expect(new Store(dir, () => {}, defaultsFor('darwin')).get().shortcuts).toBe(true);
   for (const system of ['win32', 'linux'] as const) expect(new Store(dir, () => {}, defaultsFor(system)).get()).toEqual({ ...DEFAULTS, shortcuts: false });
+});
+
+test.skipIf(process.platform === 'win32')('a link that waits in place of the new file is not followed', async () => {
+  await writeFile(join(dir, 'other'), 'precious');
+  await symlink(join(dir, 'other'), join(dir, 'settings.json.tmp'));
+  const a = new Store(dir);
+  a.patch({ name: 'Mina' });
+  await a.flush();
+  expect(await readFile(join(dir, 'other'), 'utf8')).toBe('precious');
+  expect(new Store(dir).get().name).toBe('Mina');
 });

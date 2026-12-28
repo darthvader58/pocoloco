@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, renameSync } from 'node:fs';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanPatch, DEFAULTS, parseSettings, type Settings } from '../core/settings.ts';
 
@@ -71,7 +71,9 @@ export class Store {
       this.unsaved = false;
       try {
         await mkdir(this.dir, { recursive: true });
-        await writeFile(`${this.file}.tmp`, JSON.stringify(this.settings, null, 2));
+        // What an earlier crash left behind goes first, so that a link in its place is never followed.
+        await rm(`${this.file}.tmp`, { force: true });
+        await writeFile(`${this.file}.tmp`, JSON.stringify(this.settings, null, 2), { flag: 'wx' });
         await rename(`${this.file}.tmp`, this.file);
       } catch (e) {
         this.report(`could not save settings: ${String(e)}`);
