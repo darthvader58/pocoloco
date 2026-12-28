@@ -99,7 +99,7 @@ Other apps do not get these keys while Poco uses them. On a Mac hardly any app n
 - **Tricks:** switch each one off, or choose how often Poco has the idea.
 - **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
 - **Watching:** coding agents, long commands, busy programs and containers, see [below](#poco-keeps-watch).
-- **Everyday:** size, sound (off by default), calm mode, shortcuts, and starting at login.
+- **Everyday:** size, how Poco runs (a happy trot, a puppy gallop, a proud prance or the classic run) and how fast, sound (off by default), calm mode, shortcuts, and starting at login.
 
 ### Poco keeps watch
 

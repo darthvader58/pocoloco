@@ -4,6 +4,15 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Three new ways to run: a happy trot, a puppy gallop and a proud prance. You can choose one under **Everyday** in the settings, and the run from before is still there as the classic run.
+- **Running speed**, also under **Everyday**.
+
+### Changed
+
+- Poco runs less than half as fast as before, so that you can see the legs move. Long ways no longer make Poco faster.
+
 ### Fixed
 
 - On Linux, **Start when I log in** works for any folder and file name, even with quotes, percent signs or line breaks in it. A line break could have started something else.
