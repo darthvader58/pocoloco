@@ -69,6 +69,7 @@ Poco appears in the bottom right corner. A paw in the menu bar (or the tray) ope
 - **Pet** Poco by moving the cursor back and forth over the head. Keep going and a back leg starts to thump.
 - **Click** the nose for a boop. **Drag** Poco anywhere. In the air, a cloud appears. **Throw** Poco, and the ears become wings.
 - **Click Poco, then click somewhere else.** Poco runs there, stays for a few seconds, and goes home.
+- **Click what Poco says**, and it goes away. Otherwise it stays for 30 seconds, or as long as you choose in the settings.
 - **Throw a ball** from the menu. Poco brings it back. Usually.
 - **Work.** Now and then Poco strolls over to check on you, and tells you when it is time to stretch, drink or breathe.
 
@@ -99,7 +100,7 @@ Other apps do not get these keys while Poco uses them. On a Mac hardly any app n
 - **Tricks:** switch each one off, or choose how often Poco has the idea.
 - **Breaks:** when to rest, stretch and drink, how long to breathe together, a focus timer, and your own messages at the time you choose.
 - **Watching:** coding agents, long commands, busy programs and containers, see [below](#poco-keeps-watch).
-- **Everyday:** size, how Poco runs (a happy trot, a puppy gallop, a proud prance or the classic run) and how fast, sound (off by default), calm mode, shortcuts, and starting at login.
+- **Everyday:** size, how Poco runs (a happy trot, a puppy gallop, a proud prance or the classic run) and how fast, how long words stay, sound (off by default), calm mode, shortcuts, and starting at login.
 
 ### Poco keeps watch
 
