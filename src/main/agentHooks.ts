@@ -197,16 +197,17 @@ const exists = (path: string): Promise<boolean> => stat(path).then(() => true, (
 /** The text of a file, or null if there is none. */
 const read = (file: string): Promise<string | null> => readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) => { if (e.code === 'ENOENT') return null; throw e; });
 
-/** Swaps the new file in, so that a crash cannot leave half a file. */
-async function write(file: string, text: string, mode: number): Promise<void> {
+/** Swaps the new file in, so that a crash cannot leave half a file, and a link in its place is replaced instead of followed. */
+async function swapIn(file: string, make: (temporary: string) => Promise<void>): Promise<void> {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, text, { mode, flag: 'wx' });
+    await make(temporary);
     await rename(temporary, file);
   } finally {
     await rm(temporary, { force: true });
   }
 }
+const write = (file: string, text: string, mode: number): Promise<void> => swapIn(file, temporary => writeFile(temporary, text, { mode, flag: 'wx' }));
 const failed = (file: string, e: unknown): Outcome => ({ ok: false, reason: `Poco could not change ${file}: ${e instanceof Error ? e.message : String(e)}` });
 
 /** Reads the settings that you share with Poco, changes them, and saves them. */
@@ -224,11 +225,7 @@ async function rewrite(file: string, change: (settings: unknown) => Loose): Prom
       return { ok: false, reason: `Poco could not understand ${file}, so nothing was changed.` };
     }
     // Only a file without any of Poco's hooks is worth keeping.
-    if (before !== null && mine) {
-      // An older copy is removed first, so that a link in its place is never followed.
-      await rm(`${file}.before-poco`, { force: true });
-      await copyFile(target, `${file}.before-poco`, constants.COPYFILE_EXCL);
-    }
+    if (before !== null && mine) await swapIn(`${file}.before-poco`, temporary => copyFile(target, temporary, constants.COPYFILE_EXCL));
     await write(target, after, before === null ? 0o600 : (await stat(target)).mode & 0o777);
     return { ok: true };
   } catch (e) {
