@@ -339,7 +339,7 @@ export class Companion {
     this.setPeek(false);
     this.senses.coming(Date.now());
     this.motion.visit(to, seconds);
-    this.trip = { phase: this.trip.phase === 'go' ? 'go' : null, level, arrive };
+    this.trip = { phase: null, level, arrive };
   }
 
   /** Comes to where the cursor is, for 5 to 10 seconds. */

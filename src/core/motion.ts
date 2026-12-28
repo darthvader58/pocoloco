@@ -23,7 +23,8 @@ const BESIDE = 12;
 /** `backwards` keeps Poco facing the way it did. */
 interface Stop extends Point { at: number; backwards?: boolean }
 type Mode =
-  | { kind: 'home' | 'returning' }
+  | { kind: 'home' }
+  | { kind: 'returning'; t: number }
   | { kind: 'held'; grip: Point }
   | { kind: 'glide'; v: Point }
   | { kind: 'visit'; phase: 'go' | 'stay' | 'back'; from: Point; to: Point; t: number; seconds: number; stay: number }
@@ -249,11 +250,11 @@ export class Motion {
     const b = this.bounds(areaAt(this.areas, this.middle(this.home)));
     const right = b.x1 - this.home.x <= this.home.x - b.x0;
     const to = { x: this.hidden(b, right), y: this.home.y };
-    this.mode = { kind: 'path', seconds: Math.max(1.2, this.time(to)), t: 0, stay: true, stops: [{ at: 0, ...this.at }, { at: 1, ...to }] };
+    this.mode = { kind: 'path', seconds: Math.max(1.2, this.time(to) + RAMP), t: 0, stay: true, stops: [{ at: 0, ...this.at }, { at: 1, ...to }] };
   }
 
   cancelRoam(): void {
-    if (this.mode.kind === 'path') this.mode = { kind: 'returning' };
+    if (this.mode.kind === 'path') this.mode = { kind: 'returning', t: 0 };
   }
 
   /** Moves time forward and returns where to draw Poco. */
@@ -264,8 +265,9 @@ export class Motion {
     else if (m.kind === 'path') this.follow(m, dt);
     else if (m.kind === 'visit') this.call(m, dt);
     else if (m.kind === 'returning') {
-      const far = Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y);
-      const k = far > 0 ? Math.min(1 - 0.0008 ** dt, (RUN_SPEED * this.pace * dt) / far) : 1;
+      m.t += dt;
+      const far = Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y), speed = RUN_SPEED * this.pace * Math.min(1, m.t / RAMP);
+      const k = far > 0 ? Math.min(1 - 0.0008 ** dt, (speed * dt) / far) : 1;
       this.at = { x: this.at.x + (this.home.x - this.at.x) * k, y: this.at.y + (this.home.y - this.at.y) * k };
       if (Math.hypot(this.home.x - this.at.x, this.home.y - this.at.y) < 1.5) this.settle(this.home);
     }
@@ -298,7 +300,8 @@ export class Motion {
       return;
     }
     const i = m.stops.findLastIndex(s => s.at <= m.t), a = m.stops[i]!, b = m.stops[i + 1]!;
-    const k = (m.t - a.at) / (b.at - a.at), smooth = k * k * (3 - 2 * k);
+    // Hiding is an ordinary run. Tricks speed up and slow down between any two stops.
+    const k = (m.t - a.at) / (b.at - a.at), smooth = m.stay ? along(m.t * m.seconds, m.seconds) : k * k * (3 - 2 * k);
     this.at = { x: a.x + (b.x - a.x) * smooth, y: a.y + (b.y - a.y) * smooth };
   }
 
