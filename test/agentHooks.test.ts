@@ -150,6 +150,14 @@ test.runIf(posix)('a link that waits in place of the copy is not followed', asyn
   expect(readFileSync(other, 'utf8')).toBe('precious');
   expect(readFileSync(`${file}.before-poco`, 'utf8')).toBe(original);
 });
+test.runIf(posix)('settings that are kept in the place of the copy are not lost', async () => {
+  const { home, file, json } = homeWith('claude');
+  writeFileSync(`${file}.before-poco`, original);
+  symlinkSync(`${file}.before-poco`, file);
+  expect(await connect('claude', home, HERE)).toEqual({ ok: true });
+  expect(json()).toMatchObject({ model: 'opus', permissions: mine.permissions });
+  expect(commandOf(hookOf(json(), 'Stop'))).toContain('.pocoloco');
+});
 
 /** Runs a hook the way an agent does, and gives back everything it printed. */
 const run = (home: string, command: string, input: object, o: { shell?: string; env?: NodeJS.ProcessEnv } = {}): Promise<string> => new Promise((done, fail) => {
