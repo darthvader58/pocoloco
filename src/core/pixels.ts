@@ -56,11 +56,14 @@ export class PixelBuffer {
     return this.data[(y * this.w + x) * 4 + 3]!;
   }
 
-  ellipse(cx: number, cy: number, rx: number, ry: number, c: RGBA): void {
+  /** `turn` leans it clockwise, in radians. */
+  ellipse(cx: number, cy: number, rx: number, ry: number, c: RGBA, turn = 0): void {
     if (rx <= 0 || ry <= 0) return;
-    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.set(x, y, c);
+    const cos = Math.cos(turn), sin = Math.sin(turn), w = Math.hypot(rx * cos, ry * sin), h = Math.hypot(rx * sin, ry * cos);
+    for (let y = Math.floor(cy - h); y <= Math.ceil(cy + h); y++) {
+      for (let x = Math.floor(cx - w); x <= Math.ceil(cx + w); x++) {
+        const dx = x - cx, dy = y - cy;
+        if (((dx * cos + dy * sin) / rx) ** 2 + ((dy * cos - dx * sin) / ry) ** 2 <= 1) this.set(x, y, c);
       }
     }
   }
