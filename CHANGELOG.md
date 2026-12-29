@@ -24,6 +24,7 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 ### Fixed
 
 - On Linux, **Start when I log in** works for any folder and file name, even with quotes, percent signs or line breaks in it. A line break could have started something else.
+- Behind a locked screen Poco really stays quiet. Before, a new trick still drew a picture and could make a sound, and a focus timer kept drawing its clock.
 - Running, digging and other repeated movements start and end smoothly. Before, the paws jumped for a moment.
 - Damaged settings with far too long texts or lists no longer hold Poco up, and neither does a pipe in place of an agent's file.
 - When Poco saves something, a link in place of the new file is no longer followed.

@@ -14,7 +14,7 @@ import { drawScene } from '../core/scene.ts';
 import { Senses, type Sense } from '../core/senses.ts';
 import { zoom, type Settings } from '../core/settings.ts';
 import { accelerator, SHORTCUTS, type Shortcut } from '../core/shortcuts.ts';
-import { pace, Stage, type Busy } from '../core/stage.ts';
+import { pace, PICTURE, Stage, type Busy } from '../core/stage.ts';
 import { Wander } from '../core/wander.ts';
 import { BubbleWindow } from './bubbleWindow.ts';
 import { Keys } from './keys.ts';
@@ -189,7 +189,7 @@ export class Companion {
     const loop = (): void => {
       let wait = 1000;
       // Whatever goes wrong in one step, Poco carries on with the next.
-      try { wait = pace(this.tick(), Date.now() - this.cursor.movedAt).step; } catch (e) { this.report(e instanceof Error ? e.stack ?? e.message : String(e)); }
+      try { wait = pace(this.tick(), Date.now() - this.cursor.movedAt); } catch (e) { this.report(e instanceof Error ? e.stack ?? e.message : String(e)); }
       this.timer = setTimeout(loop, wait);
     };
     loop();
@@ -200,7 +200,7 @@ export class Companion {
     powerMonitor.on('unlock-screen', () => this.lock(false));
   }
 
-  /** Behind a locked screen nobody sees Poco, so there is no need to draw. */
+  /** Behind a locked screen Poco lives on, but shows nothing: no pictures, sounds, words or ball. */
   lock(on: boolean): void {
     this.locked = on;
   }
@@ -591,22 +591,27 @@ export class Companion {
     if (!this.motion.away && !this.motion.gliding && !this.motion.held && (home.x !== this.motion.home.x || saved?.x !== home.x || saved?.y !== home.y)) {
       this.store.patch({ home: this.motion.home });
     }
-    this.toy.tick(now, dt, cursor);
 
-    const head = inPicture(cursor, origin, scale), { heading } = this.motion, { clip } = playing, sinceHearts = (now - this.heartsAt) / HEARTS_MS;
-    const moving = this.motion.gliding || this.motion.held || heading !== 0 || this.toy.busy;
-    const keen = this.senses.over || this.senses.listening(now), dozing = this.brain.asleep && this.brain.level <= 1;
-    const busy: Busy = this.locked ? 'unseen' : moving ? 'moving'
-      : sinceHearts < 1 || (keen && now - this.cursor.movedAt < 1500) || (clip && !QUIET.has(clip.id) && !dozing) ? 'active'
-      : dozing ? 'asleep' : 'resting';
-
-    const key = clip ? `${clip.id}@${playing.startedAt}` : '', view = `${key} ${heading} ${this.motion.held}`;
+    const { clip } = playing, key = clip ? `${clip.id}@${playing.startedAt}` : '';
     const sound = clip?.sound && now >= playing.startedAt + clip.sound.at * clip.seconds * 1000 && this.playingKey !== key
       ? { id: clip.sound.id, volume: s.volume } : null;
     if (sound) this.playingKey = key;
+
+    // Up to here Poco lives, and from here on Poco shows it. Behind a locked screen that is for nobody. A sound from that time does not come later.
+    if (this.locked) return 'unseen';
+
+    this.toy.tick(now, dt, cursor);
+    const head = inPicture(cursor, origin, scale), { heading } = this.motion, sinceHearts = (now - this.heartsAt) / HEARTS_MS;
+    const moving = this.motion.gliding || this.motion.held || heading !== 0 || this.toy.busy;
+    const keen = this.senses.over || this.senses.listening(now), dozing = this.brain.asleep && this.brain.level <= 1;
+    const busy = moving ? 'moving'
+      : sinceHearts < 1 || (keen && now - this.cursor.movedAt < 1500) || (clip && !QUIET.has(clip.id) && !dozing) ? 'active'
+      : dozing ? 'asleep' : 'resting';
+
+    const view = `${key} ${heading} ${this.motion.held}`;
     this.pet.moveTo(origin);
     // Something new shows at once. Apart from that a picture stays for a while, because each one costs processor time.
-    if (sound || view !== this.drawnView || Math.abs(now - this.drawnAt) >= pace(busy, 0).picture - 10) {
+    if (sound || view !== this.drawnView || Math.abs(now - this.drawnAt) >= PICTURE[busy] - 10) {
       this.drawnAt = now;
       this.drawnView = view;
       const sliding = this.motion.sliding && heading !== 0 && !clip?.roam;
