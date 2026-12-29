@@ -4,6 +4,8 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Added
 
 - Three new ways to run: a happy trot, a puppy gallop and a proud prance. You can choose one under **Everyday** in the settings, and the run from before is still there as the classic run.
@@ -14,6 +16,9 @@ What is new in each version of Pocoloco. The format follows [Keep a Changelog](h
 
 - Poco runs less than half as fast as before, so that you can see the legs move. Long ways no longer make Poco faster.
 - Everything Poco says goes away after 30 seconds, or as soon as you click it. Before, each kind of message had its own time. If you are away, news still waits until you are back.
+- Poco turns and rolls like a real dog. Before, Poco jumped between a few flat pictures. The new chase after the tail, circles before a nap and victory lap when something is done show Poco from every side, with a back that bends and legs that step.
+- Rolling over goes all the way over the back, with paddling legs, and up again on the other side.
+- Sniffing keeps the nose on the ground and sweeps it from side to side. Digging and buried treasure begin with a good sniff too, and Poco scoops with one front paw after the other.
 - A click on the words of a break reminder only takes them away. To breathe together, click Poco.
 
 ### Fixed
@@ -74,7 +79,8 @@ The first version.
 - Poco thinks along with Claude Code, if you switch it on.
 - Downloads for Mac, Windows and Linux.
 
-[Unreleased]: https://github.com/darthvader58/pocoloco/compare/v1.1.0...main
+[Unreleased]: https://github.com/darthvader58/pocoloco/compare/v1.2.0...main
+[1.2.0]: https://github.com/darthvader58/pocoloco/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/darthvader58/pocoloco/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/darthvader58/pocoloco/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/darthvader58/pocoloco/releases/tag/v1.0.0
