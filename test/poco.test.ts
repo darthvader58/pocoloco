@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_LOOK, eyeColors, PRESETS, tailAngle, type Look } from '../src/core/look.ts';
 import { PixelBuffer } from '../src/core/pixels.ts';
 import { drawPoco, GRID } from '../src/core/poco.ts';
-import { mixPose, passPose, REST, type Pose } from '../src/core/pose.ts';
+import { mixPose, passPose, REST, unwind, type Pose } from '../src/core/pose.ts';
 import { contrast, opaqueBox } from './helpers.ts';
 
 const draw = (pose: Partial<Pose>, look: Look = DEFAULT_LOOK, t = 0) => {
@@ -185,9 +185,9 @@ test('on the back all four paws are up, and nothing sinks into the ground on the
 });
 test('from one trick to the next, Poco never spins back through earlier turns', () => {
   const dizzy: Pose = { ...REST, view: 'round', turn: 4.2, roll: 1, headRoll: 0.9 }, round: Pose = { ...REST, view: 'round', turn: 0.1 };
-  expect(passPose(dizzy, round, 0).turn).toBeCloseTo(0.2, 9);
-  expect(passPose(dizzy, round, 0.5)).toMatchObject({ turn: expect.closeTo(0.15, 9), roll: expect.closeTo(0, 9), headRoll: expect.closeTo(-0.05, 9) });
-  expect(passPose(dizzy, round, 1).turn).toBeCloseTo(0.1, 9);
+  expect(passPose(unwind(dizzy, round), round, 0).turn).toBeCloseTo(0.2, 9);
+  expect(passPose(unwind(dizzy, round), round, 0.5)).toMatchObject({ turn: expect.closeTo(0.15, 9), roll: expect.closeTo(0, 9), headRoll: expect.closeTo(-0.05, 9) });
+  expect(passPose(unwind(dizzy, round), round, 1).turn).toBeCloseTo(0.1, 9);
   // The other views do not use these numbers, so they stand still on that side.
   expect(passPose(dizzy, REST, 0.4)).toMatchObject({ view: 'round', turn: 4.2, roll: 1 });
   expect(passPose(REST, dizzy, 0.6)).toMatchObject({ view: 'round', turn: 4.2, roll: 1 });
