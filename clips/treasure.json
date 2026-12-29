@@ -2,117 +2,163 @@
   "id": "treasure",
   "name": "Buried treasure",
   "group": "alone",
-  "seconds": 6.8,
+  "seconds": 7,
   "loop": false,
   "keys": [
     {
-      "at": 0.0,
+      "at": 0,
       "pose": {
-        "view": "side",
+        "view": "round",
+        "sit": 1,
+        "turn": 0.25
+      }
+    },
+    {
+      "at": 0.0429,
+      "pose": {
+        "turn": 0,
         "sit": 0
       }
     },
     {
-      "at": 0.0676,
+      "at": 0.0714,
       "pose": {
-        "lean": 0.85,
-        "headX": 2,
-        "headTilt": 0.8,
-        "earL": -0.4,
-        "earR": -0.4,
-        "wag": 2,
-        "lookX": 0.3,
-        "lookY": 0.45,
+        "nod": 0.6,
+        "ahead": 0.42,
+        "lean": 0.6,
+        "headY": 16,
+        "headX": 7,
+        "eyeOpen": 0.7,
+        "lookY": 0.6,
+        "wag": 1
+      }
+    },
+    {
+      "at": 0.1329,
+      "pose": {
+        "nod": 0.68
+      }
+    },
+    {
+      "at": 0.1643,
+      "pose": {
+        "nod": 0.4,
+        "ahead": 0.35,
+        "lean": 0.55,
+        "headX": -3,
+        "headY": -3,
         "eyeOpen": 0.85,
-        "headY": 8,
-        "pawL": 0.7,
-        "pawR": -0.7
+        "lookY": 0.5,
+        "wag": 2.2,
+        "earL": -0.2,
+        "earR": -0.2
       }
     },
     {
-      "at": 0.3112,
+      "at": 0.3286,
       "pose": {
-        "lean": 0.85,
-        "headY": 8
+        "nod": 0.4,
+        "lean": 0.55
       }
     },
     {
-      "at": 0.3479,
+      "at": 0.35,
       "pose": {
-        "headY": 11,
-        "squash": 0.4,
-        "eyeOpen": 0,
+        "nod": 0.75,
         "pawL": 0,
-        "pawR": 0
+        "pawR": 0,
+        "bend": 0,
+        "headY": 16,
+        "headX": 6,
+        "wag": 0.4,
+        "eyeOpen": 0.6
       }
     },
     {
-      "at": 0.3774,
+      "at": 0.4,
       "pose": {
-        "headY": 8,
-        "squash": -0.1
+        "nod": 0.75,
+        "eyeSize": 1
       }
     },
     {
-      "at": 0.4068,
+      "at": 0.4143,
       "pose": {
-        "headY": 11,
-        "squash": 0.4
+        "squash": 0.35,
+        "eyeOpen": 0,
+        "wag": 1.5
       }
     },
     {
-      "at": 0.4509,
+      "at": 0.4357,
       "pose": {
-        "lean": -0.7,
+        "nod": 0.8,
+        "squash": 0,
         "headX": 0,
-        "headY": -5,
-        "headTilt": -0.4,
+        "headY": 13
+      }
+    },
+    {
+      "at": 0.4571,
+      "pose": {
+        "nod": 0.75,
+        "squash": 0.35,
+        "headX": 3,
+        "headY": 16
+      }
+    },
+    {
+      "at": 0.4929,
+      "pose": {
+        "nod": -0.2,
+        "ahead": 0,
+        "lean": -0.5,
+        "headY": 0,
+        "headX": 0,
+        "headTurn": 0,
+        "eyeOpen": -1,
+        "lookY": 0,
         "bodyY": -6,
         "squash": -0.2,
-        "eyeOpen": -1,
-        "earL": 0.6,
-        "earR": 0.6,
-        "lookX": 0,
-        "lookY": 0,
+        "earL": 0.7,
+        "earR": 0.7,
         "wag": 2.4
       }
     },
     {
-      "at": 0.495,
+      "at": 0.5286,
       "pose": {
+        "nod": 0,
         "lean": 0,
-        "headY": 0,
-        "headTilt": 0,
         "bodyY": 0,
-        "squash": 0,
+        "squash": 0.2,
         "earL": 0,
         "earR": 0
       }
     },
     {
-      "at": 0.5612,
+      "at": 0.55,
       "pose": {
-        "headY": -3,
-        "headTilt": -0.2
+        "squash": 0
       }
     },
     {
-      "at": 0.6053,
+      "at": 0.6,
       "pose": {
-        "view": "front",
+        "turn": 0.25,
         "sit": 1,
         "headY": -2,
         "headTilt": 0.35
       }
     },
     {
-      "at": 0.6935,
+      "at": 0.6857,
       "pose": {
         "headTilt": -0.35
       }
     },
     {
-      "at": 0.7818,
+      "at": 0.7714,
       "pose": {
         "headTilt": 0
       }
@@ -128,32 +174,91 @@
   ],
   "cycles": [
     {
-      "from": 0.0676,
-      "to": 0.3112,
-      "times": 8,
+      "from": 0.1643,
+      "to": 0.3286,
+      "times": 7,
       "keys": [
         {
           "at": 0,
           "pose": {
-            "pawL": 0.7,
-            "pawR": -0.7,
-            "headY": 8
+            "pawL": 1.5,
+            "pawR": -0.5,
+            "headY": -4,
+            "headTurn": 0.03,
+            "bend": 0.12,
+            "bodyY": 0
           }
         },
         {
           "at": 0.5,
           "pose": {
-            "pawL": -0.7,
-            "pawR": 0.7,
-            "headY": 10
+            "pawL": -0.5,
+            "pawR": 1.5,
+            "headY": -2,
+            "headTurn": -0.03,
+            "bend": -0.12,
+            "bodyY": -1
           }
         },
         {
           "at": 1,
           "pose": {
-            "pawL": 0.7,
-            "pawR": -0.7,
-            "headY": 8
+            "pawL": 1.5,
+            "pawR": -0.5,
+            "headY": -4,
+            "headTurn": 0.03,
+            "bend": 0.12,
+            "bodyY": 0
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.0714,
+      "to": 0.1329,
+      "times": 4,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "headY": 16
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "headY": 14.4
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "headY": 16
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.35,
+      "to": 0.4,
+      "times": 2,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "headY": 16
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "headY": 14.4
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "headY": 16
           }
         }
       ]
@@ -162,25 +267,25 @@
   "cues": [
     {
       "kind": "hole",
-      "from": 0.0541,
+      "from": 0.1571,
       "to": 1,
       "anchor": "floor"
     },
     {
       "kind": "dirt",
-      "from": 0.0812,
-      "to": 0.3212,
+      "from": 0.1714,
+      "to": 0.3286,
       "anchor": "paws"
     },
     {
       "kind": "treasure",
-      "from": 0.4141,
+      "from": 0.4643,
       "to": 0.98,
       "anchor": "mouth"
     },
     {
       "kind": "sparkle",
-      "from": 0.4541,
+      "from": 0.4857,
       "to": 0.95,
       "anchor": "head"
     }

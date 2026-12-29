@@ -172,20 +172,20 @@ The words are `working`, `done`, `failed`, `needs-you` and `ended`. For Warp's o
 **On their own**
 
 - **Zoomies**: no reason needed.
-- **Dig**: a real hole, with dirt flying.
+- **Dig**: sniffs out the spot, then a real hole, with dirt flying.
 - **Buried treasure**: a bone, a sock, a lost key or a tiny crown.
 - **Howl**: a small moon rises. More likely at night.
-- **Tail chase**: catches it, and does not know what to do next.
+- **Tail chase**: faster and faster, never catches it, and ends up dizzy.
 - **Butt scoot**: with a blank expression.
 - **Play bow**: front down, tail up.
 - **Roll over**: then checks whether you saw it.
 - **Ear scratch**: the halo is in the way.
 - **Shake off**: travels from nose to tail.
 - **Big yawn**: with a curled tongue.
-- **Nap circles**: three turns, then sleep.
+- **Nap circles**: a round, a bit of kneading, another round, then sleep.
 - **Dream run**: paws twitching under a dream.
 - **Sploot**: flat, with the back legs out.
-- **Sniff trail**: follows a scent along the floor.
+- **Sniff trail**: nose down, follows a scent along the floor. Then the nose tickles.
 - **Bone chew**: settles in with a bone.
 - **Slipper thief**: trots past and looks guilty.
 - **Stick too wide**: the stick does not fit past the edge of the screen.

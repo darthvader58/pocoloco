@@ -151,6 +151,10 @@ function drawEye(b: PixelBuffer, x: number, y: number, tilt: number, p: Pose, fu
   const line = rim === fur ? dark : pale;
   if (p.eyeOpen < 0.22) {
     const way = p.eyeOpen < -0.3 ? -1 : 1; // happy eyes arch up, sleepy eyes hang down
+    if (Math.abs(tilt) > 0.75) { // a head on its side: turn the whole line
+      for (let i = -3; i <= 3; i += 0.5) for (const thick of [0, 1]) { const at = leaning({ x, y }, i * narrow, way * (2 - (i * i) / 4.5) + thick, tilt); b.set(at.x, at.y, line); }
+      return;
+    }
     const slope = slopeOf(tilt), middle = slope ? Math.round(y) : y;
     for (let i = -3; i <= 3; i++) {
       const drop = way * (2 - (i * i) / 4.5);
@@ -433,8 +437,210 @@ function belly(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anc
   return { ...face, belly: { x: 40, y: y - 2, r: 12 }, paws: { x: 48, y: y - 14 }, floor: { x: MID, y: FLOOR } };
 }
 
+// A round Poco, seen from any side. The spine is a curve on the floor; everything else hangs on it.
+
+interface Spot3 { x: number; y: number; d: number } // x to the right, y up, d towards you
+const mod = (v: number, m: number): number => ((v % m) + m) % m;
+const smooth = (v: number): number => { const k = clamp01(v); return k * k * (3 - 2 * k); };
+
+/** The head from any side. `ways` turns a place on the head (sideways, up, forwards) into one on the screen (right, up, towards you). */
+function drawBall(out: PixelBuffer, p: Pose, c: Colors, look: Look, spotAt: { x: number; y: number; size: number; ways: (side: number, up: number, ahead: number) => Spot3 }): Pick<Anchors, 'head' | 'nose' | 'mouth' | 'crown'> {
+  const { ways, size: s } = spotAt, RAD = Math.PI / 180, ground = FLOOR + 1;
+  const L = ways(1, 0, 0), U = ways(0, 1, 0), F = ways(0, 0, 1), facing = F.d, aside = Math.hypot(F.x, F.y), wide = Math.abs(facing);
+  const tilt = Math.atan2(U.x - L.y, L.x + U.y); // the turn on the screen that comes closest
+  /** The outline of an egg with these half sizes, as it looks from here. */
+  const egg = (side: number, up: number, ahead: number): { rx: number; ry: number; turn: number; high: number } => {
+    let xx = 0, xy = 0, yy = 0;
+    for (const [r, v] of [[side, L], [up, U], [ahead, F]] as const) { xx += (r * v.x) ** 2; xy -= r * r * v.x * v.y; yy += (r * v.y) ** 2; }
+    const m = (xx + yy) / 2, k = Math.hypot((xx - yy) / 2, xy);
+    return { rx: Math.sqrt(m + k) * s, ry: Math.sqrt(Math.max(1, m - k)) * s, turn: k < 0.01 ? 0 : Math.atan2(2 * xy, xx - yy) / 2, high: Math.sqrt(yy) * s };
+  };
+  /** A place on the head: `lon` degrees to its side, `dy` pixels below the middle. */
+  const from = (lon: number, dy: number, r: number): Spot3 => ways(Math.sin(lon * RAD) * r, -dy, Math.cos(lon * RAD) * r);
+  const skull = egg(18.5, 15.5, 18.5), reach = 18.3 + aside * 2.2, far = 19.4 + aside * 4.5, nose3 = from(0, 5, far), lip3 = from(0, 8, reach);
+  const at = { x: spotAt.x, y: Math.min(spotAt.y, ground - Math.max(skull.high, (2.2 - nose3.y) * s, (4.6 - lip3.y) * s)) };
+  const put = (q: Spot3): Point => ({ x: at.x + q.x * s, y: at.y - q.y * s });
+  const on = (lon: number, dy: number, r = 18.3) => { const q = from(lon, dy, r); return { ...put(q), near: q.d / r }; };
+  const blob = (b: PixelBuffer, q: Point, side: number, up: number, ahead: number, color: RGBA) => { const e = egg(side, up, ahead); b.ellipse(q.x, q.y, e.rx, e.ry, color, e.turn); };
+
+  const ear = (side: -1 | 1, lift: number) => {
+    const q = from(side * 72, -9.5, 16.2), flat = ways(Math.sin(side * 72 * RAD), 0, Math.cos(side * 72 * RAD));
+    const o = Math.max(-1, Math.min(1, (Math.cos(tilt) * flat.x - Math.sin(tilt) * flat.y) * 1.08)), hidden = facing > 0 ? clamp01((-flat.d + 0.05) * 3) : 0;
+    const root = put({ x: q.x * (1 - hidden * 0.25), y: q.y, d: q.d });
+    const hang = Math.PI / 2 - o * (0.3 + Math.max(0, lift) * 1.5 + Math.min(0, lift) * 0.25) + tilt * 0.35 * Math.cos(tilt / 2); // ears always hang down, whichever way up the head is
+    const back = q.y > 8 ? clamp01((Math.abs(Math.sin(tilt)) - 0.42) * 6) * clamp01(facing * 2) : 0; // with the head on its side, the upper ear falls back and leaves the eyes free
+    const down = lerp(hang, Math.PI / 2 - Math.sin(tilt) * 1.15, back);
+    part(out, c.line, b => {
+      const y = (v: number, r: number) => Math.min(v, ground - r);
+      for (let i = 0; i <= 12; i++) {
+        const k = i / 12, r = (3.2 + Math.sin(k * 2.5) * 2.3) * s, curl = down - o * (1 - k) * 0.7;
+        b.ellipse(root.x + Math.cos(curl) * 15 * k * s, y(root.y + Math.sin(curl) * 15 * k * s, r), r, r * 1.05, c.ears);
+      }
+      b.inside = true;
+      b.ellipse(root.x + Math.cos(down) * 17 * s, y(root.y + Math.sin(down) * 17 * s, 4 * s), 5 * s, 4 * s, c.earShade);
+    });
+  };
+  const inFront = (side: -1 | 1): boolean => from(side * 72, -9.5, 16.2).d / 16.2 > -0.05 - 0.45 * Math.max(0, -facing);
+  for (const side of [1, -1] as const) if (!inFront(side)) ear(side, side < 0 ? p.earL : p.earR);
+
+  const muzzle = put(lip3), nose = put(nose3), lip = put(from(0, 9, reach)), muzzleShows = facing > 0.1;
+  const snout = (b: PixelBuffer) => blob(b, muzzle, 7.6, 5.4, 6.4, c.belly);
+  const tip = (b: PixelBuffer) => { blob(b, nose, 2.9, 2, 2.2, NOSE); const g = leaning(nose, -1, -1, tilt); b.set(g.x, g.y, rgba('#A98C88')); };
+  part(out, c.line, b => {
+    if (!muzzleShows && facing > -0.75) { snout(b); tip(b); } // behind the cheek
+    b.ellipse(at.x, at.y, skull.rx, skull.ry, c.body, skull.turn);
+    blob(b, put(ways(0, -4.5, 4)), 19.2, 11.5, 19.2, c.body);
+    if (muzzleShows) snout(b);
+    b.inside = true;
+    const chin = ways(0, -17, 0);
+    if (chin.d > -5) blob(b, put(chin), 17, 4.5, 17, c.shade);
+    if (look.marking === 'patch') { const m = on(26, -1, 18); if (m.near > 0) b.ellipse(m.x, m.y, 8 * s * Math.max(0.4, m.near), 8.5 * s, c.ears); }
+    if (look.marking === 'spots') for (const [lon, dy, r] of [[-22, -11, 4], [10, -13, 2.6], [41, -6, 3], [160, -4, 4.5], [205, -9, 3]] as const) { const m = on(lon, dy); if (m.near > 0) b.ellipse(m.x, m.y, r * s * Math.max(0.4, m.near), r * 0.85 * s, c.ears); }
+    if (muzzleShows) snout(b);
+    const glow = rgba('#F48A8A', Math.round(255 * clamp01(0.42 + p.blush * 0.5)));
+    for (const side of [-1, 1] as const) {
+      const m = on(side * 43, 6.8);
+      if (m.near < 0.25) continue;
+      if (!c.ink) b.ellipse(m.x, m.y, 3.2 * s * Math.min(1, m.near * 1.3), 1.9 * s, glow, tilt);
+      else if (p.blush > 0.4) for (const dx of [-2, 0, 2]) b.capsule(m.x + dx + 0.6, m.y - 1, m.x + dx - 0.6, m.y + 1, 0.5, c.line);
+    }
+    for (const side of [-1, 1] as const) {
+      const m = on(side * 24.5, 0);
+      if (m.near < 0.2) continue;
+      drawEye(b, m.x, m.y, tilt, p, look.marking === 'patch' && side === 1 ? look.ears : look.body, Math.min(1, 0.45 + m.near * 0.62));
+    }
+    if (!muzzleShows) return;
+    const onLip = (dx: number, dy: number): Point => leaning(lip, dx, dy, tilt);
+    const oval = (dy: number, rx: number, ry: number, color: RGBA) => { const m = onLip(0, dy); b.ellipse(m.x, m.y, rx * lerp(0.7, 1, wide), ry, color, tilt); };
+    if (p.mouth > 0.12) {
+      oval(p.mouth * 1.8, 3.6 * s, (1.2 + p.mouth * 3.2) * s, c.mouth);
+      if (!c.ink || p.tongue <= 0.05) oval(p.mouth * 3.6, (c.ink ? 1.8 : 2.5) * s, (c.ink ? 0.4 : 0.8) * s + p.mouth * 1.6 * s, c.tongue);
+    } else if (p.nod < 0.35) for (const [dx, dy] of [[0, 0], [-1, 1], [-2, 1], [-3, 0], [1, 1], [2, 1], [3, 0]] as const) { const m = onLip(dx, dy); b.set(m.x, m.y, NOSE); }
+    if (p.tongue > 0.05) {
+      // The tongue follows the ground, not the head, so upside down it flops towards the nose.
+      const a = onLip(1, 1), drop = Math.cos(tilt) < -0.2 ? { x: a.x + Math.sign(Math.sin(tilt) || 1) * p.tongue * 3, y: a.y + p.tongue * 4 } : onLip(1, 1 + p.tongue * 5);
+      if (c.tongueLine) b.capsule(a.x, a.y, drop.x, drop.y, 2.9 * s, c.tongueLine);
+      b.capsule(a.x, a.y, drop.x, drop.y, 1.9 * s, c.tongue);
+    }
+    tip(b);
+  });
+  for (const side of [1, -1] as const) if (inFront(side)) ear(side, side < 0 ? p.earL : p.earR);
+  if (look.halo) { // floats above the head, whichever way up that is
+    const lean = p.headTilt * 0.42 + Math.sin(tilt - p.headTilt * 0.42) * 0.3;
+    const h = leaning(at, (2.5 * Math.sign(facing || 1) + p.haloX + p.nod * F.x * 5) * s, (-23.5 + p.haloY) * s, lean);
+    drawHalo(out, h.x, h.y, lean + 0.2 + p.haloTilt * 0.6);
+  }
+  return { head: { x: at.x, y: at.y, r: 18 * s }, nose: { x: nose.x, y: nose.y, r: 4.5 * s }, mouth: lip, crown: put(ways(0, 16, 0)) };
+}
+
+function round(out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anchors {
+  const PITCH = 0.24 + p.above * 0.34; // you look down on Poco a little, so what is nearer stands lower
+  const TAU = Math.PI * 2, th = p.turn * TAU, lie = clamp01(p.lie), sit = clamp01(p.sit), tall = 1 - p.squash * 0.22, HALF = 8.7;
+  const headingAt = (s: number): number => th + p.bend * 0.95 * s;
+  const fwd = (a: number): Spot3 => ({ x: Math.cos(a), y: 0, d: Math.sin(a) }), left = (a: number): Spot3 => ({ x: -Math.sin(a), y: 0, d: Math.cos(a) });
+  const add = (a: Spot3, b: Spot3, k: number): Spot3 => ({ x: a.x + b.x * k, y: a.y + b.y * k, d: a.d + b.d * k });
+  const rollAt = (s: number): number => (p.roll + p.twist * s * 0.5) * TAU;
+  // Along the spine: from the hips (-1) to the shoulders (1).
+  const N = 8, spine: Spot3[] = [];
+  const inward = left(th), ahead = fwd(th), middle: Spot3 = { x: -inward.x * p.bend * 5.5 - ahead.x * 5, y: 0, d: -inward.d * p.bend * 5.5 - ahead.d * 1.5 };
+  const place = (s: number): Spot3 => {
+    let q = middle; const steps = 6;
+    for (let i = 0; i < steps; i++) q = add(q, fwd(headingAt((s * (i + 0.5)) / steps)), (s / steps) * HALF);
+    const over = (1 - Math.cos(rollAt(s))) / 2, stand = lerp(lerp(17, s < 0 ? lerp(17, 10, -s) : lerp(17, 19, s), sit), 8.5, Math.max(lie, over));
+    const banana = over * lie * p.fold * s * s * 3.5; // on the back, both ends curl up
+    return { ...q, y: stand * tall + (s > 0 ? -p.lean * 9 * s : 0) + banana - p.bodyY };
+  };
+  for (let i = 0; i <= N; i++) spine.push(place((i / N) * 2 - 1));
+  const front3 = Math.max(0, Math.sin(headingAt(1)));
+  const cx = MID + p.shiftX, S = (q: Spot3): Point => ({ x: cx + q.x, y: FLOOR - q.y + (q.d - 5.8 - p.above * 5) * PITCH });
+  /** The directions "up" and "left" of the body at a place along the spine, rolled. */
+  const upAt = (s: number): Spot3 => { const r = rollAt(s), l = left(headingAt(s)); return { x: -l.x * Math.sin(r), y: Math.cos(r), d: -l.d * Math.sin(r) }; };
+  const leftAt = (s: number): Spot3 => { const r = rollAt(s), l = left(headingAt(s)); return { x: l.x * Math.cos(r), y: Math.sin(r), d: l.d * Math.cos(r) }; };
+
+  const items: { d: number; draw: () => void }[] = [];
+  const R = 9 + Math.abs(Math.sin(th)) * 1.8;
+
+  items.push({ d: spine[N / 2]!.d, draw: () => part(out, c.line, b => {
+    spine.forEach((q, i) => { const m = S(q), k = i / N; b.ellipse(m.x, m.y, R + (k < 0.3 ? 0.5 : 0), R * tall, c.body); });
+    b.inside = true;
+    spine.forEach((q, i) => {
+      const s = (i / N) * 2 - 1, u = upAt(s), seen = clamp01(-u.d), away = clamp01(u.d), r = lerp(lerp(3.5, 6.2, seen), 5.6, clamp01(-u.y)) * (1 - away);
+      if (r < 0.6) return;
+      const m = S(add(q, u, -R * lerp(1, 0.35, Math.max(seen, clamp01(-u.y) * 0.75))));
+      b.ellipse(m.x, m.y, r, r, c.belly);
+    });
+    if (look.marking === 'spots') for (const [s, z] of [[-0.6, 1], [0.35, 0.8], [-0.1, -0.9]] as const) { const l = leftAt(s), u = upAt(s), side = add({ x: 0, y: 0, d: 0 }, l, z), n = { x: side.x, y: side.y + u.y * 0.4, d: side.d + u.d * 0.4 }; if (n.d > 0) { const m = S(add(place(s), n, R * 0.8)); b.ellipse(m.x, m.y, 3.4 * Math.max(0.4, n.d), 3, c.ears); } }
+    const chest = Math.sin(headingAt(1)) * Math.max(0, Math.cos(rollAt(1)));
+    if (chest > 0.25) { const m = S(spine[N]!); b.ellipse(m.x, m.y + 1.5, R * 0.62 * chest, R * 0.78, c.belly); }
+  }) });
+
+  const limb = (s: number, side: -1 | 1, v: number, front: boolean) => {
+    const h = fwd(headingAt(s)), l = left(headingAt(s)), over = smooth((1 - Math.cos(rollAt(s))) * 0.9), at = place(s);
+    const joint = add(add(at, leftAt(s), side * 5), upAt(s), -3);
+    const swing = v * 9, lift = Math.max(0, Math.min(v, 1.7 - v)) * (front ? 9 : 5); // a paw that reaches far lands low
+    const reach = lie * (front ? 10 : -8) * (1 - over);
+    const haunch = front ? 0 : sit; // sitting, the hind feet stand beside the front ones
+    const ground = { ...add(add(at, l, side * (5.8 + haunch * 6)), h, swing + reach + haunch * 9), y: 2.5 + lift - p.bodyY };
+    const u = upAt(s), l2 = leftAt(s), towards = Math.abs(Math.sin(th)), long = (front ? 13 : 12.5) + towards * 7;
+    let air = add(add(add(joint, u, -long - v * 2), h, v * 10 + (front ? -2 : -3)), l2, side * towards * 9);
+    air = { ...air, y: Math.max(2.5, air.y) };
+    const foot: Spot3 = { x: lerp(ground.x, air.x, over), y: lerp(ground.y, air.y, over), d: lerp(ground.d, air.d, over) };
+    const shear = -0.42 * (foot.d - at.d) * Math.cos(headingAt(s)) * (1 - over);
+    const a = S(joint), e = S(foot); a.x += shear * 0.6; e.x += shear + (over > 0 ? over * -side * 2.6 * Math.cos(headingAt(s)) : 0); e.y = Math.min(e.y, FLOOR - 2);
+    const depth = (joint.d + foot.d) / 2, behind = clamp01((at.d - depth) / 5), fur = c.ink ? c.body : blend(c.body, c.shade, behind);
+    const fold = front ? p.fold * over : 0, beans = over * clamp01(upAt(s).d * -1.4 + clamp01(-upAt(s).y) * 0.35);
+    items.push({ d: depth, draw: () => {
+      const tall2 = lerp(2.7, 3.9, over), tipX = e.x + h.x * fold * 5, tipY = Math.min(e.y + fold * 3, FLOOR + 1.3 - tall2);
+      part(out, c.line, b => {
+        b.capsule(a.x, a.y, e.x, e.y, 3.1, fur);
+        if (fold > 0.05) b.capsule(e.x, e.y, tipX, tipY, 3.1, c.socks ?? fur);
+        b.ellipse(tipX + 0.6 * Math.cos(headingAt(s)), tipY + 0.6 * (1 - over), 4.1, tall2, c.socks ?? fur);
+        if (c.socks) b.capsule(lerp(a.x, e.x, 0.65), lerp(a.y, e.y, 0.65), e.x, e.y, 3.1, c.socks);
+        if (beans > 0.45) { b.inside = true; b.ellipse(tipX, tipY + 1, 1.7, 1.3, c.pad); for (const dx of [-2.2, 0, 2.2]) b.ellipse(tipX + dx, tipY - 1.6 + Math.abs(dx) * 0.3, 0.7, 0.7, c.pad); }
+      });
+      if (depth >= at.d - 0.5) out.ellipse(a.x, a.y - 0.6, 4.7, 4.4, c.body);
+    } });
+  };
+  limb(0.95, 1, p.pawL, true); limb(0.95, -1, p.pawR, true); limb(-0.85, 1, p.hindL, false); limb(-0.85, -1, p.hindR, false);
+
+  // The tail goes on with the curve of the spine.
+  const back = fwd(headingAt(-1) - p.bend * 1.25), u0 = upAt(-1), root3 = add(add(place(-1), back, -7), u0, 3), root = S(root3), peek = sit * smooth((Math.sin(th) - 0.7) / 0.3) * (1 - lie); root.x += peek * 10.5; root.y = lerp(root.y, FLOOR - 9.5 + p.bodyY, peek);
+  const pull = add({ x: -back.x * 0.66, y: 0, d: -back.d * 0.66 }, u0, 0.75 - Math.min(0.2, Math.abs(p.bend) * 0.3)), base = Math.atan2(Math.max(-0.1, pull.y) - pull.d * PITCH, pull.x);
+  items.push({ d: root3.d + back.d * (Math.abs(p.bend) > 0.95 ? 14 : -2), draw: () => drawTail(out, c, look, root.x, Math.min(root.y, FLOOR - 4), lerp(base, 0.75, peek), tailAngle(t, look.tail, p.wag) * (Math.cos(headingAt(-1)) >= 0 ? -1 : 1)) });
+
+  // The neck and the head.
+  const over1 = (1 - Math.cos(rollAt(1))) / 2, ha = headingAt(1.75), h1 = fwd(ha), chest = place(1);
+  const high = lerp(lerp(17, lerp(25.4, 18.4, sit), front3), 12, lie) + (Math.sin(ha) < 0 ? -Math.sin(ha) * 3 : 0);
+  const size = lerp(0.88, 1, front3) - Math.max(0, -Math.sin(ha)) * 0.02;
+  const around = add(add(chest, h1, lerp(9, 7, front3) + p.headX), upAt(1), lerp(high, 9, over1)), head3: Spot3 = { ...around, y: Math.max(12.5, around.y - p.headY) };
+  const hs = S(head3), true1 = mod(Math.PI / 2 - ha - p.headTurn * TAU + Math.PI, TAU) - Math.PI;
+  // The face keeps towards you for as long as it can, and then whips around.
+  const eased = Math.sign(true1) * Math.PI * (Math.abs(true1) / Math.PI) ** 2.75;
+  const away = lerp(eased, true1, clamp01(p.ahead)), tilt = p.headTilt * 0.42 + p.headRoll * TAU, over = p.headOver * TAU, nod = p.nod * Math.PI / 2;
+  /** First the nod, then the turn, then the roll around the neck, and last the tilt on the screen. */
+  const ways = (side: number, up: number, front: number): Spot3 => {
+    const f = front * Math.cos(nod) + up * Math.sin(nod), v = up * Math.cos(nod) - front * Math.sin(nod);
+    const x = Math.sin(away) * f + Math.cos(away) * side, d = Math.cos(away) * f - Math.sin(away) * side;
+    const along = x * h1.x + d * h1.d, off = d * h1.x - x * h1.d; // along the neck, and to its left
+    const y2 = v * Math.cos(over) + off * Math.sin(over), off2 = off * Math.cos(over) - v * Math.sin(over);
+    const x3 = along * h1.x - off2 * h1.d, d3 = along * h1.d + off2 * h1.x;
+    return { x: x3 * Math.cos(tilt) + y2 * Math.sin(tilt), y: y2 * Math.cos(tilt) - x3 * Math.sin(tilt), d: d3 };
+  };
+  const neck = add(add(chest, h1, 3.8), { x: 0, y: 1, d: 0 }, 3), n = S(neck); n.y = lerp(n.y, hs.y + 17.5, front3 * (1 - lie));
+  if (over1 < 0.5 && lie < 0.6) items.push({ d: Math.max(neck.d, chest.d) + 0.6, draw: () => {
+    const hx = 7 * Math.abs(Math.sin(ha)) + 4.75 * Math.abs(Math.cos(ha)), hy = 2.5 * Math.cos(ha), side = Math.cos(ha) >= 0 ? 1 : -1;
+    part(out, c.line, b => { b.capsule(n.x - hx, n.y - hy, n.x + hx, n.y + hy, 1.6, c.collar); if (Math.sin(ha) > -0.35) b.ellipse(n.x + side * 4.75 * Math.abs(Math.cos(ha)), n.y + 3.8 + Math.abs(hy), 2.2, 2.2, GOLD); });
+  } });
+  let face!: ReturnType<typeof drawBall>;
+  items.push({ d: head3.d + (Math.sin(ha) > -0.5 || over1 > 0.3 ? 20 : -2), draw: () => { face = drawBall(out, p, c, look, { x: hs.x, y: hs.y, size, ways }); } });
+
+  for (const i of items.sort((a, b) => a.d - b.d)) i.draw();
+  const mid = S(spine[N / 2]!);
+  return { ...face, belly: { x: mid.x, y: mid.y, r: 9 }, paws: { x: cx, y: FLOOR - 3 }, floor: { x: cx, y: FLOOR } };
+}
+
 const VIEWS = {
-  front, side, curl, belly,
+  front, side, curl, belly, round,
   back: (out: PixelBuffer, p: Pose, c: Colors, look: Look, t: number): Anchors => front(out, p, c, look, t, true),
 };
 

@@ -1,4 +1,4 @@
-export type View = 'front' | 'side' | 'curl' | 'belly' | 'back';
+export type View = 'front' | 'side' | 'curl' | 'belly' | 'back' | 'round';
 
 /**
  * Everything that can move. Offsets (X, Y) are in pixels, where negative Y is up.
@@ -43,6 +43,29 @@ export interface Pose {
   cloud: number;
   heat: number;
   blush: number;
+  /** Round view: which way Poco stands, in full turns. 0 is to the right, 0.25 towards you, 0.5 to the left. */
+  turn: number;
+  /** Round view: how far the spine curls towards the side it turns to. */
+  bend: number;
+  /** Round view: how far Poco has rolled over, in full turns. The hips are behind by `twist`. */
+  roll: number;
+  twist: number;
+  /** Round view: spins the face like a wheel, in full turns. */
+  headRoll: number;
+  /** Round view: rolls the head along with the body, in full turns. */
+  headOver: number;
+  /** Round view: 1 points the nose at the ground, -1 at the sky. */
+  nod: number;
+  /** Round view: 0 keeps the face towards you, 1 looks where the neck points. */
+  ahead: number;
+  /** Round view: 1 folds the front paws at the wrist. */
+  fold: number;
+  /** Round view: moves everything sideways, in pixels. */
+  shiftX: number;
+  /** Round view: 1 looks down on Poco from higher up, so that a curled body shows. */
+  above: number;
+  /** Round view: turns only the head, in full turns, towards the side Poco turns to. */
+  headTurn: number;
 }
 
 export const REST: Pose = {
@@ -53,6 +76,7 @@ export const REST: Pose = {
   mouth: 0, tongue: 0, pawL: 0, pawR: 0, stepL: 0, stepR: 0, apart: 0, hindL: 0, hindR: 0,
   wag: 1, haloX: 0, haloY: 0, haloTilt: 0,
   cloud: 0, heat: 0, blush: 0,
+  turn: 0, bend: 0, roll: 0, twist: 0, headRoll: 0, headOver: 0, nod: 0, ahead: 0, fold: 0, shiftX: 0, above: 0, headTurn: 0,
 };
 
 /** Blends two poses. The view and direction cannot blend, so they switch halfway. */
@@ -62,6 +86,20 @@ export function mixPose(a: Pose, b: Pose, k: number): Pose {
   for (const key of Object.keys(REST) as (keyof Pose)[]) {
     if (key === 'view' || key === 'facing') continue;
     out[key] = a[key] + (b[key] - a[key]) * k;
+  }
+  return out;
+}
+
+/** What the round view counts in full turns. */
+const SPINS = ['turn', 'roll', 'headRoll', 'headOver', 'headTurn'] as const;
+
+/** From one trick to the next. Goes the short way round, never back through all the turns Poco made. */
+export function passPose(a: Pose, b: Pose, k: number): Pose {
+  const out = mixPose(a, b, k);
+  for (const key of SPINS) {
+    const apart = a[key] - b[key];
+    if (b.view !== 'round') out[key] = a[key];
+    else out[key] = a.view === 'round' ? b[key] + (apart - Math.round(apart)) * (1 - k) : b[key];
   }
   return out;
 }

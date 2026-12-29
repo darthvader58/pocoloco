@@ -29,7 +29,7 @@ export interface Clip {
 }
 
 const ANCHORS: (keyof Anchors)[] = ['head', 'nose', 'belly', 'paws', 'mouth', 'crown', 'floor'];
-const VIEWS = ['front', 'side', 'curl', 'belly', 'back'];
+const VIEWS = ['front', 'side', 'curl', 'belly', 'back', 'round'];
 
 class Bad extends Error {}
 const need = (ok: boolean, why: string): void => { if (!ok) throw new Bad(why); };

@@ -139,18 +139,53 @@ test.each(['on', 'inverted'] as const)('the big keys and the ball can be read in
   }
 });
 
-test.each(['tail-chase', 'nap-circles'])('%s goes round: every side of Poco shows, for equally long', id => {
-  const c = byId(id), { from, to } = c.cycles![0]!, seen = new Map<string, number>();
-  for (let i = 0; i < 1200; i++) {
-    const { view, facing } = samplePose(c, c.seconds * (from + ((to - from) * (i + 0.5)) / 1200)), side = view === 'side' ? `side ${facing}` : view;
-    seen.set(side, (seen.get(side) ?? 0) + 1);
-  }
-  expect([...seen.keys()].sort()).toEqual(['back', 'front', 'side -1', 'side 1']);
-  for (const n of seen.values()) expect(n / 1200).toBeCloseTo(0.25, 1);
+/** The poses of a trick, 25 a second, between two parts of it. */
+const during = (id: string, from = 0, to = 1) => { const c = byId(id), n = Math.round(c.seconds * (to - from) * 25); return Array.from({ length: n + 1 }, (_, i) => { const at = c.seconds * (from + ((to - from) * i) / n); return { at: at / c.seconds, pose: samplePose(c, at), draw: () => drawClip(new PixelBuffer(GRID, GRID), poseOnly(c), at, DEFAULT_LOOK, 1) }; }); };
+
+test.each([['tail-chase', 4], ['nap-circles', 2], ['done-dance', 2]] as const)('%s goes all the way round %i times, bit by bit and never back', (id, times) => {
+  const turns = during(id).filter(f => f.pose.view === 'round').map(f => f.pose.turn), steps = turns.slice(1).map((v, i) => v - turns[i]!).slice(0, turns.indexOf(Math.max(...turns)));
+  expect(Math.max(...turns)).toBeGreaterThanOrEqual(times);
+  expect(Math.max(...steps)).toBeLessThan(0.1);
+  // At first Poco may turn to the side to get going.
+  expect(Math.min(...steps.slice(Math.ceil(steps.length * 0.15)))).toBeGreaterThan(-0.03);
 });
-test('sniffing brings the nose down to the ground', () => {
-  const c = byId('sniff-trail'), b = new PixelBuffer(GRID, GRID);
-  expect(drawClip(b, c, c.seconds * 0.3, DEFAULT_LOOK, 1).nose.y).toBeGreaterThan(70);
+test.each(['roll-over', 'tail-chase', 'nap-circles', 'done-dance', 'dig', 'treasure', 'sniff-trail'])('%s has no hard cuts from one picture to another', id => {
+  const c = poseOnly(byId(id)), n = Math.round(c.seconds * 25);
+  for (let i = 1; i <= n; i++) expect(pixelsChanged(frameOf(c, (c.seconds * (i - 1)) / n), frameOf(c, (c.seconds * i) / n)), `at ${(i / n).toFixed(2)}`).toBeLessThan(2100);
+});
+test('rolling over goes over the back to the other side, and the head rolls the same way as the body', () => {
+  const all = during('roll-over'), rolls = all.map(f => f.pose.roll);
+  expect(rolls[0]).toBe(0);
+  expect(Math.max(...rolls)).toBe(1);
+  for (let i = 1; i < rolls.length; i++) { expect(rolls[i]! - rolls[i - 1]!, `at ${i}`).toBeGreaterThanOrEqual(-1e-9); expect(rolls[i]! - rolls[i - 1]!, `at ${i}`).toBeLessThan(0.12); }
+  // Up to the back, the top of the head goes over to the right and down. It never comes back up that way.
+  const lean = (f: typeof all[number]) => { const { crown, head } = f.draw(); return Math.atan2(crown.x - head.x, head.y - crown.y); };
+  const down = all.filter(f => f.pose.roll > 0.02 && f.pose.headOver === 0 && f.pose.roll < 0.5).map(lean);
+  expect(down.at(-1)!).toBeGreaterThan(1);
+  for (let i = 1; i < down.length; i++) expect(down[i]! - down[i - 1]!, `step ${i}`).toBeGreaterThan(-0.1);
+  // After that the head goes over together with the shoulders: upside down while they are, and up again with them.
+  const over = all.filter(f => f.pose.roll > 0.5 && f.pose.roll < 1);
+  expect(over.length).toBeGreaterThan(8);
+  for (const f of over) expect(Math.abs(f.pose.headOver - f.pose.roll), `at ${f.at.toFixed(2)}`).toBeLessThan(0.12);
+  for (let i = 1; i < over.length; i++) expect(over[i]!.pose.headOver, `step ${i}`).toBeGreaterThanOrEqual(over[i - 1]!.pose.headOver);
+  for (const f of over) { const { crown, head } = f.draw(); if (f.pose.roll < 0.65) expect(crown.y, `at ${f.at.toFixed(2)}`).toBeGreaterThan(head.y); if (f.pose.roll > 0.85) expect(crown.y, `at ${f.at.toFixed(2)}`).toBeLessThan(head.y); }
+  // On the back, all four paws paddle.
+  for (const paw of ['pawL', 'pawR', 'hindL', 'hindR'] as const) { const v = all.filter(f => f.pose.roll > 0.4 && f.pose.roll < 0.5).map(f => f.pose[paw]); expect(Math.max(...v) - Math.min(...v), paw).toBeGreaterThan(0.6); }
+});
+test('sniffing keeps the nose on the ground, sweeps it from side to side and takes about six sniffs a second', () => {
+  const c = byId('sniff-trail'), walk = during('sniff-trail', 0.14, 0.44), spots = walk.map(f => f.draw());
+  for (const [i, a] of spots.entries()) { expect(a.nose.y, `at ${walk[i]!.at.toFixed(2)}`).toBeGreaterThan(77); expect(a.nose.y).toBeLessThan(86); }
+  const x = spots.map(a => a.nose.x);
+  expect(Math.max(...x) - Math.min(...x)).toBeGreaterThan(5);
+  const sniffs = c.cycles!.filter(y => y.keys.every(k => Object.keys(k.pose).join() === 'headY'));
+  expect(sniffs.length).toBeGreaterThan(0);
+  for (const s of sniffs) { const rate = s.times / ((s.to - s.from) * c.seconds); expect(rate).toBeGreaterThan(5); expect(rate).toBeLessThan(7); }
+});
+test.each(['dig', 'treasure'])('%s: sniffs first, then scoops with one front paw after the other', id => {
+  const c = byId(id), start = c.cues.find(q => q.kind === 'dirt')!, scoops = during(id, start.from, start.to), order: string[] = [];
+  for (const { pose } of scoops) { const now = pose.pawL > 1 ? 'left' : pose.pawR > 1 ? 'right' : ''; if (now && order.at(-1) !== now) order.push(now); }
+  expect(order.length).toBeGreaterThanOrEqual(8);
+  expect(Math.max(...during(id, 0, start.from).map(f => f.draw().nose.y))).toBeGreaterThan(77);
 });
 test('the treasure story starts with digging, like any other dig', () => {
   const [dig, find] = [byId('dig'), byId('treasure')];

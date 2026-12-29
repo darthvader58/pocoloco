@@ -88,7 +88,7 @@ That is a finished trick. Add a line such as `- **Sneaky look**: left, right, wi
 
 | Name | What it does |
 |---|---|
-| `view` | `front`, `side`, `back`, `belly` or `curl` |
+| `view` | `front`, `side`, `back`, `belly` or `curl`, or `round` to turn and roll (see below) |
 | `facing` | 1 looks right, -1 looks left |
 | `bodyY` | moves Poco up (negative) or down |
 | `lean` | from the side: chest down (positive) or up. From the front: sways |
@@ -103,6 +103,25 @@ That is a finished trick. Add a line such as `- **Sneaky look**: left, right, wi
 | `stepL`, `stepR`, `apart` | front paws standing on something, or spread. Side view only |
 | `wag` | 0 still, 1 content, 2 thrilled |
 | `haloX`, `haloY`, `haloTilt` | the halo has a life of its own |
+
+### Turning, rolling and sniffing
+
+The first five views are flat pictures, and Poco jumps from one to the next. The `round` view shows Poco from any side, so turning and rolling look smooth. These only work there:
+
+| Name | What it does |
+|---|---|
+| `turn` | which way Poco stands, in full turns: 0 right, 0.25 towards you, 0.5 left, 0.75 away. Go on to 2 for two rounds |
+| `bend` | -1 to 1, curls the back to one side |
+| `roll`, `twist` | rolls the body over, in full turns, with the hips behind the shoulders by `twist` |
+| `fold` | 0 to 1, bends the front paws while Poco is on the back |
+| `nod` | 1 points the nose at the ground, -1 at the sky |
+| `ahead` | 0 keeps the face towards you, 1 looks straight ahead |
+| `headTurn` | turns only the head, in full turns |
+| `headRoll`, `headOver` | spins the face like a wheel, or rolls the head along with the body, in full turns |
+| `above` | 0 to 1, looks down on Poco from higher up |
+| `shiftX` | moves all of Poco sideways |
+
+To start from the usual sitting Poco, use `"view": "round", "turn": 0.25, "sit": 1`. For a nose on the ground, set `nod` to 0.6 and `headY` to 16: the head stops where the nose touches. [`sniff-trail.json`](../clips/sniff-trail.json) and [`roll-over.json`](../clips/roll-over.json) are good examples.
 
 Things you can add with `cues` are listed at the top of [`src/core/effects.ts`](../src/core/effects.ts). They stick to an `anchor`: `head`, `nose`, `mouth`, `crown`, `belly`, `paws` or `floor`.
 
