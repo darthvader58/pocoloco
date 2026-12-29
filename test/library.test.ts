@@ -192,3 +192,14 @@ test('the treasure story starts with digging, like any other dig', () => {
   for (const s of [0.3, 0.7, 1.2]) expect(samplePose(find, s).lean).toBeCloseTo(samplePose(dig, s).lean, 1);
   expect(find.cues.find(q => q.kind === 'treasure')!.from * find.seconds).toBeGreaterThan(1.5);
 });
+test.each(clips.filter(c => c.cycles?.length))('$id: a repeated movement starts and ends without a jump', c => {
+  for (const y of c.cycles!) for (const at of [y.from, y.to]) {
+    if (at <= 0 || at >= 1) continue;
+    const before = samplePose(c, at * c.seconds - 0.0005), after = samplePose(c, at * c.seconds + 0.0005);
+    if (before.view !== after.view) continue;
+    for (const k of new Set(y.keys.flatMap(key => Object.keys(key.pose))) as Set<keyof typeof before>) {
+      if (k === 'view' || k === 'facing') continue;
+      expect(Math.abs(after[k] - before[k]), `${k} at ${at}`).toBeLessThan(0.3);
+    }
+  }
+});

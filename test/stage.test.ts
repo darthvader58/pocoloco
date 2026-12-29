@@ -117,6 +117,21 @@ test('interrupting a chase after the tail does not unwind it', () => {
   settle(stage, { playing: playing(chase, 0) }, 0, 400);
   for (let t = 400; t < 700; t += 10) {
     const { view, turn } = stage.frame({ ...base, now: t }).pose;
-    if (view === 'round') expect(turn, `at ${t}`).toBe(3.9);
+    if (view === 'round') expect(Math.abs(turn - 3.9 - Math.round(turn - 3.9)), `at ${t}`).toBeLessThan(1e-9); // the same direction, give or take whole turns
+  }
+});
+
+test('interrupted at any moment of a chase, Poco turns to the next trick in one go', () => {
+  // The next trick turns as well while it blends in, which must not change the way round.
+  const next: Clip = { ...nod, id: 'next', seconds: 4, keys: [{ at: 0, pose: { view: 'round', turn: 0.25 } }, { at: 0.06, pose: { turn: 0 } }], cues: [] };
+  for (let turn = 2; turn < 3; turn += 0.02) {
+    const chase: Clip = { ...nod, id: 'chase', loop: true, keys: [{ at: 0, pose: { view: 'round', sit: 0, turn } }], cues: [] }, stage = new Stage();
+    settle(stage, { playing: playing(chase, 0) }, 0, 400);
+    let last = stage.frame({ ...base, playing: playing(next, 400), now: 400 }).pose.turn;
+    for (let t = 402; t < 640; t += 2) {
+      const now = stage.frame({ ...base, playing: playing(next, 400), now: t }).pose.turn, step = Math.abs(now - last);
+      expect(Math.min(step, Math.abs(step - Math.round(step))), `from ${turn.toFixed(2)} at ${t}`).toBeLessThan(0.03);
+      last = now;
+    }
   }
 });

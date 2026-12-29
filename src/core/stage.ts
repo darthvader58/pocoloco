@@ -1,7 +1,7 @@
 import type { Playing } from './brain.ts';
 import { samplePose } from './clip.ts';
 import type { Point } from './pixels.ts';
-import { passPose, REST, type Pose } from './pose.ts';
+import { passPose, REST, unwind, type Pose } from './pose.ts';
 import { cuesAt, type ActiveCue } from './scene.ts';
 
 export interface StageInput {
@@ -51,9 +51,9 @@ export class Stage {
     this.last = i.now;
 
     const key = clip ? `${clip.id}@${startedAt}` : '';
-    if (key !== this.key) {
+    const changed = key !== this.key;
+    if (changed) {
       this.key = key;
-      this.from = this.shown;
       this.changedAt = i.now;
     }
 
@@ -75,6 +75,8 @@ export class Stage {
     this.cloud = Math.abs(goal - this.cloud) < 0.02 ? goal : this.cloud + (goal - this.cloud) * (1 - 0.8 ** steps);
     pose.cloud = Math.max(pose.cloud, this.cloud);
 
+    // The way round is chosen once. The next trick may turn too while it blends in.
+    if (changed) this.from = unwind(this.shown, pose);
     const k = (i.now - this.changedAt) / BLEND;
     if (k < 1) pose = passPose(this.from, pose, Math.max(0, k));
     this.shown = pose;

@@ -137,14 +137,19 @@ export function progressAt(clip: Clip, seconds: number): number {
   return clip.loop ? k % 1 : Math.min(1, k);
 }
 
+/** How long a repeated movement takes to start and to end, in seconds. */
+const EDGE = 0.1;
+
 export function samplePose(clip: Clip, seconds: number): Pose {
-  const k = progressAt(clip, seconds);
+  const k = progressAt(clip, seconds), edge = EDGE / clip.seconds;
   const pose = { ...sampleKeys(clip.keys, k, REST) };
   for (const c of clip.cycles ?? []) {
     if (k < c.from || k >= c.to) continue;
     const turn = (((k - c.from) / (c.to - c.from)) * c.times) % 1;
     const now = sampleKeys(c.keys, turn, REST);
-    for (const name of new Set(c.keys.flatMap(key => Object.keys(key.pose)))) Object.assign(pose, { [name]: now[name as keyof Pose] });
+    // Grows out of the pose around it and fades back into it, or the paws would jump.
+    const part = Math.min(1, c.from > 0 ? (k - c.from) / edge : 1, c.to < 1 ? (c.to - k) / edge : 1), mixed = mixPose(pose, now, part);
+    for (const name of new Set(c.keys.flatMap(key => Object.keys(key.pose)))) Object.assign(pose, { [name]: (name === 'view' || name === 'facing' ? now : mixed)[name as keyof Pose] });
   }
   return pose;
 }

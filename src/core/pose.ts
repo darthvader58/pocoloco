@@ -93,13 +93,16 @@ export function mixPose(a: Pose, b: Pose, k: number): Pose {
 /** What the round view counts in full turns. */
 const SPINS = ['turn', 'roll', 'headRoll', 'headOver', 'headTurn'] as const;
 
-/** From one trick to the next. Goes the short way round, never back through all the turns Poco made. */
+/** Takes off the whole turns Poco has made, so that the way to `next` is the short one. */
+export function unwind(pose: Pose, next: Pose): Pose {
+  const out = { ...pose };
+  for (const key of SPINS) out[key] -= Math.round(pose[key] - next[key]);
+  return out;
+}
+
+/** From one trick to the next. The views that do not turn leave the turning to the other side. */
 export function passPose(a: Pose, b: Pose, k: number): Pose {
   const out = mixPose(a, b, k);
-  for (const key of SPINS) {
-    const apart = a[key] - b[key];
-    if (b.view !== 'round') out[key] = a[key];
-    else out[key] = a.view === 'round' ? b[key] + (apart - Math.round(apart)) * (1 - k) : b[key];
-  }
+  if ((a.view === 'round') !== (b.view === 'round')) for (const key of SPINS) out[key] = (a.view === 'round' ? a : b)[key];
   return out;
 }
