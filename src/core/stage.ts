@@ -21,14 +21,12 @@ export interface StageInput {
 export type Busy = 'moving' | 'active' | 'resting' | 'asleep' | 'unseen';
 
 const STEP = { moving: 33, active: 50, resting: 125, asleep: 250, unseen: 1000 };
-const PICTURE = { moving: 66, active: 50, resting: 100, asleep: 500, unseen: Infinity };
+/** How long a picture stays, in milliseconds. Getting it onto the screen is what costs processor time. Behind a locked screen there are none. */
+export const PICTURE = { moving: 66, active: 50, resting: 100, asleep: 500 } satisfies Record<Exclude<Busy, 'unseen'>, number>;
 
-/**
- * Milliseconds until Poco looks around again, and how long a picture stays. Poco has to notice a hand quickly, but
- * looking around is cheap. Getting a picture onto the screen is what costs processor time.
- */
-export function pace(busy: Busy, sinceCursorMoved: number): { step: number; picture: number } {
-  return { step: sinceCursorMoved < 1500 ? Math.min(50, STEP[busy]) : STEP[busy], picture: PICTURE[busy] };
+/** Milliseconds until Poco looks around again. Poco has to notice a hand quickly, and looking around is cheap. */
+export function pace(busy: Busy, sinceCursorMoved: number): number {
+  return sinceCursorMoved < 1500 ? Math.min(50, STEP[busy]) : STEP[busy];
 }
 
 const BLEND = 160;
