@@ -1,7 +1,7 @@
 import type { Playing } from './brain.ts';
 import { samplePose } from './clip.ts';
 import type { Point } from './pixels.ts';
-import { mixPose, REST, type Pose } from './pose.ts';
+import { passPose, REST, type Pose } from './pose.ts';
 import { cuesAt, type ActiveCue } from './scene.ts';
 
 export interface StageInput {
@@ -76,7 +76,7 @@ export class Stage {
     pose.cloud = Math.max(pose.cloud, this.cloud);
 
     const k = (i.now - this.changedAt) / BLEND;
-    if (k < 1) pose = mixPose(this.from, pose, Math.max(0, k));
+    if (k < 1) pose = passPose(this.from, pose, Math.max(0, k));
     this.shown = pose;
     return { pose, cues: clip ? cuesAt(clip, seconds) : [], seconds: i.now / 1000 };
   }

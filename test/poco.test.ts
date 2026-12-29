@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_LOOK, eyeColors, PRESETS, tailAngle, type Look } from '../src/core/look.ts';
 import { PixelBuffer } from '../src/core/pixels.ts';
 import { drawPoco, GRID } from '../src/core/poco.ts';
-import { mixPose, REST, type Pose } from '../src/core/pose.ts';
+import { mixPose, passPose, REST, type Pose } from '../src/core/pose.ts';
 import { contrast, opaqueBox } from './helpers.ts';
 
 const draw = (pose: Partial<Pose>, look: Look = DEFAULT_LOOK, t = 0) => {
@@ -128,4 +128,68 @@ test('from behind Poco has no face, and the tail is in front', () => {
   expect(eyes('front')).toBeGreaterThan(40);
   expect(eyes('back')).toBe(0);
   expect(draw({ view: 'back' }).b.data).not.toEqual(draw({ view: 'back' }, DEFAULT_LOOK, 0.1).b.data);
+});
+
+const TURNS = Array.from({ length: 48 }, (_, i) => i / 48);
+const pixelsChanged = (a: PixelBuffer, b: PixelBuffer): number => {
+  let n = 0;
+  for (let i = 0; i < a.data.length; i += 4) if (a.data[i] !== b.data[i] || a.data[i + 3] !== b.data[i + 3]) n++;
+  return n;
+};
+test('a round Poco fits the grid from every side, standing, sitting and lying', () => {
+  for (const turn of TURNS) for (const pose of [{ sit: 0 }, { sit: 1 }, { sit: 0, lie: 1 }, { sit: 0, bend: 0.8 }]) {
+    const box = opaqueBox(draw({ view: 'round', turn, ...pose }).b);
+    expect(box.left, `turn ${turn}`).toBeGreaterThan(1);
+    expect(box.right, `turn ${turn}`).toBeLessThan(GRID - 2);
+    expect(box.width, `turn ${turn}`).toBeGreaterThanOrEqual(36);
+  }
+});
+test('a round Poco turns bit by bit, where the flat views jump', () => {
+  const at = (turn: number) => draw({ view: 'round', sit: 0, turn }).b;
+  const jump = pixelsChanged(draw({ view: 'side', sit: 0 }).b, draw({ view: 'back', sit: 0 }).b);
+  for (const turn of TURNS) expect(pixelsChanged(at(turn), at(turn + 1 / 48)), `turn ${turn}`).toBeLessThan(jump * 0.6);
+  expect(pixelsChanged(at(0), at(1))).toBe(0);
+});
+test('a round Poco has a face from the front and none from behind', () => {
+  const dark = (turn: number) => {
+    const { b, anchors: { head } } = draw({ view: 'round', sit: 0, turn });
+    let n = 0;
+    for (let y = head.y - 6; y < head.y + 12; y++) for (let x = head.x - 13; x < head.x + 13; x++) { const i = (Math.round(y) * GRID + Math.round(x)) * 4; if (b.data[i + 3] && b.data[i]! + b.data[i + 1]! + b.data[i + 2]! < 180) n++; }
+    return n;
+  };
+  expect(dark(0.25)).toBeGreaterThan(40);
+  expect(dark(0.75)).toBe(0);
+});
+test('a nod points the nose at the ground, however low the head is', () => {
+  const at = (nod: number, headY = 0) => draw({ view: 'round', sit: 0, ahead: 0.4, nod, headY }).anchors;
+  expect(at(0.6).nose.y - at(0.6).head.y).toBeGreaterThan(at(0).nose.y - at(0).head.y + 8);
+  expect(at(-0.4).nose.y).toBeLessThan(at(0).nose.y - 4);
+  for (const headY of [16, 40]) expect(at(0.6, headY).nose.y).toBeGreaterThan(79);
+  for (const headY of [16, 40]) expect(at(0.6, headY).nose.y).toBeLessThan(86);
+});
+test('a round Poco facing left is the mirror of one facing right', () => {
+  const pose = { view: 'round', sit: 0, turn: 0.1 } as const, right = draw({ ...pose, facing: 1 }), left = draw({ ...pose, facing: -1 });
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) expect(left.b.alphaAt(GRID - 1 - x, y)).toBe(right.b.alphaAt(x, y));
+  expect(left.anchors.nose.x).toBeCloseTo(GRID - 1 - right.anchors.nose.x, 5);
+});
+test('on the back all four paws are up, and nothing sinks into the ground on the way over', () => {
+  const pads = (roll: number) => {
+    const d = draw({ view: 'round', sit: 0, lie: 1, roll }).b.data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === 0xD9 && d[i + 1] === 0x8A && d[i + 2] === 0x8F) n++;
+    return n;
+  };
+  expect(pads(0)).toBe(0);
+  expect(pads(0.46)).toBeGreaterThan(20);
+  for (const roll of TURNS) for (const fold of [0, 1]) expect(opaqueBox(draw({ view: 'round', sit: 0, lie: 1, roll, headOver: roll, ahead: 1, fold }).b).bottom, `roll ${roll}`).toBeLessThanOrEqual(87);
+});
+test('from one trick to the next, Poco never spins back through earlier turns', () => {
+  const dizzy: Pose = { ...REST, view: 'round', turn: 4.2, roll: 1, headRoll: 0.9 }, round: Pose = { ...REST, view: 'round', turn: 0.1 };
+  expect(passPose(dizzy, round, 0).turn).toBeCloseTo(0.2, 9);
+  expect(passPose(dizzy, round, 0.5)).toMatchObject({ turn: expect.closeTo(0.15, 9), roll: expect.closeTo(0, 9), headRoll: expect.closeTo(-0.05, 9) });
+  expect(passPose(dizzy, round, 1).turn).toBeCloseTo(0.1, 9);
+  // The other views do not use these numbers, so they stand still on that side.
+  expect(passPose(dizzy, REST, 0.4)).toMatchObject({ view: 'round', turn: 4.2, roll: 1 });
+  expect(passPose(REST, dizzy, 0.6)).toMatchObject({ view: 'round', turn: 4.2, roll: 1 });
+  expect(passPose({ ...REST, headY: 10 }, REST, 0.25).headY).toBe(7.5);
 });

@@ -2,154 +2,203 @@
   "id": "tail-chase",
   "name": "Tail chase",
   "group": "alone",
-  "seconds": 4,
+  "seconds": 5.2,
   "loop": false,
   "keys": [
     {
       "at": 0,
-      "pose": {}
-    },
-    {
-      "at": 0.04,
       "pose": {
-        "view": "side",
-        "sit": 0,
-        "wag": 2,
-        "mouth": 0.5,
-        "eyeSize": 1.1,
-        "headY": 3,
-        "headX": -5,
-        "headTilt": -0.25,
-        "lookX": -0.3
+        "view": "round",
+        "sit": 1,
+        "turn": 0.25
       }
     },
     {
-      "at": 0.6,
+      "at": 0.06,
       "pose": {
-        "view": "side",
+        "turn": 0.02,
         "sit": 0,
-        "mouth": 0.5,
-        "headX": -5,
-        "headTilt": -0.25,
-        "lookX": -0.3
+        "wag": 2.4
       }
     },
     {
-      "at": 0.63,
+      "at": 0.11,
       "pose": {
-        "view": "curl",
-        "mouth": 0,
+        "headTurn": 0.52,
+        "headX": -9,
         "headY": 1,
-        "eyeSize": 1.25,
-        "wag": 0,
-        "headX": 0,
-        "headTilt": 0
+        "bend": 0.3,
+        "eyeSize": 1.35,
+        "lookX": -0.6,
+        "lookY": 0.3
       }
     },
     {
-      "at": 0.76,
+      "at": 0.17,
       "pose": {
-        "lookX": -1,
-        "lookY": 0.6
+        "headTurn": 0.52,
+        "headX": -9
+      }
+    },
+    {
+      "at": 0.2,
+      "pose": {
+        "headTurn": 0.4,
+        "headX": -7,
+        "squash": 0.45,
+        "headY": 5,
+        "above": 0.3
+      },
+      "ease": "linear"
+    },
+    {
+      "at": 0.32,
+      "pose": {
+        "turn": 0.9,
+        "bend": 0.55,
+        "headTurn": 0.2,
+        "headX": -3,
+        "above": 0.5,
+        "squash": 0,
+        "headY": 7,
+        "mouth": 0.7,
+        "eyeSize": 1.2,
+        "lookX": 0,
+        "lookY": 0
+      },
+      "ease": "linear"
+    },
+    {
+      "at": 0.56,
+      "pose": {
+        "turn": 3.2,
+        "bend": 0.65,
+        "headTurn": 0.22
+      },
+      "ease": "linear"
+    },
+    {
+      "at": 0.68,
+      "pose": {
+        "turn": 4.05,
+        "bend": 0.4,
+        "headTurn": 0.1,
+        "headY": 4
+      }
+    },
+    {
+      "at": 0.75,
+      "pose": {
+        "turn": 4.25,
+        "bend": 0,
+        "headTurn": 0,
+        "headX": 0,
+        "above": 0,
+        "sit": 1,
+        "headY": 0,
+        "mouth": 0,
+        "eyeSize": 1,
+        "eyeOpen": 0.5,
+        "wag": 1,
+        "squash": 0.25
       }
     },
     {
       "at": 0.8,
       "pose": {
-        "view": "front",
-        "sit": 1,
-        "headY": 0,
-        "lookX": 0,
-        "lookY": 0,
-        "facing": 1
+        "headTilt": 0.7,
+        "lean": 0.5,
+        "squash": 0
       }
     },
     {
       "at": 0.86,
       "pose": {
-        "headTilt": 0.9,
-        "earL": 0.5
+        "headTilt": -0.6,
+        "lean": -0.4
       }
     },
     {
-      "at": 0.95,
+      "at": 0.92,
       "pose": {
-        "headTilt": 0.9
+        "headTilt": 0.4,
+        "lean": 0.2,
+        "eyeOpen": 0.7
       }
     },
     {
       "at": 1,
       "pose": {
         "headTilt": 0,
-        "earL": 0,
-        "eyeSize": 1,
-        "wag": 1
+        "lean": 0,
+        "eyeOpen": 1
       }
     }
   ],
   "cycles": [
     {
-      "from": 0.05,
-      "to": 0.6,
-      "times": 5,
+      "from": 0.2,
+      "to": 0.68,
+      "times": 13,
       "keys": [
         {
-          "at": 0.0,
+          "at": 0,
           "pose": {
-            "view": "side",
-            "facing": 1,
-            "sit": 0,
-            "headX": -5,
-            "headTilt": -0.25,
-            "lookX": -0.3
-          },
-          "ease": "snap"
+            "pawL": 0.7,
+            "pawR": -0.56,
+            "hindL": -0.56,
+            "hindR": 0.7,
+            "bodyY": 0,
+            "earL": 0.6,
+            "earR": 0.6
+          }
         },
         {
           "at": 0.25,
           "pose": {
-            "view": "back",
-            "facing": 1,
-            "sit": 0,
-            "headX": 0,
-            "headTilt": 0,
-            "lookX": 0
-          },
-          "ease": "snap"
+            "pawL": 0.21,
+            "pawR": 0.21,
+            "hindL": 0.21,
+            "hindR": 0.21,
+            "bodyY": -2,
+            "earL": 0,
+            "earR": 0
+          }
         },
         {
           "at": 0.5,
           "pose": {
-            "view": "side",
-            "facing": -1,
-            "sit": 0,
-            "headX": -5,
-            "headTilt": -0.25,
-            "lookX": -0.3
-          },
-          "ease": "snap"
+            "pawL": -0.56,
+            "pawR": 0.7,
+            "hindL": 0.7,
+            "hindR": -0.56,
+            "bodyY": 0,
+            "earL": 0.6,
+            "earR": 0.6
+          }
         },
         {
           "at": 0.75,
           "pose": {
-            "view": "front",
-            "facing": 1,
-            "sit": 0,
-            "headX": 0,
-            "headTilt": 0,
-            "lookX": 0
-          },
-          "ease": "snap"
+            "pawL": 0.21,
+            "pawR": 0.21,
+            "hindL": 0.21,
+            "hindR": 0.21,
+            "bodyY": -2,
+            "earL": 0,
+            "earR": 0
+          }
         },
         {
           "at": 1,
           "pose": {
-            "view": "side",
-            "facing": 1,
-            "sit": 0,
-            "headX": -5,
-            "headTilt": -0.25,
-            "lookX": -0.3
+            "pawL": 0.7,
+            "pawR": -0.56,
+            "hindL": -0.56,
+            "hindR": 0.7,
+            "bodyY": 0,
+            "earL": 0.6,
+            "earR": 0.6
           }
         }
       ]
@@ -158,8 +207,8 @@
   "cues": [
     {
       "kind": "dust",
-      "from": 0.05,
-      "to": 0.6,
+      "from": 0.24,
+      "to": 0.68,
       "anchor": "floor"
     }
   ]

@@ -2,62 +2,163 @@
   "id": "sniff-trail",
   "name": "Sniff trail",
   "group": "alone",
-  "seconds": 6,
+  "seconds": 7.6,
   "loop": false,
   "roam": "sniff",
   "keys": [
     {
       "at": 0,
-      "pose": {}
-    },
-    {
-      "at": 0.08,
       "pose": {
-        "view": "side",
-        "sit": 0,
-        "lean": 0.85,
-        "headY": 7,
-        "lookY": 0.45,
-        "wag": 1.6,
-        "earL": -0.4,
-        "earR": -0.4,
-        "headX": 2,
-        "headTilt": 0.7,
-        "lookX": 0.3,
-        "eyeOpen": 0.85
+        "view": "round",
+        "sit": 1,
+        "turn": 0.25
       }
     },
     {
-      "at": 0.88,
+      "at": 0.05,
       "pose": {
-        "lean": 0.85,
-        "headY": 7
+        "turn": 0,
+        "sit": 0
+      }
+    },
+    {
+      "at": 0.1,
+      "pose": {
+        "nod": 0.6,
+        "ahead": 0.42,
+        "lean": 0.6,
+        "headY": 16,
+        "headX": 7,
+        "eyeOpen": 0.7,
+        "lookY": 0.6,
+        "wag": 1.2
+      }
+    },
+    {
+      "at": 0.45,
+      "pose": {}
+    },
+    {
+      "at": 0.47,
+      "pose": {
+        "nod": 0.75,
+        "wag": 0.2,
+        "squash": 0.15,
+        "lookY": 0.6
+      }
+    },
+    {
+      "at": 0.5,
+      "pose": {
+        "nod": 0.75,
+        "squash": 0.15
+      }
+    },
+    {
+      "at": 0.545,
+      "pose": {
+        "nod": 0,
+        "ahead": 0,
+        "lean": 0,
+        "headY": 0,
+        "headX": 0,
+        "headTurn": 0,
+        "eyeOpen": 1,
+        "lookY": 0,
+        "turn": 0.25,
+        "squash": -0.1,
+        "eyeSize": 1.3,
+        "earL": 0.45,
+        "earR": 0.45,
+        "wag": 2.4
+      }
+    },
+    {
+      "at": 0.575,
+      "pose": {
+        "turn": 0.25,
+        "squash": 0,
+        "earL": 0.1,
+        "earR": 0.1
+      }
+    },
+    {
+      "at": 0.625,
+      "pose": {
+        "nod": 0.56,
+        "ahead": 0.42,
+        "lean": 0.6,
+        "headY": 16,
+        "headX": 7,
+        "eyeOpen": 0.7,
+        "lookY": 0.6,
+        "turn": 0,
+        "eyeSize": 1,
+        "earL": 0,
+        "earR": 0
+      }
+    },
+    {
+      "at": 0.87,
+      "pose": {
+        "nod": 0.56,
+        "wag": 2.4
+      }
+    },
+    {
+      "at": 0.9,
+      "pose": {
+        "nod": -0.25,
+        "ahead": 0,
+        "lean": 0,
+        "headY": 0,
+        "headX": 0,
+        "headTurn": 0,
+        "eyeOpen": 0.3,
+        "lookY": 0,
+        "turn": 0.12,
+        "mouth": 0.3,
+        "wag": 0.5
+      }
+    },
+    {
+      "at": 0.925,
+      "pose": {
+        "nod": -0.4,
+        "eyeOpen": 0,
+        "squash": -0.15
       }
     },
     {
       "at": 0.94,
       "pose": {
-        "lean": 0,
+        "nod": 0.5,
+        "headY": 5,
+        "squash": 0.45,
+        "mouth": 0.6,
+        "earL": 0.9,
+        "earR": 0.9,
+        "haloY": -4
+      }
+    },
+    {
+      "at": 0.965,
+      "pose": {
+        "nod": 0,
         "headY": 0,
-        "lookY": 0,
-        "pawL": 0,
-        "pawR": 0,
-        "hindL": 0,
-        "hindR": 0,
-        "bodyY": 0,
-        "headX": 0,
-        "headTilt": 0,
-        "lookX": 0,
-        "eyeOpen": 1
+        "squash": 0,
+        "mouth": 0,
+        "earL": 0,
+        "earR": 0,
+        "haloY": 0,
+        "eyeOpen": 1,
+        "turn": 0.25,
+        "sit": 1
       }
     },
     {
       "at": 1,
       "pose": {
-        "view": "front",
-        "sit": 1,
-        "earL": 0,
-        "earR": 0,
         "wag": 1
       }
     }
@@ -66,101 +167,231 @@
     {
       "from": 0.12,
       "to": 0.45,
-      "times": 7,
+      "times": 8,
       "keys": [
         {
           "at": 0,
           "pose": {
-            "pawL": 0.35,
-            "pawR": -0.35,
-            "hindL": -0.6,
-            "hindR": 0.6,
-            "bodyY": -1
+            "pawL": 0.4,
+            "pawR": -0.4,
+            "hindL": -0.4,
+            "hindR": 0.4,
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "bodyY": -0.8
           }
         },
         {
           "at": 0.5,
           "pose": {
-            "pawL": -0.35,
-            "pawR": 0.35,
-            "hindL": 0.6,
-            "hindR": -0.6,
-            "bodyY": -1
+            "pawL": -0.4,
+            "pawR": 0.4,
+            "hindL": 0.4,
+            "hindR": -0.4,
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "bodyY": -0.8
           }
         },
         {
           "at": 1,
           "pose": {
-            "pawL": 0.35,
-            "pawR": -0.35,
-            "hindL": -0.6,
-            "hindR": 0.6,
-            "bodyY": -1
+            "pawL": 0.4,
+            "pawR": -0.4,
+            "hindL": -0.4,
+            "hindR": 0.4,
+            "bodyY": 0
           }
         }
       ]
     },
     {
-      "from": 0.55,
+      "from": 0.58,
       "to": 0.88,
-      "times": 7,
+      "times": 9,
       "keys": [
         {
           "at": 0,
           "pose": {
-            "pawL": 0.35,
-            "pawR": -0.35,
-            "hindL": -0.6,
-            "hindR": 0.6,
-            "bodyY": -1
+            "pawL": 0.5,
+            "pawR": -0.5,
+            "hindL": -0.5,
+            "hindR": 0.5,
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "bodyY": -0.8
           }
         },
         {
           "at": 0.5,
           "pose": {
-            "pawL": -0.35,
-            "pawR": 0.35,
-            "hindL": 0.6,
-            "hindR": -0.6,
-            "bodyY": -1
+            "pawL": -0.5,
+            "pawR": 0.5,
+            "hindL": 0.5,
+            "hindR": -0.5,
+            "bodyY": 0
+          }
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "bodyY": -0.8
           }
         },
         {
           "at": 1,
           "pose": {
-            "pawL": 0.35,
-            "pawR": -0.35,
-            "hindL": -0.6,
-            "hindR": 0.6,
-            "bodyY": -1
+            "pawL": 0.5,
+            "pawR": -0.5,
+            "hindL": -0.5,
+            "hindR": 0.5,
+            "bodyY": 0
           }
         }
       ]
     },
     {
       "from": 0.1,
-      "to": 0.9,
-      "times": 20,
+      "to": 0.5,
+      "times": 18,
       "keys": [
         {
           "at": 0,
           "pose": {
-            "headX": 2,
-            "headY": 7
+            "headY": 16
           }
         },
         {
           "at": 0.5,
           "pose": {
-            "headX": 4,
-            "headY": 9
+            "headY": 14.4
           }
         },
         {
           "at": 1,
           "pose": {
-            "headX": 2,
-            "headY": 7
+            "headY": 16
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.625,
+      "to": 0.87,
+      "times": 11,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "headY": 16
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "headY": 14.4
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "headY": 16
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.12,
+      "to": 0.45,
+      "times": 3,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
+          }
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "headTurn": 0.1,
+            "headX": 5
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
+          }
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "headTurn": -0.1,
+            "headX": 8
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
+          }
+        }
+      ]
+    },
+    {
+      "from": 0.625,
+      "to": 0.87,
+      "times": 3,
+      "keys": [
+        {
+          "at": 0,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
+          }
+        },
+        {
+          "at": 0.25,
+          "pose": {
+            "headTurn": 0.03,
+            "headX": 5
+          }
+        },
+        {
+          "at": 0.5,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
+          }
+        },
+        {
+          "at": 0.75,
+          "pose": {
+            "headTurn": -0.03,
+            "headX": 8
+          }
+        },
+        {
+          "at": 1,
+          "pose": {
+            "headTurn": 0,
+            "headX": 7
           }
         }
       ]
@@ -169,8 +400,14 @@
   "cues": [
     {
       "kind": "trail",
-      "from": 0.09,
-      "to": 0.9,
+      "from": 0.1,
+      "to": 0.45,
+      "anchor": "paws"
+    },
+    {
+      "kind": "trail",
+      "from": 0.6,
+      "to": 0.88,
       "anchor": "paws"
     }
   ]

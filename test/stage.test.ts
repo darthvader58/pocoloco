@@ -110,3 +110,13 @@ test('the whole body rises and sinks with the breath', () => {
     expect(at(1, now).earL).toBeGreaterThan(at(0, now).earL);
   }
 });
+
+test('interrupting a chase after the tail does not unwind it', () => {
+  const chase: Clip = { ...nod, id: 'chase', loop: true, keys: [{ at: 0, pose: { view: 'round', sit: 0, turn: 3.9 } }], cues: [] };
+  const stage = new Stage();
+  settle(stage, { playing: playing(chase, 0) }, 0, 400);
+  for (let t = 400; t < 700; t += 10) {
+    const { view, turn } = stage.frame({ ...base, now: t }).pose;
+    if (view === 'round') expect(turn, `at ${t}`).toBe(3.9);
+  }
+});

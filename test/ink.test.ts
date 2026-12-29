@@ -27,6 +27,8 @@ const POSES: [string, Partial<Pose>][] = [
   ['sitting', {}], ['blushing', { blush: 1 }], ['overheated', { heat: 1, tongue: 1, mouth: 0.6 }],
   ['on a cloud', { cloud: 1, bodyY: -4 }], ['waving', { pawR: 1 }], ['side', { view: 'side', sit: 0 }],
   ['asleep', { view: 'curl', eyeOpen: 0 }], ['belly up', { view: 'belly', mouth: 0.7, tongue: 0.6 }],
+  ['turning away', { view: 'round', sit: 0, turn: 0.6 }], ['sniffing', { view: 'round', sit: 0, nod: 0.6, ahead: 0.4, headY: 16 }],
+  ['rolling over', { view: 'round', sit: 0, lie: 1, roll: 0.46, fold: 1, mouth: 0.7, tongue: 0.6 }],
 ];
 
 test.each(POSES)('black and white uses exactly two colors: %s', (_name, pose) => {
