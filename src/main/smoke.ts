@@ -578,8 +578,11 @@ async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   poco.toy.throw();
   const from = poco.toy.at!;
   expectThat(await until(5000, () => Math.abs(poco.toy.at!.x - from.x) > 5), 'the ball should fly');
+  poco.say('Somebody is here', 20);
+  expectThat(await until(3000, () => poco.bubble.visible), 'the words should show before the screen is locked');
   poco.lock(true);
   await wait(1200);
+  expectThat(!poco.bubble.visible, 'the words should go away when the screen is locked');
   // A new trick with a sound and new words would show at once, if anybody were there.
   const { shown, show } = poco.pet, waiting = poco.toy.at!, howled: boolean[] = [];
   poco.pet.show = p => { howled.push(p.sound !== null); show.call(poco.pet, { ...p, sound: null }); };
@@ -598,6 +601,10 @@ async function recover({ poco, cursor, forgive }: Setup): Promise<void> {
   poco.toy.putAway();
   poco.pet.show = show;
   poco.change({ volume: DEFAULTS.volume });
+  poco.lock(true);
+  expectThat(await until(3000, () => !poco.bubble.visible), 'the words should go away when the screen is locked again');
+  cursor.x += 3;
+  expectThat(await until(3000, () => poco.bubble.visible), 'the same words should come back after a locked screen');
   forgive('a window crashed');
   poco.pet.window.webContents.forcefullyCrashRenderer();
   await wait(300);

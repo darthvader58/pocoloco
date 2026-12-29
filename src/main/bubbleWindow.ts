@@ -51,18 +51,25 @@ export class BubbleWindow {
   say(text: string | null, clickable: boolean, poco: Point & { size: number }, area: Area): void {
     if (this.window.isDestroyed() || this.window.webContents.isCrashed()) return;
     if (clickable !== this.clickable) { this.clickable = clickable; this.window.setIgnoreMouseEvents(!clickable); }
+    if (text === null) { this.hide(); return; }
     if (text !== this.text) {
       this.text = text;
-      if (text === null) { this.size = null; this.window.hide(); return; }
       void this.ready.then(() => { if (this.text === text) this.window.webContents.send('bubble:text', text); });
     }
-    if (text === null || !this.size) return;
+    if (!this.size) return;
     const p = placeBubble(this.size, poco, area), at = `${p.x},${p.y},${p.tail},${p.below}`;
     if (at === this.at) return;
     this.at = at;
     this.window.setBounds({ x: p.x, y: p.y, ...this.size });
     this.window.webContents.send('bubble:tail', p.tail, p.below);
     if (!this.window.isVisible()) this.window.showInactive();
+  }
+
+  /** Takes the words away. The next ones are measured and placed anew. */
+  hide(): void {
+    if (this.text === null || this.window.isDestroyed()) return;
+    this.text = this.size = null;
+    this.window.hide();
   }
 
   setOverFullscreen(on: boolean): void {
