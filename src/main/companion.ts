@@ -598,7 +598,7 @@ export class Companion {
     if (sound) this.playingKey = key;
 
     // Up to here Poco lives, and from here on Poco shows it. Behind a locked screen that is for nobody. A sound from that time does not come later.
-    if (this.locked) return 'unseen';
+    if (this.locked) { this.bubble.hide(); return 'unseen'; }
 
     this.toy.tick(now, dt, cursor);
     const head = inPicture(cursor, origin, scale), { heading } = this.motion, sinceHearts = (now - this.heartsAt) / HEARTS_MS;
